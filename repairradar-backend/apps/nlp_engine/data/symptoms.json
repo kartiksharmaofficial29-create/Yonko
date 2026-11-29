@@ -1,0 +1,15 @@
+[
+  {"name": "grinding noise", "category": "mechanical", "severity": "high", "synonyms": ["grinding sound", "metal on metal screech", "harsh grinding"]},
+  {"name": "vibration", "category": "mechanical", "severity": "medium", "synonyms": ["excessive vibration", "shaking", "jittering", "abnormal vibration"]},
+  {"name": "overheating", "category": "electrical", "severity": "high", "synonyms": ["hot to touch", "thermal alert", "overheated", "temperature spike"]},
+  {"name": "oil leakage", "category": "hydraulic", "severity": "medium", "synonyms": ["leaking oil", "fluid leak", "hydraulic oil pooling", "oil drip"]},
+  {"name": "water leakage", "category": "mechanical", "severity": "low", "synonyms": ["coolant leak", "water dripping", "cooling water leak"]},
+  {"name": "unusual noise", "category": "mechanical", "severity": "low", "synonyms": ["strange noise", "odd hum", "rattling", "clicking noise"]},
+  {"name": "intermittent shutdown", "category": "electrical", "severity": "high", "synonyms": ["randomly stopping", "tripping", "power cuts", "intermittent trip"]},
+  {"name": "error code", "category": "electrical", "severity": "medium", "synonyms": ["fault code", "alarm code", "system fault", "e-stop trip"]},
+  {"name": "misalignment", "category": "mechanical", "severity": "medium", "synonyms": ["out of alignment", "off center", "slipping off track", "binding"]},
+  {"name": "low pressure", "category": "pneumatic", "severity": "medium", "synonyms": ["loss of pressure", "pressure drop", "insufficient bar", "psi low"]},
+  {"name": "high temperature", "category": "mechanical", "severity": "high", "synonyms": ["extreme heat", "temp warning", "hot casing"]},
+  {"name": "smoke", "category": "electrical", "severity": "urgent", "synonyms": ["smoke rising", "burning smell", "visible smoke", "smoldering"]},
+  {"name": "sparks", "category": "electrical", "severity": "urgent", "synonyms": ["sparking", "arcing", "electrical sparks", "flash"]}
+]

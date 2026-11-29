@@ -1,0 +1,654 @@
+import * as React from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ClipboardEdit,
+  MessageSquarePlus,
+  Save,
+  ShieldCheck,
+  ListChecks,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { ticketsService } from '@/api/services';
+import { normalizeApiError } from '@/api/client';
+import { useAuth } from '@/store/authStore';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { PageSkeleton } from '@/components/common/LoadingSkeleton';
+import { ErrorState } from '@/components/common/ErrorState';
+import { ImageGallery } from '@/components/common/ImageGallery';
+import { Timeline } from '@/components/common/Timeline';
+import { TechnicianMatchingPanel } from '@/components/tickets/TechnicianMatchingPanel';
+import { AppCard } from '@/components/ui/AppCard';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppInput } from '@/components/ui/AppInput';
+import { AppSelect } from '@/components/ui/AppSelect';
+import { AppTextarea } from '@/components/ui/AppTextarea';
+import { CategoryBadge, PriorityBadge, StatusBadge } from '@/components/ui/AppBadge';
+import { cn, formatDateTime } from '@/lib/utils';
+import {
+  canAssignTechnician,
+  getAllowedTransitions,
+  TICKET_STATUS_META,
+  TICKET_WORKFLOW_ORDER,
+} from '@/utils/workflow';
+import type { MaintenanceCategory, TicketPriority, TicketStatus } from '@/types';
+
+export function TicketDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const ticketQuery = useQuery({
+    queryKey: ['ticket', id],
+    enabled: Boolean(id),
+    queryFn: ({ signal }) => ticketsService.getById(id!, signal),
+  });
+
+  const ticket = ticketQuery.data;
+  useDocumentTitle(ticket ? `${ticket.ticket_number} Work Order` : 'Work Order Dossier');
+
+  const [editingTriage, setEditingTriage] = React.useState(false);
+  const [category, setCategory] = React.useState<MaintenanceCategory>('unknown');
+  const [priority, setPriority] = React.useState<TicketPriority>('medium');
+
+  const [noteContent, setNoteContent] = React.useState('');
+  const [transitionNote, setTransitionNote] = React.useState('');
+  const [resolutionText, setResolutionText] = React.useState('');
+  const [closureDialogOpen, setClosureDialogOpen] = React.useState(false);
+  const [closureNote, setClosureNote] = React.useState('');
+
+  React.useEffect(() => {
+    if (!ticket) return;
+    setCategory(ticket.category);
+    setPriority(ticket.priority);
+    setResolutionText(ticket.resolution_note || ticket.resolution_notes || '');
+  }, [ticket]);
+
+  const canEditTriage = user?.role === 'supervisor' || user?.role === 'admin';
+  const canAssign = canAssignTechnician(user?.role);
+
+  const updateFieldsMutation = useMutation({
+    mutationFn: () =>
+      ticketsService.updateFields(id!, {
+        category,
+        priority,
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['ticket', id], updated);
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      setEditingTriage(false);
+      toast.success('Work order category and priority updated.');
+    },
+    onError: (err) => {
+      toast.error(normalizeApiError(err).message);
+    },
+  });
+
+  const transitionMutation = useMutation({
+    mutationFn: (nextStatus: TicketStatus) => {
+      if (nextStatus === 'resolved' && !resolutionText.trim()) {
+        throw new Error('Please enter resolution notes detailing corrective action before marking Resolved.');
+      }
+      return ticketsService.transitionStatus(id!, {
+        status: nextStatus,
+        note: transitionNote.trim() || undefined,
+        resolution_note:
+          nextStatus === 'resolved' ? resolutionText.trim() : undefined,
+      });
+    },
+    onSuccess: (updated) => {
+      setTransitionNote('');
+      queryClient.setQueryData(['ticket', id], updated);
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(
+        `Ticket status updated to ${TICKET_STATUS_META[updated.status]?.label ?? updated.status}.`
+      );
+    },
+    onError: (err) => {
+      toast.error(normalizeApiError(err).message);
+    },
+  });
+
+  const addNoteMutation = useMutation({
+    mutationFn: () => {
+      if (!noteContent.trim()) {
+        throw new Error('Enter note text before submitting.');
+      }
+      return ticketsService.addNote(id!, {
+        note: noteContent.trim(),
+      });
+    },
+    onSuccess: () => {
+      setNoteContent('');
+      queryClient.invalidateQueries({ queryKey: ['ticket', id] });
+      toast.success('Work order note recorded.');
+    },
+    onError: (err) => {
+      toast.error(normalizeApiError(err).message);
+    },
+  });
+
+  const closeTicketMutation = useMutation({
+    mutationFn: () => {
+      if (!closureNote.trim()) {
+        throw new Error('Please enter a sign-off remark or closure note before closing the work order.');
+      }
+      return ticketsService.closeTicket(id!, {
+        note: closureNote.trim(),
+      });
+    },
+    onSuccess: (updated) => {
+      setClosureDialogOpen(false);
+      setClosureNote('');
+      queryClient.setQueryData(['ticket', id], updated);
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(`Work order ${updated.ticket_number} formally closed and archived.`);
+    },
+    onError: (err) => {
+      toast.error(normalizeApiError(err).message);
+    },
+  });
+
+  if (ticketQuery.isLoading) {
+    return <PageSkeleton />;
+  }
+
+  if (ticketQuery.isError || !ticket) {
+    return (
+      <div className="space-y-6">
+        <Link
+          to="/tickets"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#545851] hover:text-[#0C0D0B]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to Work Orders
+        </Link>
+        <ErrorState
+          message={
+            ticketQuery.isError
+              ? normalizeApiError(ticketQuery.error).message
+              : 'Work order could not be retrieved.'
+          }
+          onRetry={() => ticketQuery.refetch()}
+        />
+      </div>
+    );
+  }
+
+  const allowedTransitions = getAllowedTransitions(ticket.status, user?.role);
+  const currentStepIdx = TICKET_WORKFLOW_ORDER.indexOf(ticket.status);
+  const primaryTransition = allowedTransitions[0];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <header className="space-y-3">
+        <div className="flex items-center gap-2 text-xs text-[#545851]">
+          <Link to="/tickets" className="inline-flex items-center gap-1 hover:text-[#0C0D0B]">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Work Orders
+          </Link>
+          <span>/</span>
+          <span className="font-mono font-bold text-[#0C0D0B]">{ticket.ticket_number}</span>
+        </div>
+
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div>
+            <h1 className="font-editorial text-2xl font-bold tracking-tight text-[#0C0D0B] sm:text-3xl">
+              {ticket.title || ticket.summary || `${ticket.machine_name} Maintenance Ticket`}
+            </h1>
+            <p className="mt-1 text-xs text-[#545851]">
+              Machine: <strong className="text-[#0C0D0B]">{ticket.machine_name}</strong>
+              {ticket.machine_location ? ` · Location: ${ticket.machine_location}` : ''}
+              {ticket.created_at ? ` · Logged: ${formatDateTime(ticket.created_at)}` : ''}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <PriorityBadge priority={ticket.priority} />
+            <StatusBadge status={ticket.status} />
+            {primaryTransition && ticket.status !== 'closed' && (
+              <AppButton
+                type="button"
+                variant="primary"
+                size="sm"
+                className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
+                isLoading={
+                  transitionMutation.isPending &&
+                  transitionMutation.variables === primaryTransition
+                }
+                onClick={() => transitionMutation.mutate(primaryTransition)}
+              >
+                Move to {TICKET_STATUS_META[primaryTransition]?.label ?? primaryTransition}
+              </AppButton>
+            )}
+          </div>
+        </div>
+
+        {ticket.status === 'closed' && (
+          <div className="flex items-center gap-3 rounded-[4px] border border-[#D1D5CE] bg-[#EFEFEA] px-4 py-3 text-xs text-[#111613]">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-[#15803D]" />
+            <div>
+              <p className="font-bold">Work Order Officially Closed and Archived</p>
+              <p className="text-[11px] text-[#646B66]">
+                {ticket.closed_at ? `Closed on ${formatDateTime(ticket.closed_at)}. ` : ''}
+                Operational state is locked for compliance. Audit logs and timeline records remain permanently available.
+              </p>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Workflow Stepper */}
+      <AppCard className="overflow-x-auto py-3">
+        <ol className="flex min-w-[640px] items-center justify-between gap-2">
+          {TICKET_WORKFLOW_ORDER.map((step, idx) => {
+            const meta = TICKET_STATUS_META[step];
+            const isCurrent = ticket.status === step;
+            const isDone = currentStepIdx > idx;
+            return (
+              <li key={step} className="flex flex-1 items-center gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border text-[10px] font-bold font-mono',
+                      isDone
+                        ? 'border-[#15803D] bg-[#15803D] text-white'
+                        : isCurrent
+                        ? 'border-[#FFB000] bg-[#FFF8EB] text-[#996A00]'
+                        : 'border-[#D8D4C8] bg-white text-[#8A8F86]'
+                    )}
+                  >
+                    {isDone ? <Check className="h-3 w-3" aria-hidden="true" /> : idx + 1}
+                  </span>
+                  <span
+                    className={cn(
+                      'whitespace-nowrap text-xs',
+                      isCurrent
+                        ? 'font-bold text-[#0C0D0B]'
+                        : isDone
+                        ? 'font-medium text-[#15803D]'
+                        : 'text-[#8A8F86]'
+                    )}
+                  >
+                    {meta?.label ?? step}
+                  </span>
+                </div>
+                {idx < TICKET_WORKFLOW_ORDER.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-px flex-1',
+                      isDone ? 'bg-[#15803D]' : 'bg-[#D8D4C8]'
+                    )}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </AppCard>
+
+      {/* 2-Column Dossier Layout */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Left Column: Dossier Details */}
+        <div className="space-y-5 lg:col-span-7">
+          {/* 01 Original Report */}
+          <AppCard className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D8D4C8] pb-3">
+              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+                01 · Floor Fault Report
+              </h2>
+              <span className="font-mono text-[11px] text-[#545851]">
+                Reported by {ticket.created_by_name || 'Plant Supervisor'}
+              </span>
+            </div>
+
+            <blockquote className="rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-4 text-sm leading-relaxed text-[#0C0D0B]">
+              &ldquo;{ticket.description || ticket.original_report || 'No detailed text available.'}&rdquo;
+            </blockquote>
+
+            <dl className="grid gap-3 text-xs sm:grid-cols-3">
+              <div>
+                <dt className="text-[#545851]">Machine Asset</dt>
+                <dd className="mt-0.5 font-bold text-[#0C0D0B]">{ticket.machine_name}</dd>
+              </div>
+              <div>
+                <dt className="text-[#545851]">Bay / Location</dt>
+                <dd className="mt-0.5 font-bold text-[#0C0D0B]">
+                  {ticket.machine_location || 'Plant Floor'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#545851]">Logged Timestamp</dt>
+                <dd className="mt-0.5 font-mono text-[#0C0D0B]">
+                  {formatDateTime(ticket.created_at)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="space-y-2 border-t border-[#D8D4C8] pt-3">
+              <span className="block text-xs font-bold text-[#545851]">Evidence Photographs (Max 3)</span>
+              <ImageGallery images={ticket.evidence_images} />
+            </div>
+          </AppCard>
+
+          {/* 02 Triage Dossier */}
+          <AppCard className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D8D4C8] pb-3">
+              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+                02 · Routing &amp; Classification
+              </h2>
+              {canEditTriage && !editingTriage && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditingTriage(true)}
+                >
+                  <ClipboardEdit className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                  Edit Routing
+                </AppButton>
+              )}
+            </div>
+
+            <div className="rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] px-3.5 py-2.5 text-xs text-[#996A00]">
+              <span className="font-bold">Human-in-the-loop:</span> All category and priority classifications are supervisor-confirmed.
+            </div>
+
+            {editingTriage ? (
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <AppSelect
+                    label="Routing Category"
+                    value={category}
+                    onValueChange={(v) => setCategory(v as MaintenanceCategory)}
+                    options={[
+                      { value: 'mechanical', label: 'Mechanical' },
+                      { value: 'electrical', label: 'Electrical' },
+                      { value: 'hydraulic', label: 'Hydraulic' },
+                      { value: 'pneumatic', label: 'Pneumatic' },
+                      { value: 'unknown', label: 'Unknown' },
+                    ]}
+                  />
+                  <AppSelect
+                    label="Priority Level"
+                    value={priority}
+                    onValueChange={(v) => setPriority(v as TicketPriority)}
+                    options={[
+                      { value: 'low', label: 'Low (P4)' },
+                      { value: 'medium', label: 'Medium (P3)' },
+                      { value: 'high', label: 'High (P2)' },
+                      { value: 'urgent', label: 'Urgent (P1)' },
+                      { value: 'critical', label: 'Critical (P1)' },
+                    ]}
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingTriage(false)}
+                  >
+                    Cancel
+                  </AppButton>
+                  <AppButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
+                    isLoading={updateFieldsMutation.isPending}
+                    onClick={() => updateFieldsMutation.mutate()}
+                  >
+                    <Save className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                    Save Changes
+                  </AppButton>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                <div className="flex items-center justify-between rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] px-3.5 py-2.5 text-xs">
+                  <span className="text-[#545851] font-medium">Category</span>
+                  <CategoryBadge category={ticket.category} />
+                </div>
+                <div className="flex items-center justify-between rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] px-3.5 py-2.5 text-xs">
+                  <span className="text-[#545851] font-medium">Priority</span>
+                  <PriorityBadge priority={ticket.priority} />
+                </div>
+              </div>
+            )}
+
+            {/* Recommended Safety & Diagnostic Checklist */}
+            {ticket.recommended_checklist && ticket.recommended_checklist.length > 0 && (
+              <div className="space-y-2 border-t border-[#D8D4C8] pt-3">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0C0D0B]">
+                  <ListChecks className="h-4 w-4 text-[#FFB000]" />
+                  <span>Standard Diagnostic &amp; Safety Checklist</span>
+                </div>
+                <ul className="space-y-1 rounded-[4px] border border-[#D8D4C8] bg-white p-3 text-xs text-[#0C0D0B]">
+                  {ticket.recommended_checklist.map((step, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="font-mono text-[10px] text-[#8A8F86] mt-0.5">{idx + 1}.</span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </AppCard>
+
+          {/* 05 Resolution Dossier */}
+          <AppCard className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D4C8] pb-3">
+              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+                05 · Resolution Verification
+              </h2>
+              {ticket.resolved_at && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#15803D]">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  Resolved {formatDateTime(ticket.resolved_at)}
+                </span>
+              )}
+            </div>
+
+            <AppTextarea
+              label="Resolution Summary & Technical Corrective Actions"
+              rows={3}
+              value={resolutionText}
+              onChange={(e) => setResolutionText(e.target.value)}
+              disabled={ticket.status === 'closed'}
+              placeholder="Document technical corrective actions, replacement part serials, and post-repair operational tests..."
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-[#545851]">
+                {ticket.closed_at
+                  ? `Closed on ${formatDateTime(ticket.closed_at)}`
+                  : 'Requires technician resolution notes before closure.'}
+              </span>
+
+              <div className="flex flex-wrap gap-2">
+                {allowedTransitions.includes('resolved') && (
+                  <AppButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    className="bg-[#15803D] text-white hover:bg-[#166534]"
+                    isLoading={
+                      transitionMutation.isPending && transitionMutation.variables === 'resolved'
+                    }
+                    onClick={() => transitionMutation.mutate('resolved')}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                    Submit Resolution
+                  </AppButton>
+                )}
+                {allowedTransitions.includes('closed') && ticket.status !== 'closed' && (
+                  <AppButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    className="bg-[#1C5D43] text-white font-bold hover:bg-[#144733]"
+                    onClick={() => setClosureDialogOpen(true)}
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                    Sign-Off &amp; Close Work Order
+                  </AppButton>
+                )}
+              </div>
+            </div>
+          </AppCard>
+        </div>
+
+        {/* Right Column: Workflow, Assignment & Timeline */}
+        <div className="space-y-5 lg:col-span-5">
+          {/* 04 Workflow Controls */}
+          <AppCard className="space-y-4">
+            <h2 className="border-b border-[#D8D4C8] pb-3 font-editorial text-base font-bold text-[#0C0D0B]">
+              04 · Workflow Operations
+            </h2>
+
+            {allowedTransitions.length > 0 && (
+              <div className="space-y-3 rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-3.5">
+                <AppInput
+                  label="Transition Note (Optional)"
+                  value={transitionNote}
+                  onChange={(e) => setTransitionNote(e.target.value)}
+                  placeholder="e.g. Parts arriving tomorrow, awaiting shipment"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {allowedTransitions.map((nextStatus, idx) => (
+                    <AppButton
+                      key={nextStatus}
+                      type="button"
+                      variant={idx === 0 ? 'primary' : 'outline'}
+                      size="sm"
+                      className={idx === 0 ? 'bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]' : ''}
+                      isLoading={
+                        transitionMutation.isPending &&
+                        transitionMutation.variables === nextStatus
+                      }
+                      onClick={() => transitionMutation.mutate(nextStatus)}
+                    >
+                      {TICKET_STATUS_META[nextStatus]?.label ?? nextStatus}
+                    </AppButton>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <span className="text-xs font-bold text-[#545851]">Record Work Note</span>
+              <AppTextarea
+                rows={3}
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                placeholder="Log physical diagnostic observations or repair notes..."
+              />
+
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                isLoading={addNoteMutation.isPending}
+                onClick={() => addNoteMutation.mutate()}
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                Record Note in Dossier
+              </AppButton>
+            </div>
+          </AppCard>
+
+          {/* 03 Technician Matching & Assignment */}
+          <AppCard className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D8D4C8] pb-3">
+              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+                03 · Technician Assignment
+              </h2>
+              <span className="text-[11px] font-mono text-[#545851]">
+                {canAssign ? 'Supervisor Dispatches' : 'Assigned Technician'}
+              </span>
+            </div>
+
+            <TechnicianMatchingPanel ticket={ticket} canAssign={canAssign} />
+          </AppCard>
+
+          {/* Activity Timeline */}
+          <AppCard className="space-y-4">
+            <h2 className="border-b border-[#D8D4C8] pb-3 font-editorial text-base font-bold text-[#0C0D0B]">
+              Audit Trail &amp; Events
+            </h2>
+            <Timeline items={ticket.events || ticket.timeline} />
+          </AppCard>
+        </div>
+      </div>
+
+      {/* Work Order Closure Modal */}
+      {closureDialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-[6px] border border-[#D1D5CE] bg-[#F8F8F6] p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between border-b border-[#E5E7E2] pb-3">
+              <div>
+                <h3 className="font-editorial text-lg font-bold text-[#111613]">
+                  Formal Work Order Closure Sign-Off
+                </h3>
+                <p className="text-xs text-[#646B66]">
+                  Confirming final mechanical verification for {ticket.ticket_number} ({ticket.machine_name}).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClosureDialogOpen(false)}
+                className="text-xs text-[#646B66] hover:text-[#111613]"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <div className="rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] p-3 text-xs text-[#996A00]">
+              Closing this work order marks the repair as verified and transitions the maintenance cycle to archived.
+            </div>
+
+            <AppTextarea
+              label="Supervisor Sign-Off &amp; Closure Remarks"
+              rows={3}
+              value={closureNote}
+              onChange={(e) => setClosureNote(e.target.value)}
+              placeholder="e.g. Physical inspection completed. Motor shaft aligned and test run sustained for 30 minutes without vibration. Machine released to production."
+              required
+            />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setClosureDialogOpen(false)}
+              >
+                Cancel
+              </AppButton>
+              <AppButton
+                type="button"
+                variant="primary"
+                size="sm"
+                className="bg-[#1C5D43] text-white font-bold hover:bg-[#144733]"
+                isLoading={closeTicketMutation.isPending}
+                onClick={() => closeTicketMutation.mutate()}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />
+                Confirm &amp; Archive Work Order
+              </AppButton>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

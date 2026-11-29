@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: repairradar-backend
+    env: python
+    region: oregon
+    plan: standard
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate"
+    startCommand: "gunicorn config.wsgi:application --config gunicorn.conf.py"
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: repairradar-db
+          property: connectionString
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+
+databases:
+  - name: repairradar-db
+    databaseName: repairradar_db
+    user: postgres
+    region: oregon
+    plan: standard

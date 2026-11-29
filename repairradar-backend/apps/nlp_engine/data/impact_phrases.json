@@ -1,0 +1,10 @@
+[
+  {"phrase": "production stopped", "impact_level": "stopped", "priority_weight": "urgent"},
+  {"phrase": "line down", "impact_level": "stopped", "priority_weight": "urgent"},
+  {"phrase": "machine stopped", "impact_level": "stopped", "priority_weight": "high"},
+  {"phrase": "reduced speed", "impact_level": "slowdown", "priority_weight": "medium"},
+  {"phrase": "quality defect", "impact_level": "slowdown", "priority_weight": "medium"},
+  {"phrase": "safety concern", "impact_level": "safety_concern", "priority_weight": "urgent"},
+  {"phrase": "hazard", "impact_level": "safety_concern", "priority_weight": "urgent"},
+  {"phrase": "operator injured risk", "impact_level": "safety_concern", "priority_weight": "urgent"}
+]

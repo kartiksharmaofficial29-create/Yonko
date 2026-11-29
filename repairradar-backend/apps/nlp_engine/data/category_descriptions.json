@@ -1,0 +1,7 @@
+{
+  "mechanical": "Machinery issues involving rotating bearings, shafts, belts, gearboxes, spindles, physical wear, alignment, vibration, and mechanical noise.",
+  "electrical": "Electrical circuit, motor controller, servo drive, PLC, cabling, control panel, sensors, circuit breaker tripping, smoke, or error code faults.",
+  "hydraulic": "Hydraulic fluid lines, high-pressure pumps, hydraulic hoses, cylinders, oil leakages, fluid pressure drops, and hydraulic proportional valves.",
+  "pneumatic": "Compressed air systems, pneumatic cylinders, air pressure drop, pneumatic solenoid valves, air regulators, and air filter lines.",
+  "unknown": "General maintenance issues with incomplete or ambiguous machine symptoms."
+}

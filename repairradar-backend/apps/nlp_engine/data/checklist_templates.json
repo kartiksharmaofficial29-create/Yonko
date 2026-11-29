@@ -1,0 +1,37 @@
+{
+  "mechanical": [
+    "Lockout / Tagout (LOTO) machine before physical inspection.",
+    "Inspect spindle, bearings, and belts for physical wear or play.",
+    "Check lubrication levels and greasing points.",
+    "Verify shaft and pulley alignment with dial indicator.",
+    "Follow authorized plant mechanical safety procedures."
+  ],
+  "electrical": [
+    "Verify main power disconnect and follow electrical LOTO protocol.",
+    "Inspect control panel, circuit breakers, and terminal blocks for burn marks or loose wiring.",
+    "Review active alarm and error codes on HMI/PLC.",
+    "Check servo drives and motor windings for thermal overload.",
+    "Use rated multimeter and PPE according to plant electrical standards."
+  ],
+  "hydraulic": [
+    "Relieve all residual hydraulic pressure before disconnecting any lines.",
+    "Inspect hoses, fittings, and manifolds for oil weeping or cracks.",
+    "Check reservoir fluid level and oil contamination status.",
+    "Review pressure gauge readings against factory specifications.",
+    "Wear safety glasses and protective gloves to guard against high-pressure fluid injection."
+  ],
+  "pneumatic": [
+    "Verify main air supply isolation and bleed residual line pressure.",
+    "Inspect pneumatic tubing, push-in fittings, and silencers for audible leaks.",
+    "Check air filter, regulator, and lubricator (FRL) unit pressure settings.",
+    "Test solenoid valve actuation and cylinder stroke speed.",
+    "Ensure operating pressure conforms to machine design limits."
+  ],
+  "unknown": [
+    "Interview machine operator to gather detailed symptom timeline.",
+    "Document exact error codes or warning lights visible on control console.",
+    "Inspect machine exterior safely for visible fluids, debris, or damage.",
+    "Capture clear photographs of affected section.",
+    "Report findings to Maintenance Supervisor for triage assessment."
+  ]
+}

@@ -1,0 +1,118 @@
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from apps.common.permissions import IsSupervisorOrAdmin
+from .models import FaultReport, FaultReportStatus
+from .serializers import (
+    FaultReportCreateSerializer,
+    FaultReportDetailSerializer,
+    FaultReportReviewSerializer,
+)
+from .services import ReportService
+
+class FaultReportViewSet(viewsets.ModelViewSet):
+    """
+    Fault Report Management & Triage API.
+    Only Supervisors and Admins can create, review, analyze, and convert reports.
+    """
+    queryset = FaultReport.objects.select_related('machine', 'reported_by', 'organization').prefetch_related('images').all()
+    serializer_class = FaultReportDetailSerializer
+    permission_classes = (IsSupervisorOrAdmin,)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+
+    def create(self, request, *args, **kwargs):
+        serializer = FaultReportCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        machine = serializer.validated_data['machine']
+        raw_text = serializer.validated_data['raw_text']
+        
+        # Handle multiple uploaded image files
+        image_files = request.FILES.getlist('images') or [
+            request.FILES[k] for k in request.FILES if k.startswith('image')
+        ]
+
+        report_service = ReportService()
+        report = report_service.create_report(
+            machine=machine,
+            reported_by=request.user,
+            raw_text=raw_text,
+            image_files=image_files,
+        )
+
+        # Run synchronous NLP analysis on creation for instant supervisor triage feedback
+        try:
+            report_service.analyze_report(report)
+        except Exception as e:
+            pass  # Non-fatal if NLP encounters an issue; supervisor can re-run
+
+        return Response({
+            'success': True,
+            'message': 'Fault report submitted successfully.',
+            'data': FaultReportDetailSerializer(report).data
+        }, status=status.HTTP_201_CREATED)
+
+    def partial_update(self, request, *args, **kwargs):
+        report = self.get_object()
+        serializer = FaultReportReviewSerializer(report, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        try:
+            from apps.analytics.services import AnalyticsService
+            AnalyticsService.record_activity(
+                organization=report.organization,
+                actor=request.user,
+                action='report_reviewed',
+                description=f"Supervisor reviewed fault report #{report.id}: confirmed category '{report.final_category}', priority '{report.final_priority}'.",
+                target_type='fault_report',
+                target_id=str(report.id),
+                metadata={'category': report.final_category, 'priority': report.final_priority}
+            )
+        except Exception:
+            pass
+
+        return Response({
+            'success': True,
+            'message': 'Fault report review updated.',
+            'data': FaultReportDetailSerializer(report).data
+        }, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='analyze')
+    def analyze(self, request, pk=None):
+        report = self.get_object()
+        force_gemini = request.data.get('force_gemini', False)
+        report_service = ReportService()
+        analysis_result = report_service.analyze_report(report, force_gemini=force_gemini)
+        return Response({
+            'success': True,
+            'message': 'NLP analysis completed successfully.',
+            'data': analysis_result
+        }, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='convert-to-ticket')
+    def convert_to_ticket(self, request, pk=None):
+        report = self.get_object()
+        report_service = ReportService()
+        try:
+            ticket = report_service.convert_to_ticket(report, created_by=request.user)
+            from apps.tickets.serializers import TicketDetailSerializer
+            return Response({
+                'success': True,
+                'message': f'Ticket {ticket.ticket_number} created successfully.',
+                'data': TicketDetailSerializer(ticket).data
+            }, status=status.HTTP_201_CREATED)
+        except ValueError as e:
+            return Response({'success': False, 'message': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({'success': False, 'message': f'Failed to create ticket: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+    def destroy(self, request, *args, **kwargs):
+        report = self.get_object()
+        report.status = FaultReportStatus.DISCARDED
+        report.save()
+        return Response({
+            'success': True,
+            'message': f'Fault report #{report.id} marked as discarded.'
+        }, status=status.HTTP_200_OK)

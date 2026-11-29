@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  .theme-operations,
+  .theme-light {
+    --bg-canvas: #F5F3EC;
+    --bg-surface: #FFFFFF;
+    --bg-muted: #EBE7DD;
+    --bg-input: #FFFFFF;
+    --bg-amber-soft: rgba(255, 176, 0, 0.12);
+    --text-primary: #0C0D0B;
+    --text-muted: #545851;
+    --border-subtle: #D8D4C8;
+    --border-strong: #8A8F86;
+    --accent-primary: #FFB000;
+    --accent-primary-hover: #E59E00;
+    --signal-green: #4ADE80;
+    --alarm-red: #FF4D4D;
+  }
+
+  .theme-dark {
+    --bg-canvas: #0C0D0B;
+    --bg-surface: #161815;
+    --bg-muted: #232722;
+    --bg-input: #111310;
+    --bg-amber-soft: rgba(255, 176, 0, 0.15);
+    --text-primary: #EDEAE2;
+    --text-muted: #8A8F86;
+    --border-subtle: #2E332D;
+    --border-strong: #545851;
+    --accent-primary: #FFB000;
+    --accent-primary-hover: #E59E00;
+    --signal-green: #4ADE80;
+    --alarm-red: #FF4D4D;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(138, 143, 134, 0.35);
+    border-radius: 2px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(138, 143, 134, 0.6);
+  }
+
+  *:focus-visible {
+    outline: 2px solid #FFB000;
+    outline-offset: 1px;
+  }
+}
+
+@layer utilities {
+  .font-editorial {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .font-tech {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hairline-grid-light {
+    background-image:
+      linear-gradient(to right, rgba(12, 13, 11, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(12, 13, 11, 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .hairline-grid-dark {
+    background-image:
+      linear-gradient(to right, rgba(237, 234, 226, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(237, 234, 226, 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

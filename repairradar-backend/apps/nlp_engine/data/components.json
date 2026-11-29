@@ -1,0 +1,15 @@
+[
+  {"name": "spindle", "category": "mechanical", "synonyms": ["main spindle", "spindle head", "spindle drive"]},
+  {"name": "motor", "category": "electrical", "synonyms": ["drive motor", "electric motor", "stepper motor", "induction motor"]},
+  {"name": "bearing", "category": "mechanical", "synonyms": ["ball bearing", "roller bearing", "thrust bearing", "pillow block"]},
+  {"name": "pump", "category": "hydraulic", "synonyms": ["hydraulic pump", "coolant pump", "oil pump", "vacuum pump"]},
+  {"name": "belt", "category": "mechanical", "synonyms": ["drive belt", "timing belt", "v-belt", "pulley belt"]},
+  {"name": "valve", "category": "hydraulic", "synonyms": ["solenoid valve", "relief valve", "check valve", "proportional valve", "pneumatic valve"]},
+  {"name": "sensor", "category": "electrical", "synonyms": ["proximity sensor", "photoelectric sensor", "temperature sensor", "pressure transducer", "encoder", "limit switch"]},
+  {"name": "hydraulic hose", "category": "hydraulic", "synonyms": ["high-pressure hose", "hydraulic line", "fluid line", "oil pipe"]},
+  {"name": "gearbox", "category": "mechanical", "synonyms": ["speed reducer", "transmission", "planetary gearbox", "gear set"]},
+  {"name": "conveyor belt", "category": "mechanical", "synonyms": ["rubber belt", "modular belt", "track belt"]},
+  {"name": "PLC", "category": "electrical", "synonyms": ["programmable logic controller", "plc module", "controller unit", "siemens plc", "allen bradley"]},
+  {"name": "control panel", "category": "electrical", "synonyms": ["operator panel", "hmi", "touchscreen", "electrical cabinet", "switchboard"]},
+  {"name": "servo drive", "category": "electrical", "synonyms": ["servo amplifier", "vfd", "variable frequency drive", "inverter"]}
+]

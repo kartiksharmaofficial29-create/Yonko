@@ -1,0 +1,12 @@
+[
+  {"name": "CNC machine", "category": "mechanical", "synonyms": ["cnc", "cnc mill", "machining center", "cnc lathe", "5-axis cnc"]},
+  {"name": "lathe", "category": "mechanical", "synonyms": ["turning machine", "metal lathe", "engine lathe"]},
+  {"name": "milling machine", "category": "mechanical", "synonyms": ["mill", "vertical mill", "horizontal mill", "bridgeport"]},
+  {"name": "injection molding machine", "category": "hydraulic", "synonyms": ["injection molder", "imm", "plastic molder"]},
+  {"name": "conveyor", "category": "mechanical", "synonyms": ["conveyor belt", "roller conveyor", "transfer line", "feed conveyor"]},
+  {"name": "hydraulic press", "category": "hydraulic", "synonyms": ["press machine", "stamping press", "forging press"]},
+  {"name": "compressor", "category": "pneumatic", "synonyms": ["air compressor", "screw compressor", "reciprocating compressor"]},
+  {"name": "boiler", "category": "mechanical", "synonyms": ["steam boiler", "industrial boiler", "thermal generator"]},
+  {"name": "packaging machine", "category": "mechanical", "synonyms": ["cartoner", "shrink wrapper", "case packer", "sealer"]},
+  {"name": "robotic arm", "category": "electrical", "synonyms": ["industrial robot", "pick and place robot", "kuka", "fanuc arm"]}
+]
