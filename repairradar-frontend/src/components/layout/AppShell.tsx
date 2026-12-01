@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Building2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -16,9 +17,11 @@ import {
   Search,
   Shield,
   User as UserIcon,
+  UserCog,
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { IS_ADMIN_APP } from '@/config/appTarget';
 import { useAuth } from '@/store/authStore';
 import type { UserRole } from '@/types';
 import { BrandWordmark } from '@/components/landing/LandingNavbar';
@@ -66,6 +69,12 @@ const NAV_ENTRIES: NavEntry[] = [
     to: '/machines',
     icon: Cog,
     roles: ['supervisor', 'admin'],
+  },
+  {
+    label: 'Staff & Supervisors',
+    to: '/staff',
+    icon: UserCog,
+    roles: ['admin'],
   },
   {
     label: 'Technicians',
@@ -362,8 +371,32 @@ export function AppShell() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
+        <main className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10">
           <div className="mx-auto max-w-[1260px]">
+            {/* Prominent Company Workspace Banner displayed above every dashboard & view */}
+            <div
+              data-testid="company-workspace-banner"
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#C5DDD1] bg-[#E9F3EE] px-4 py-2.5 shadow-[0_1px_2px_rgba(17,22,19,0.04)]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#1C5D43] text-white">
+                  <Building2 className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#1C5D43]">
+                    {IS_ADMIN_APP ? 'ADMIN APP · COMPANY WORKSPACE' : 'FIELD APP · COMPANY WORKSPACE'}
+                  </span>
+                  <span className="block truncate font-editorial text-base font-bold text-[#0C0D0B] sm:text-lg">
+                    {user?.organization_name || 'Company Workspace'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-[4px] border border-[#C5DDD1] bg-white px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1C5D43]">
+                  {user?.role}
+                </span>
+              </div>
+            </div>
             <Outlet />
           </div>
         </main>

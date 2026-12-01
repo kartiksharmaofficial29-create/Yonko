@@ -51,4 +51,4 @@ class User(AbstractUser):
 
     @property
     def is_admin_role(self):
-        return self.role == UserRole.ADMIN or self.is_staff or self.is_superuser
+        return self.role == UserRole.ADMIN

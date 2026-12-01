@@ -1,4 +1,5 @@
 export { authService } from './auth.service';
+export { organizationService } from './organization.service';
 export { machinesService } from './machines.service';
 export { techniciansService } from './technicians.service';
 export { faultReportsService } from './faultReports.service';

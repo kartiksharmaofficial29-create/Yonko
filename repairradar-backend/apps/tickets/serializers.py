@@ -61,11 +61,31 @@ class TicketCreateSerializer(serializers.ModelSerializer):
                 pass
         return value
 
-    def create(self, validated_data):
-        from apps.common.utils import get_active_organization, generate_ticket_number
+    def validate(self, attrs):
+        request = self.context.get('request')
+        user = request.user if request and request.user.is_authenticated else None
+        org_id = getattr(user, 'organization_id', None) if user else None
 
+        report = attrs.get('fault_report')
+        machine = attrs.get('machine')
+        tech = attrs.get('assigned_technician')
+
+        if org_id:
+            if report and report.organization_id != org_id:
+                raise serializers.ValidationError({'fault_report': 'Fault report does not belong to your company.'})
+            if machine and machine.organization_id != org_id:
+                raise serializers.ValidationError({'machine': 'Machine does not belong to your company.'})
+            if tech and tech.user.organization_id != org_id:
+                raise serializers.ValidationError({'assigned_technician': 'Technician does not belong to your company.'})
+        return attrs
+
+    def create(self, validated_data):
+        from apps.common.utils import generate_ticket_number
+
+        request = self.context.get('request')
+        created_by = request.user if request and request.user.is_authenticated else None
         report = validated_data['fault_report']
-        org = get_active_organization()
+        org = (created_by.organization if (created_by and created_by.organization) else None) or report.organization
         machine = validated_data.get('machine') or report.machine
         category = validated_data.get('category') or report.final_category
         priority = validated_data.get('priority') or report.final_priority
@@ -73,14 +93,11 @@ class TicketCreateSerializer(serializers.ModelSerializer):
         description = validated_data.get('description') or report.normalized_text or report.raw_text
         assigned_tech = validated_data.get('assigned_technician')
 
-        ticket_seq = Ticket.objects.filter(organization=org).count() + 1
+        ticket_seq = Ticket.objects.count() + 1
         ticket_number = generate_ticket_number(sequence=ticket_seq)
         while Ticket.objects.filter(ticket_number=ticket_number).exists():
             ticket_seq += 1
             ticket_number = generate_ticket_number(sequence=ticket_seq)
-
-        request = self.context.get('request')
-        created_by = request.user if request and request.user.is_authenticated else None
 
         ticket = Ticket.objects.create(
             organization=org,

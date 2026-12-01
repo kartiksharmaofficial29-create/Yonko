@@ -55,10 +55,10 @@ const ROLE_SCOPE_DETAILS: Record<string, string[]> = {
     'Browse authorized maintenance knowledge-base references',
   ],
   admin: [
-    'Provision maintenance technicians and additional administrators',
-    'Register, update, and deactivate plant machine assets',
-    'Author and maintain technical knowledge-base reference guides',
-    'Oversee plant-wide tickets, workloads, and analytics exports',
+    'Manage your company workspace profile and operational settings',
+    'Create and manage company Supervisor and Technician accounts',
+    'Register, update, and deactivate company machine assets',
+    'Monitor company operations, supervisor activity logs, and analytics',
   ],
 };
 

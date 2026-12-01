@@ -36,22 +36,22 @@ class Command(BaseCommand):
             )
             self.stdout.write(self.style.SUCCESS(f"Organization: {org.name}"))
 
-            # 2. Admin User
+            # 2. Company Admin User (no Super Admin flags)
             admin_user, _ = User.objects.get_or_create(
                 email='admin@repairradar.com',
                 defaults={
                     'full_name': 'Plant System Administrator',
                     'role': UserRole.ADMIN,
                     'organization': org,
-                    'is_staff': True,
-                    'is_superuser': True,
+                    'is_staff': False,
+                    'is_superuser': False,
                     'is_active': True,
                 }
             )
             admin_user.set_password(DEFAULT_PASSWORD)
             admin_user.role = UserRole.ADMIN
-            admin_user.is_staff = True
-            admin_user.is_superuser = True
+            admin_user.is_staff = False
+            admin_user.is_superuser = False
             admin_user.save()
 
             # 3. Supervisors

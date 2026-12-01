@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Building2,
   ChevronRight,
   ClipboardList,
   Cog,
   FilePlus2,
+  Shield,
+  UserCog,
   Users,
   Wrench,
   Sparkles,
@@ -14,6 +17,7 @@ import {
   ticketsService,
   faultReportsService,
   techniciansService,
+  authService,
 } from '@/api/services';
 import { useAuth } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -63,6 +67,13 @@ export function OperationsDashboardPage() {
     queryFn: ({ signal }) => techniciansService.list({ page_size: 6 }, signal),
   });
 
+  // Company staff list (Admin only)
+  const staffQuery = useQuery({
+    queryKey: ['dashboard', 'company-staff'],
+    enabled: user?.role === 'admin',
+    queryFn: ({ signal }) => authService.listStaff(undefined, signal),
+  });
+
   const firstName = user?.full_name?.split(' ')[0] ?? 'Operator';
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
@@ -82,7 +93,11 @@ export function OperationsDashboardPage() {
       <div className="space-y-6">
         <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded border border-[#C5DDD1] bg-[#E9F3EE] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1C5D43]">
+                <Building2 className="h-3 w-3" aria-hidden="true" />
+                {user?.organization_name || 'Company Workspace'}
+              </span>
               <span className="rounded border border-[#CC8D00] bg-[#FFF8EB] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#996A00]">
                 TECHNICIAN WORKSPACE
               </span>
@@ -204,15 +219,21 @@ export function OperationsDashboardPage() {
     (r) => r.status === 'draft' || r.status === 'analyzed' || r.status === 'under_review'
   );
   const techList = techniciansQuery.data?.results ?? [];
+  const staffList = staffQuery.data ?? [];
+  const isAdmin = user?.role === 'admin';
 
   return (
     <div className="space-y-6">
       {/* Greeting Header */}
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded border border-[#C5DDD1] bg-[#E9F3EE] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1C5D43]">
+              <Building2 className="h-3 w-3" aria-hidden="true" />
+              {user?.organization_name || 'Company Workspace'}
+            </span>
             <span className="rounded border border-[#D8D4C8] bg-white px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C0D0B]">
-              SINGLE-ORGANIZATION PLANT CONSOLE
+              {isAdmin ? 'COMPANY ADMIN DASHBOARD' : 'SUPERVISOR DASHBOARD'}
             </span>
             <span className="font-mono text-xs text-[#545851]">{todayLabel}</span>
           </div>
@@ -220,13 +241,27 @@ export function OperationsDashboardPage() {
             Welcome back, {firstName}
           </h1>
           <p className="mt-1 text-xs text-[#545851]">
-            Industrial maintenance triage, machine fault intake, and technician dispatch intelligence.
+            {isAdmin
+              ? `Full company operations, staff provisioning, and monitoring for ${user?.organization_name || 'your company'}.`
+              : `Maintenance fault intake, NLP triage review, and technician coordination for ${user?.organization_name || 'your company'}.`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {user?.role === 'admin' && (
+          {isAdmin && (
             <>
+              <AppButton asChild variant="outline" size="sm">
+                <Link to="/staff">
+                  <UserCog className="h-3.5 w-3.5 mr-1 text-[#545851]" aria-hidden="true" />
+                  Create Staff ({staffList.length})
+                </Link>
+              </AppButton>
+              <AppButton asChild variant="outline" size="sm">
+                <Link to="/supervisor-activity">
+                  <Shield className="h-3.5 w-3.5 mr-1 text-[#545851]" aria-hidden="true" />
+                  Activity Audit
+                </Link>
+              </AppButton>
               <AppButton asChild variant="outline" size="sm">
                 <Link to="/machines">
                   <Cog className="h-3.5 w-3.5 mr-1 text-[#545851]" aria-hidden="true" />

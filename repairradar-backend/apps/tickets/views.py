@@ -42,10 +42,10 @@ class TicketViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if not user or not user.is_authenticated:
+        if not user or not user.is_authenticated or not getattr(user, 'organization_id', None):
             return Ticket.objects.none()
 
-        base_qs = Ticket.objects.select_related(
+        base_qs = Ticket.objects.filter(organization_id=user.organization_id).select_related(
             'machine', 'assigned_technician__user', 'created_by', 'fault_report'
         ).prefetch_related('events__actor', 'fault_report__images')
 
@@ -53,8 +53,8 @@ class TicketViewSet(viewsets.ModelViewSet):
         if user.role == 'technician':
             return base_qs.filter(assigned_technician__user=user)
 
-        # Supervisors and Admins see all tickets in organization
-        return base_qs.all()
+        # Supervisors and Admins see all tickets in their company
+        return base_qs
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -113,9 +113,12 @@ class TicketViewSet(viewsets.ModelViewSet):
         note = serializer.validated_data.get('note', '')
 
         try:
-            tech = TechnicianProfile.objects.select_related('user').get(id=tech_id)
+            tech = TechnicianProfile.objects.select_related('user').get(
+                id=tech_id,
+                user__organization_id=ticket.organization_id,
+            )
         except TechnicianProfile.DoesNotExist:
-            return Response({'success': False, 'message': 'Technician profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'success': False, 'message': 'Technician profile not found in your company.'}, status=status.HTTP_404_NOT_FOUND)
 
         ticket = TicketService.assign_technician(ticket, tech, request.user, note=note)
         return Response({

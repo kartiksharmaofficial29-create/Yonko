@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { IS_ADMIN_APP } from '@/config/appTarget';
 import { AppButton } from '@/components/ui/AppButton';
 import { useAuth } from '@/store/authStore';
 
@@ -98,7 +99,7 @@ export function LandingNavbar() {
           </Link>
           <span className="hidden items-center gap-1.5 rounded-[4px] border border-[#E5E7E2] bg-white px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#646B66] xl:inline-flex">
             <span className="h-1.5 w-1.5 rounded-[1px] bg-[#1C5D43]" aria-hidden="true" />
-            SYSTEM ONLINE
+            {IS_ADMIN_APP ? 'ADMIN PORTAL' : 'FIELD APP · STAFF LOGIN'}
           </span>
         </div>
 
@@ -131,18 +132,22 @@ export function LandingNavbar() {
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </AppButton>
-          ) : (
+          ) : IS_ADMIN_APP ? (
             <>
               <Link
                 to="/login"
                 className="px-3 py-1.5 text-sm font-medium text-[#111613] transition-colors hover:text-[#1C5D43]"
               >
-                Log in
+                Admin Log in
               </Link>
               <AppButton asChild variant="primary" size="sm">
-                <Link to="/register">Request access</Link>
+                <Link to="/onboarding">Register Company</Link>
               </AppButton>
             </>
+          ) : (
+            <AppButton asChild variant="primary" size="sm">
+              <Link to="/login">Staff Log in</Link>
+            </AppButton>
           )}
         </div>
 
@@ -183,19 +188,25 @@ export function LandingNavbar() {
                   Open Operations Home
                 </Link>
               </AppButton>
-            ) : (
+            ) : IS_ADMIN_APP ? (
               <>
                 <AppButton asChild variant="outline">
                   <Link to="/login" onClick={() => setMobileOpen(false)}>
-                    Log in
+                    Admin Log in
                   </Link>
                 </AppButton>
                 <AppButton asChild variant="primary">
-                  <Link to="/register" onClick={() => setMobileOpen(false)}>
-                    Request access
+                  <Link to="/onboarding" onClick={() => setMobileOpen(false)}>
+                    Register Company
                   </Link>
                 </AppButton>
               </>
+            ) : (
+              <AppButton asChild variant="primary" className="col-span-2">
+                <Link to="/login" onClick={() => setMobileOpen(false)}>
+                  Staff Log in
+                </Link>
+              </AppButton>
             )}
           </div>
         </div>

@@ -1,19 +1,26 @@
+import { IS_ADMIN_APP } from '@/config/appTarget';
 import { apiClient } from '../client';
 import { API_ENDPOINTS } from '../endpoints';
 import type {
+  AdminCreateStaffRequest,
+  AdminSignupRequest,
   ChangePasswordRequest,
+  CompanyRegisterRequest,
+  CompanyRegisterResponse,
   ForgotPasswordRequest,
   GoogleAuthRequest,
   LoginRequest,
   LoginResponse,
-  RegisterRequest,
   ResetPasswordRequest,
 } from '../types';
-import type { User } from '@/types';
+import type { Organization, User } from '@/types';
 
 export const authService = {
   async login(payload: LoginRequest): Promise<LoginResponse> {
-    const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.login, {
+    const endpoint = IS_ADMIN_APP
+      ? API_ENDPOINTS.auth.adminLogin
+      : API_ENDPOINTS.auth.fieldLogin;
+    const { data } = await apiClient.post<any>(endpoint, {
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
     });
@@ -23,20 +30,37 @@ export const authService = {
     return { access, refresh, user };
   },
 
-  async register(payload: RegisterRequest): Promise<LoginResponse & { message?: string }> {
-    const requestData = {
-      email: payload.email.trim().toLowerCase(),
-      full_name: payload.full_name.trim(),
-      password: payload.password,
-      password_confirm: payload.password_confirm || payload.confirm_password,
-      phone_number: payload.phone_number,
-      organization_name: payload.organization_name,
+  async registerCompany(payload: CompanyRegisterRequest): Promise<CompanyRegisterResponse> {
+    const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.adminRegisterCompany, {
+      name: payload.name.trim(),
+      industry: payload.industry?.trim() || '',
+      location: payload.location?.trim() || '',
+      contact_email: payload.contact_email?.trim().toLowerCase() || '',
+    });
+    return {
+      organization: data.organization,
+      onboarding_token: data.onboarding_token,
+      message: data.message,
     };
-    const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.register, requestData);
-    const access = data.tokens?.access || data.access;
-    const refresh = data.tokens?.refresh || data.refresh;
-    const user: User = data.user || data.data || data;
-    return { access, refresh, user, message: data.message };
+  },
+
+  async adminSignup(
+    payload: AdminSignupRequest
+  ): Promise<{ user: User; organization: Organization; requires_login: boolean; message?: string }> {
+    const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.adminSignup, {
+      onboarding_token: payload.onboarding_token,
+      full_name: payload.full_name.trim(),
+      email: payload.email.trim().toLowerCase(),
+      phone_number: payload.phone_number?.trim() || '',
+      password: payload.password,
+      password_confirm: payload.password_confirm,
+    });
+    return {
+      user: data.user,
+      organization: data.organization,
+      requires_login: Boolean(data.requires_login ?? true),
+      message: data.message,
+    };
   },
 
   async googleLogin(payload: GoogleAuthRequest): Promise<LoginResponse> {
@@ -51,9 +75,12 @@ export const authService = {
   },
 
   async logout(refreshToken?: string | null): Promise<void> {
+    const endpoint = IS_ADMIN_APP
+      ? API_ENDPOINTS.auth.adminLogout
+      : API_ENDPOINTS.auth.fieldLogout;
     try {
       await apiClient.post(
-        API_ENDPOINTS.auth.logout,
+        endpoint,
         refreshToken ? { refresh: refreshToken } : {}
       );
     } catch {
@@ -104,5 +131,36 @@ export const authService = {
       requestData
     );
     return data;
+  },
+
+  async listStaff(params?: { role?: string; search?: string }, signal?: AbortSignal): Promise<User[]> {
+    const { data } = await apiClient.get<{ data: User[] }>(API_ENDPOINTS.auth.users, {
+      params,
+      signal,
+    });
+    return data.data || [];
+  },
+
+  async createStaff(payload: AdminCreateStaffRequest): Promise<User> {
+    const { data } = await apiClient.post<{ data: User }>(API_ENDPOINTS.auth.users, {
+      full_name: payload.full_name.trim(),
+      email: payload.email.trim().toLowerCase(),
+      phone_number: payload.phone_number?.trim() || undefined,
+      role: payload.role,
+      password: payload.password,
+      password_confirm: payload.password_confirm,
+    });
+    return data.data;
+  },
+
+  async updateStaff(
+    userId: string | number,
+    payload: { full_name?: string; phone_number?: string; is_active?: boolean }
+  ): Promise<User> {
+    const { data } = await apiClient.patch<{ data: User }>(
+      API_ENDPOINTS.auth.userDetail(userId),
+      payload
+    );
+    return data.data;
   },
 };

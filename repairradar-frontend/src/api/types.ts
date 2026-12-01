@@ -2,6 +2,7 @@ import type {
   MaintenanceCategory,
   MachineCriticality,
   MachineStatus,
+  Organization,
   TicketPriority,
   TicketStatus,
   User,
@@ -30,6 +31,44 @@ export interface RegisterRequest {
   organization_name?: string;
   phone_number?: string;
   terms_accepted?: boolean;
+}
+
+export interface CompanyRegisterRequest {
+  name: string;
+  industry?: string;
+  location?: string;
+  contact_email?: string;
+}
+
+export interface CompanyRegisterResponse {
+  organization: Organization;
+  onboarding_token: string;
+  message?: string;
+}
+
+export interface AdminSignupRequest {
+  onboarding_token: string;
+  full_name: string;
+  email: string;
+  phone_number?: string;
+  password: string;
+  password_confirm: string;
+}
+
+export interface AdminCreateStaffRequest {
+  full_name: string;
+  email: string;
+  phone_number?: string;
+  role: 'supervisor' | 'technician';
+  password: string;
+  password_confirm: string;
+}
+
+export interface OrganizationUpdateRequest {
+  name?: string;
+  industry?: string;
+  location?: string;
+  contact_email?: string;
 }
 
 export interface LoginResponse {

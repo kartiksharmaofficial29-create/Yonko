@@ -27,51 +27,51 @@ class CSVRenderer(BaseRenderer):
 
 class DashboardSummaryView(APIView):
     """
-    High-level operational stats for supervisor dashboard cards.
+    High-level operational stats for company dashboard cards.
     """
     permission_classes = (IsSupervisorOrAdmin,)
 
     def get(self, request, *args, **kwargs):
-        data = AnalyticsService.get_dashboard_summary()
+        data = AnalyticsService.get_dashboard_summary(organization=request.user.organization)
         serializer = DashboardSummarySerializer(data)
         return Response({'success': True, 'data': serializer.data}, status=status.HTTP_200_OK)
 
 
 class AnalyticsOverviewView(APIView):
     """
-    Comprehensive ticket, category, and resolution trends.
+    Comprehensive ticket, category, and resolution trends scoped to user's company.
     """
     permission_classes = (IsSupervisorOrAdmin,)
 
     def get(self, request, *args, **kwargs):
         days = int(request.query_params.get('days', 30))
-        data = AnalyticsService.get_analytics_overview(days=days)
+        data = AnalyticsService.get_analytics_overview(days=days, organization=request.user.organization)
         serializer = AnalyticsOverviewSerializer(data)
         return Response({'success': True, 'data': serializer.data}, status=status.HTTP_200_OK)
 
 
 class NLPPerformanceView(APIView):
     """
-    NLP pipeline metrics: accuracy, latency, fallback frequency, and Gemini usage.
+    NLP pipeline metrics scoped to user's company.
     """
     permission_classes = (IsSupervisorOrAdmin,)
 
     def get(self, request, *args, **kwargs):
-        data = AnalyticsService.get_nlp_performance()
+        data = AnalyticsService.get_nlp_performance(organization=request.user.organization)
         serializer = NLPPerformanceSerializer(data)
         return Response({'success': True, 'data': serializer.data}, status=status.HTTP_200_OK)
 
 
 class AnalyticsExportView(APIView):
     """
-    Export analytics report in JSON or CSV format.
+    Export company analytics report in JSON or CSV format.
     """
     permission_classes = (IsSupervisorOrAdmin,)
     renderer_classes = (JSONRenderer, CSVRenderer)
 
     def get(self, request, *args, **kwargs):
         export_format = request.query_params.get('format', 'json').lower()
-        overview_data = AnalyticsService.get_analytics_overview()
+        overview_data = AnalyticsService.get_analytics_overview(organization=request.user.organization)
 
         if export_format == 'csv':
             buffer = io.StringIO()
@@ -105,7 +105,7 @@ class SupervisorActivityView(APIView):
 
     def get(self, request, *args, **kwargs):
         from django.db.models import Q
-        queryset = ActivityLog.objects.all().select_related('actor', 'organization')
+        queryset = ActivityLog.objects.filter(organization=request.user.organization).select_related('actor', 'organization')
 
         # Filter by action category
         action = request.query_params.get('action')

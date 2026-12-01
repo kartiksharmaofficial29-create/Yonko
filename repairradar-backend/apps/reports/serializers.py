@@ -1,6 +1,5 @@
 from rest_framework import serializers
 from apps.common.validators import validate_evidence_image_file
-from apps.common.utils import get_active_organization
 from apps.machines.models import Machine
 from .models import FaultReport, EvidenceImage, NLPAnalysisLog, FaultReportStatus, MaintenanceCategory, PriorityLevel
 
@@ -40,6 +39,13 @@ class FaultReportCreateSerializer(serializers.ModelSerializer):
                 mutable_data.setlist('images', images)
                 data = mutable_data
         return super().to_internal_value(data)
+
+    def validate_machine(self, machine):
+        request = self.context.get('request')
+        user = request.user if request and request.user.is_authenticated else None
+        if user and getattr(user, 'organization_id', None) and machine.organization_id != user.organization_id:
+            raise serializers.ValidationError("Selected machine does not belong to your company.")
+        return machine
 
     def validate_images(self, images):
         if len(images) > 3:

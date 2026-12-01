@@ -1,6 +1,14 @@
 export const API_ENDPOINTS = {
   auth: {
     register: '/api/v1/auth/register/',
+    adminRegisterCompany: '/api/v1/auth/admin/register-company/',
+    adminSignup: '/api/v1/auth/admin/signup/',
+    adminLogin: '/api/v1/auth/admin/login/',
+    adminRefresh: '/api/v1/auth/admin/token/refresh/',
+    adminLogout: '/api/v1/auth/admin/logout/',
+    fieldLogin: '/api/v1/auth/field/login/',
+    fieldRefresh: '/api/v1/auth/field/token/refresh/',
+    fieldLogout: '/api/v1/auth/field/logout/',
     login: '/api/v1/auth/login/',
     googleLogin: '/api/v1/auth/google/',
     logout: '/api/v1/auth/logout/',
@@ -9,6 +17,11 @@ export const API_ENDPOINTS = {
     changePassword: '/api/v1/auth/password/change/',
     forgotPassword: '/api/v1/auth/password/reset/',
     resetPassword: '/api/v1/auth/password/reset/confirm/',
+    users: '/api/v1/auth/users/',
+    userDetail: (id: string | number) => `/api/v1/auth/users/${id}/`,
+  },
+  organizations: {
+    active: '/api/v1/organizations/active/',
   },
   machines: {
     list: '/api/v1/machines/',

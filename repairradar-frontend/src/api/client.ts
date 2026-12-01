@@ -1,13 +1,15 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { APP_TARGET, IS_ADMIN_APP } from '@/config/appTarget';
 import { API_ENDPOINTS } from './endpoints';
 import type { ApiErrorPayload, RefreshTokenResponse } from './types';
 
 const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'http://localhost:8000';
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
-const ACCESS_TOKEN_KEY = 'rr_access_token';
-const REFRESH_TOKEN_KEY = 'rr_refresh_token';
-const USER_CACHE_KEY = 'rr_user_profile';
+const STORAGE_PREFIX = IS_ADMIN_APP ? 'rr_admin' : 'rr_field';
+const ACCESS_TOKEN_KEY = `${STORAGE_PREFIX}_access_token`;
+const REFRESH_TOKEN_KEY = `${STORAGE_PREFIX}_refresh_token`;
+const USER_CACHE_KEY = `${STORAGE_PREFIX}_user_profile`;
 
 let memoryAccessToken: string | null = null;
 
@@ -122,8 +124,11 @@ function processPendingQueue(error: unknown, token: string | null) {
 apiClient.interceptors.request.use(
   (config) => {
     const token = tokenStorage.getAccessToken();
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (config.headers) {
+      config.headers['X-RepairRadar-App'] = APP_TARGET;
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     // Delete Content-Type for FormData payloads to allow the browser/Axios to set multipart/form-data with boundary
     if (config.data instanceof FormData && config.headers) {
@@ -143,8 +148,14 @@ apiClient.interceptors.response.use(
 
     const isAuthEndpoint =
       requestUrl.includes(API_ENDPOINTS.auth.login) ||
+      requestUrl.includes(API_ENDPOINTS.auth.adminLogin) ||
+      requestUrl.includes(API_ENDPOINTS.auth.fieldLogin) ||
+      requestUrl.includes(API_ENDPOINTS.auth.adminRegisterCompany) ||
+      requestUrl.includes(API_ENDPOINTS.auth.adminSignup) ||
       requestUrl.includes(API_ENDPOINTS.auth.register) ||
       requestUrl.includes(API_ENDPOINTS.auth.refresh) ||
+      requestUrl.includes(API_ENDPOINTS.auth.adminRefresh) ||
+      requestUrl.includes(API_ENDPOINTS.auth.fieldRefresh) ||
       requestUrl.includes(API_ENDPOINTS.auth.googleLogin);
 
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
@@ -168,10 +179,18 @@ apiClient.interceptors.response.use(
           throw new Error('No refresh token available.');
         }
 
+        const refreshEndpoint = IS_ADMIN_APP
+          ? API_ENDPOINTS.auth.adminRefresh
+          : API_ENDPOINTS.auth.fieldRefresh;
+
         const response = await axios.post<RefreshTokenResponse>(
-          `${API_BASE_URL}${API_ENDPOINTS.auth.refresh}`,
+          `${API_BASE_URL}${refreshEndpoint}`,
           { refresh: refreshToken },
-          { timeout: 15000 }
+          {
+            timeout: 15000,
+            withCredentials: true,
+            headers: { 'X-RepairRadar-App': APP_TARGET },
+          }
         );
 
         const nextAccess = response.data.access;

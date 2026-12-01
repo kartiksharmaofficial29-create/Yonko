@@ -7,13 +7,22 @@ from .filters import MachineFilter
 
 class MachineViewSet(viewsets.ModelViewSet):
     """
-    CRUD API for Machines within the single organization.
+    CRUD API for Machines strictly scoped to the authenticated user's company.
     Only Supervisors and Admins have access.
     """
-    queryset = Machine.objects.all().select_related('organization', 'created_by').order_by('name')
     serializer_class = MachineSerializer
     permission_classes = (IsSupervisorOrAdmin,)
     filter_backends = (DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter)
     filterset_class = MachineFilter
     search_fields = ('name', 'machine_type', 'model_number', 'serial_number', 'location')
     ordering_fields = ('name', 'criticality', 'status', 'created_at')
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user or not user.is_authenticated or not getattr(user, 'organization_id', None):
+            return Machine.objects.none()
+        return (
+            Machine.objects.filter(organization_id=user.organization_id)
+            .select_related('organization', 'created_by')
+            .order_by('name')
+        )

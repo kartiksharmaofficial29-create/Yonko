@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { IS_ADMIN_APP } from '@/config/appTarget';
 import { ProtectedRoute } from './ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageSkeleton } from '@/components/common/LoadingSkeleton';
@@ -8,8 +9,8 @@ import { LandingPage } from '@/pages/public/LandingPage';
 const LoginPage = React.lazy(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
-const RegisterPage = React.lazy(() =>
-  import('@/pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+const AdminOnboardingPage = React.lazy(() =>
+  import('@/pages/auth/AdminOnboardingPage').then((m) => ({ default: m.AdminOnboardingPage }))
 );
 const ForgotPasswordPage = React.lazy(() =>
   import('@/pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
@@ -44,6 +45,9 @@ const MachinesPage = React.lazy(() =>
 );
 const TechniciansPage = React.lazy(() =>
   import('@/pages/app/TechniciansPage').then((m) => ({ default: m.TechniciansPage }))
+);
+const StaffManagementPage = React.lazy(() =>
+  import('@/pages/app/StaffManagementPage').then((m) => ({ default: m.StaffManagementPage }))
 );
 const KnowledgeBasePage = React.lazy(() =>
   import('@/pages/app/KnowledgeBasePage').then((m) => ({ default: m.KnowledgeBasePage }))
@@ -82,14 +86,27 @@ export function AppRouter() {
     <BrowserRouter>
       <React.Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Public Product & Authentication Routes */}
+          {/* Public Entry & App-Scoped Auth Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+          {/* Admin App ONLY: Company-first registration & Admin signup */}
+          {IS_ADMIN_APP ? (
+            <>
+              <Route path="/onboarding" element={<AdminOnboardingPage />} />
+              <Route path="/register" element={<Navigate to="/onboarding" replace />} />
+            </>
+          ) : (
+            /* Field App: login-only, no self-signup or company registration */
+            <>
+              <Route path="/register" element={<Navigate to="/login" replace />} />
+              <Route path="/onboarding" element={<Navigate to="/login" replace />} />
+            </>
+          )}
 
           {/* Authenticated Operations Console */}
           <Route element={<ProtectedRoute />}>
@@ -100,19 +117,26 @@ export function AppRouter() {
               <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
               <Route path="/profile" element={<ProfilePage />} />
 
-              {/* Supervisor & Admin Only */}
-              <Route element={<ProtectedRoute allowedRoles={['supervisor', 'admin']} />}>
-                <Route path="/reports" element={<FaultReportsListPage />} />
-                <Route path="/reports/new" element={<NewFaultReportPage />} />
-                <Route path="/machines" element={<MachinesPage />} />
-                <Route path="/analytics" element={<AnalyticsPage />} />
-              </Route>
-
-              {/* Admin Only */}
-              <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-                <Route path="/technicians" element={<TechniciansPage />} />
-                <Route path="/supervisor-activity" element={<SupervisorActivityPage />} />
-              </Route>
+              {IS_ADMIN_APP ? (
+                /* Admin App Routes (Company Admin Only) */
+                <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+                  <Route path="/staff" element={<StaffManagementPage />} />
+                  <Route path="/technicians" element={<TechniciansPage />} />
+                  <Route path="/supervisor-activity" element={<SupervisorActivityPage />} />
+                  <Route path="/reports" element={<FaultReportsListPage />} />
+                  <Route path="/reports/new" element={<NewFaultReportPage />} />
+                  <Route path="/machines" element={<MachinesPage />} />
+                  <Route path="/analytics" element={<AnalyticsPage />} />
+                </Route>
+              ) : (
+                /* Field App Routes (Supervisor & Technician Only) */
+                <Route element={<ProtectedRoute allowedRoles={['supervisor']} />}>
+                  <Route path="/reports" element={<FaultReportsListPage />} />
+                  <Route path="/reports/new" element={<NewFaultReportPage />} />
+                  <Route path="/machines" element={<MachinesPage />} />
+                  <Route path="/analytics" element={<AnalyticsPage />} />
+                </Route>
+              )}
             </Route>
           </Route>
 

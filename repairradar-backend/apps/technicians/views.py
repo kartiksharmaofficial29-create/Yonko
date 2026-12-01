@@ -12,20 +12,30 @@ from .serializers import (
 
 class TechnicianViewSet(viewsets.ModelViewSet):
     """
-    Technician Management API.
-    - List/Retrieve: Supervisors and Admins
-    - Create/Delete: Admins only (Technicians cannot self-register)
+    Technician Management API strictly scoped to the authenticated user's company.
+    - List/Retrieve: Supervisors and Admins in same company
+    - Create/Update/Delete: Company Admins only (Technicians cannot self-register)
     """
-    queryset = TechnicianProfile.objects.select_related('user').prefetch_related('skills').all().order_by('user__full_name')
     serializer_class = TechnicianProfileSerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if not user or not user.is_authenticated or not getattr(user, 'organization_id', None):
+            return TechnicianProfile.objects.none()
+        return (
+            TechnicianProfile.objects.filter(user__organization_id=user.organization_id)
+            .select_related('user', 'user__organization')
+            .prefetch_related('skills')
+            .order_by('user__full_name')
+        )
+
     def get_permissions(self):
-        if self.action in ['create', 'destroy']:
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
             return [IsAdmin()]
         return [IsSupervisorOrAdmin()]
 
     def create(self, request, *args, **kwargs):
-        serializer = CreateTechnicianSerializer(data=request.data)
+        serializer = CreateTechnicianSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         profile = serializer.save()
         return Response({

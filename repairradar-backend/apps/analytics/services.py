@@ -13,26 +13,31 @@ from apps.technicians.models import TechnicianProfile, AvailabilityStatus
 
 class AnalyticsService:
     @classmethod
-    def get_dashboard_summary(cls) -> dict:
+    def get_dashboard_summary(cls, organization=None) -> dict:
         now = timezone.now()
         overdue_threshold = now - timedelta(hours=48)
 
+        tickets_base = Ticket.objects.filter(organization=organization) if organization else Ticket.objects.all()
+        techs_base = TechnicianProfile.objects.filter(user__organization=organization) if organization else TechnicianProfile.objects.all()
+        machines_base = Machine.objects.filter(organization=organization) if organization else Machine.objects.all()
+        reports_base = FaultReport.objects.filter(organization=organization) if organization else FaultReport.objects.all()
+
         # Ticket counts
-        total_tickets = Ticket.objects.count()
-        open_tickets = Ticket.objects.filter(status=TicketStatus.OPEN).count()
-        assigned_tickets = Ticket.objects.filter(status=TicketStatus.ASSIGNED).count()
-        in_progress_tickets = Ticket.objects.filter(status=TicketStatus.IN_PROGRESS).count()
-        resolved_tickets = Ticket.objects.filter(status__in=[TicketStatus.RESOLVED, TicketStatus.CLOSED]).count()
+        total_tickets = tickets_base.count()
+        open_tickets = tickets_base.filter(status=TicketStatus.OPEN).count()
+        assigned_tickets = tickets_base.filter(status=TicketStatus.ASSIGNED).count()
+        in_progress_tickets = tickets_base.filter(status=TicketStatus.IN_PROGRESS).count()
+        resolved_tickets = tickets_base.filter(status__in=[TicketStatus.RESOLVED, TicketStatus.CLOSED]).count()
 
         # Overdue: active tickets created over 48h ago
-        overdue_tickets = Ticket.objects.filter(
+        overdue_tickets = tickets_base.filter(
             status__in=[TicketStatus.OPEN, TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS, TicketStatus.UNDER_REVIEW],
             created_at__lt=overdue_threshold
         ).count()
 
-        active_techs = TechnicianProfile.objects.filter(availability=AvailabilityStatus.AVAILABLE).count()
-        operational_machines = Machine.objects.filter(status=MachineStatus.OPERATIONAL).count()
-        pending_reports = FaultReport.objects.filter(
+        active_techs = techs_base.filter(availability=AvailabilityStatus.AVAILABLE).count()
+        operational_machines = machines_base.filter(status=MachineStatus.OPERATIONAL).count()
+        pending_reports = reports_base.filter(
             status__in=[FaultReportStatus.DRAFT, FaultReportStatus.ANALYZED, FaultReportStatus.UNDER_REVIEW]
         ).count()
 
@@ -49,11 +54,13 @@ class AnalyticsService:
         }
 
     @classmethod
-    def get_analytics_overview(cls, days: int = 30) -> dict:
+    def get_analytics_overview(cls, days: int = 30, organization=None) -> dict:
         now = timezone.now()
         start_date = now - timedelta(days=days)
 
         tickets_qs = Ticket.objects.filter(created_at__gte=start_date)
+        if organization:
+            tickets_qs = tickets_qs.filter(organization=organization)
         total_tickets = tickets_qs.count()
 
         # Group by status
@@ -89,6 +96,8 @@ class AnalyticsService:
 
         # Common symptoms and components from NLP results
         reports = FaultReport.objects.filter(created_at__gte=start_date).exclude(nlp_result={})
+        if organization:
+            reports = reports.filter(organization=organization)
         symptom_counter = Counter()
         component_counter = Counter()
 
@@ -115,8 +124,10 @@ class AnalyticsService:
         }
 
     @classmethod
-    def get_nlp_performance(cls) -> dict:
-        total_logs = NLPAnalysisLog.objects.count()
+    def get_nlp_performance(cls, organization=None) -> dict:
+        logs_qs = NLPAnalysisLog.objects.filter(fault_report__organization=organization) if organization else NLPAnalysisLog.objects.all()
+        reports_qs = FaultReport.objects.filter(organization=organization) if organization else FaultReport.objects.all()
+        total_logs = logs_qs.count()
         if total_logs == 0:
             return {
                 "total_analyses": 0,
@@ -130,16 +141,16 @@ class AnalyticsService:
                 "supervisor_review_rate_percent": 100.0,
             }
 
-        successful = NLPAnalysisLog.objects.filter(success=True).count()
+        successful = logs_qs.filter(success=True).count()
         failed = total_logs - successful
         success_rate = round((successful / total_logs) * 100, 1)
 
-        avg_latency = NLPAnalysisLog.objects.aggregate(Avg('latency_ms'))['latency_ms__avg'] or 0.0
+        avg_latency = logs_qs.aggregate(Avg('latency_ms'))['latency_ms__avg'] or 0.0
 
         # Confidence from reports
-        avg_confidence = FaultReport.objects.aggregate(Avg('extraction_confidence'))['extraction_confidence__avg'] or 0.0
+        avg_confidence = reports_qs.aggregate(Avg('extraction_confidence'))['extraction_confidence__avg'] or 0.0
 
-        gemini_count = NLPAnalysisLog.objects.filter(gemini_result__isnull=False).exclude(gemini_result={}).count()
+        gemini_count = logs_qs.filter(gemini_result__isnull=False).exclude(gemini_result={}).count()
         gemini_pct = round((gemini_count / total_logs) * 100, 1)
 
         # Percentage requiring review: by product boundary rule, all tickets require supervisor confirmation
@@ -168,9 +179,10 @@ class AnalyticsService:
     ):
         try:
             from .models import ActivityLog
-            from apps.common.utils import get_active_organization
 
-            org = organization or get_active_organization()
+            org = organization or (getattr(actor, 'organization', None) if actor else None)
+            if not org:
+                return None
             actor_name = actor.full_name if (actor and hasattr(actor, 'full_name') and actor.full_name) else (str(actor) if actor else "System")
             actor_role = actor.role if (actor and hasattr(actor, 'role') and actor.role) else "system"
             user_fk = actor if (actor and hasattr(actor, 'is_authenticated') and actor.is_authenticated) else None

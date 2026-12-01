@@ -120,11 +120,14 @@ class TicketService:
     @classmethod
     def get_similar_tickets(cls, ticket: Ticket, top_k: int = 5):
         """
-        Finds semantically similar historical resolved tickets.
+        Finds semantically similar historical resolved tickets within the same company.
         """
-        historical = Ticket.objects.exclude(id=ticket.id).select_related('machine').values(
-            'id', 'ticket_number', 'description', 'category', 'status', 'machine__name'
-        )[:30]
+        historical = (
+            Ticket.objects.filter(organization=ticket.organization)
+            .exclude(id=ticket.id)
+            .select_related('machine')
+            .values('id', 'ticket_number', 'description', 'category', 'status', 'machine__name')[:30]
+        )
 
         historical_formatted = [
             {
@@ -143,7 +146,7 @@ class TicketService:
     @classmethod
     def get_technician_recommendations(cls, ticket: Ticket):
         """
-        Computes explainable technician ranking for this ticket.
+        Computes explainable technician ranking for this ticket within the same company.
         """
         matcher = TechnicianMatchingService()
         return matcher.match_technicians(
@@ -151,4 +154,5 @@ class TicketService:
             machine_type=ticket.machine.machine_type,
             report_text=ticket.description,
             top_k=5,
+            organization=ticket.organization,
         )

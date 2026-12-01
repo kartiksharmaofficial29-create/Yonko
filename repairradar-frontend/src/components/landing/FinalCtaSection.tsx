@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { IS_ADMIN_APP } from '@/config/appTarget';
 import { AppButton } from '@/components/ui/AppButton';
 
 export function FinalCtaSection() {
@@ -9,16 +10,25 @@ export function FinalCtaSection() {
           Make the next maintenance decision clearer.
         </h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#646B66]">
-          Bring structure to every fault report, keep supervisors in command, and close repairs
-          with a complete operational record.
+          {IS_ADMIN_APP
+            ? 'Register your company workspace, onboard your Admin account, and provision your plant team.'
+            : 'Sign in with credentials issued by your Company Admin to triage reports or resolve assigned work orders.'}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <AppButton asChild variant="primary" size="lg">
-            <Link to="/register">Request access</Link>
-          </AppButton>
-          <AppButton asChild variant="outline" size="lg">
-            <Link to="/login">Log in</Link>
-          </AppButton>
+          {IS_ADMIN_APP ? (
+            <>
+              <AppButton asChild variant="primary" size="lg">
+                <Link to="/onboarding">Register Your Company</Link>
+              </AppButton>
+              <AppButton asChild variant="outline" size="lg">
+                <Link to="/login">Admin Sign In</Link>
+              </AppButton>
+            </>
+          ) : (
+            <AppButton asChild variant="primary" size="lg">
+              <Link to="/login">Staff Sign In</Link>
+            </AppButton>
+          )}
         </div>
       </div>
     </section>

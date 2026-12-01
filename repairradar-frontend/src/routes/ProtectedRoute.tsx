@@ -1,11 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/store/authStore';
+import { isRoleAllowedInCurrentApp } from '@/config/appTarget';
 import { PageSkeleton } from '@/components/common/LoadingSkeleton';
 import { RoleGuard } from '@/components/common/RoleGuard';
 import type { UserRole } from '@/types';
 
 export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
 
   if (isInitializing) {
@@ -16,7 +17,7 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) 
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !isRoleAllowedInCurrentApp(user?.role)) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

@@ -9,7 +9,8 @@ import React, {
 import { useQueryClient } from '@tanstack/react-query';
 import { AUTH_EXPIRED_EVENT, tokenStorage } from '@/api/client';
 import { authService } from '@/api/services';
-import type { LoginRequest, RegisterRequest } from '@/api/types';
+import { isRoleAllowedInCurrentApp } from '@/config/appTarget';
+import type { LoginRequest } from '@/api/types';
 import type { User, UserRole } from '@/types';
 
 interface AuthContextValue {
@@ -17,7 +18,6 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isInitializing: boolean;
   login: (payload: LoginRequest) => Promise<User>;
-  register: (payload: RegisterRequest) => Promise<{ user: User | null; requiresLogin: boolean; message?: string }>;
   loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
@@ -30,7 +30,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(() => {
     const token = tokenStorage.getAccessToken();
-    return token ? tokenStorage.getCachedUser<User>() : null;
+    const cached = token ? tokenStorage.getCachedUser<User>() : null;
+    if (cached && !isRoleAllowedInCurrentApp(cached.role)) {
+      tokenStorage.clear();
+      return null;
+    }
+    return cached;
   });
   const [isInitializing, setIsInitializing] = useState<boolean>(() => {
     return Boolean(tokenStorage.getAccessToken());
@@ -50,6 +55,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const profile = await authService.getMe();
+      if (!isRoleAllowedInCurrentApp(profile.role)) {
+        clearSession();
+        return null;
+      }
       tokenStorage.setCachedUser(profile);
       setUser(profile);
       return profile;
@@ -73,6 +82,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const profile = await authService.getMe(controller.signal);
         if (!mounted) return;
+        if (!isRoleAllowedInCurrentApp(profile.role)) {
+          clearSession();
+          return;
+        }
         tokenStorage.setCachedUser(profile);
         setUser(profile);
       } catch {
@@ -101,33 +114,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (payload: LoginRequest): Promise<User> => {
     const response = await authService.login(payload);
-    tokenStorage.setTokens(response.access, response.refresh);
-    const resolvedUser = response.user || (await authService.getMe());
-    tokenStorage.setCachedUser(resolvedUser);
-    setUser(resolvedUser);
-    return resolvedUser;
-  }, []);
-
-  const register = useCallback(async (payload: RegisterRequest) => {
-    const response = await authService.register(payload);
-    if (response.access) {
-      tokenStorage.setTokens(response.access, response.refresh);
-      const resolvedUser = response.user || (await authService.getMe());
-      tokenStorage.setCachedUser(resolvedUser);
-      setUser(resolvedUser);
-      return { user: resolvedUser, requiresLogin: false, message: response.message };
+    const resolvedUser = response.user;
+    if (!isRoleAllowedInCurrentApp(resolvedUser.role)) {
+      tokenStorage.clear();
+      throw new Error('This account role is not authorized to access this application.');
     }
-    return {
-      user: response.user || null,
-      requiresLogin: true,
-      message: response.message,
-    };
+    tokenStorage.setTokens(response.access, response.refresh);
+    const verifiedUser = resolvedUser || (await authService.getMe());
+    tokenStorage.setCachedUser(verifiedUser);
+    setUser(verifiedUser);
+    return verifiedUser;
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string): Promise<User> => {
     const response = await authService.googleLogin({ credential });
-    tokenStorage.setTokens(response.access, response.refresh);
     const resolvedUser = response.user || (await authService.getMe());
+    if (!isRoleAllowedInCurrentApp(resolvedUser.role)) {
+      tokenStorage.clear();
+      throw new Error('This account role is not authorized to access this application.');
+    }
+    tokenStorage.setTokens(response.access, response.refresh);
     tokenStorage.setCachedUser(resolvedUser);
     setUser(resolvedUser);
     return resolvedUser;
@@ -155,25 +161,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isAuthenticated: Boolean(user && tokenStorage.getAccessToken()),
+      isAuthenticated: Boolean(user && tokenStorage.getAccessToken() && isRoleAllowedInCurrentApp(user.role)),
       isInitializing,
       login,
-      register,
       loginWithGoogle,
       logout,
       refreshUser,
       hasRole,
     }),
-    [
-      user,
-      isInitializing,
-      login,
-      register,
-      loginWithGoogle,
-      logout,
-      refreshUser,
-      hasRole,
-    ]
+    [user, isInitializing, login, loginWithGoogle, logout, refreshUser, hasRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

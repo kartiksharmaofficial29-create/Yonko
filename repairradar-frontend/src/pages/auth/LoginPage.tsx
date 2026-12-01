@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, AlertCircle, Info, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Building2, Eye, EyeOff, Info, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { IS_ADMIN_APP, isRoleAllowedInCurrentApp } from '@/config/appTarget';
 import { useAuth } from '@/store/authStore';
 import { normalizeApiError } from '@/api/client';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -19,38 +20,18 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-declare global {
-  interface Window {
-    google?: {
-      accounts?: {
-        id?: {
-          initialize: (cfg: {
-            client_id: string;
-            callback: (res: { credential: string }) => void;
-          }) => void;
-          renderButton: (el: HTMLElement, options: Record<string, unknown>) => void;
-        };
-      };
-    };
-  }
-}
-
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim();
-const HAS_GOOGLE_CLIENT_ID = Boolean(
-  GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== 'your-google-client-id'
-);
-
 export function LoginPage() {
-  useDocumentTitle('Log In');
-  const { isAuthenticated, login, loginWithGoogle } = useAuth();
+  useDocumentTitle(IS_ADMIN_APP ? 'Admin Sign In' : 'Staff Sign In');
+  const { user, isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const [showPassword, setShowPassword] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
-  const [googleBusy, setGoogleBusy] = React.useState(false);
-  const googleButtonRef = React.useRef<HTMLDivElement | null>(null);
 
+  const prefilledEmail = searchParams.get('email') || '';
+  const onboardedCompany = searchParams.get('company') || '';
   const fromLocation = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
   const {
@@ -61,62 +42,10 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: prefilledEmail, password: '' },
   });
 
-  const redirectForRole = React.useCallback(() => {
-    if (fromLocation && fromLocation !== '/login' && fromLocation !== '/register') {
-      navigate(fromLocation, { replace: true });
-      return;
-    }
-    navigate('/dashboard', { replace: true });
-  }, [fromLocation, navigate]);
-
-  React.useEffect(() => {
-    if (!HAS_GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_ID) return;
-
-    const initGoogle = () => {
-      if (!window.google?.accounts?.id || !googleButtonRef.current) return;
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (response) => {
-          if (!response.credential) return;
-          setServerError(null);
-          setGoogleBusy(true);
-          try {
-            const signedInUser = await loginWithGoogle(response.credential);
-            toast.success(`Signed in as ${signedInUser.full_name}`);
-            redirectForRole();
-          } catch (err) {
-            setServerError(normalizeApiError(err).message);
-          } finally {
-            setGoogleBusy(false);
-          }
-        },
-      });
-      googleButtonRef.current.innerHTML = '';
-      window.google.accounts.id.renderButton(googleButtonRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: 380,
-        text: 'continue_with',
-      });
-    };
-
-    if (window.google?.accounts?.id) {
-      initGoogle();
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGoogle;
-    document.head.appendChild(script);
-  }, [loginWithGoogle, redirectForRole]);
-
-  if (isAuthenticated) {
+  if (isAuthenticated && isRoleAllowedInCurrentApp(user?.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -125,7 +54,16 @@ export function LoginPage() {
     try {
       const signedInUser = await login(values);
       toast.success(`Welcome back, ${signedInUser.full_name}`);
-      redirectForRole();
+      if (
+        fromLocation &&
+        fromLocation !== '/login' &&
+        fromLocation !== '/register' &&
+        fromLocation !== '/onboarding'
+      ) {
+        navigate(fromLocation, { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       const normalized = normalizeApiError(err);
       setServerError(normalized.message);
@@ -145,56 +83,83 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      eyebrow="OPERATIONS CONSOLE"
-      title="Sign in to RepairRadar."
-      subtitle="Authenticate with your factory credentials to review fault reports, triage work orders, or update assigned maintenance tasks."
+      eyebrow={IS_ADMIN_APP ? 'ADMIN PORTAL · COMPANY OWNER' : 'FIELD APP · LOGIN ONLY'}
+      title={IS_ADMIN_APP ? 'Sign in to Admin Portal.' : 'Sign in to Field Operations.'}
+      subtitle={
+        IS_ADMIN_APP
+          ? 'Manage your company workspace, provision Supervisors and Technicians, and oversee plant maintenance operations.'
+          : 'Access for Supervisors and Technicians using credentials issued by your Company Admin.'
+      }
     >
       <div className="rounded-[8px] border border-[#D8D4C8] bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6 border-b border-[#EBE7DD] pb-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-xl font-bold text-[#0C0D0B]">Console Sign In</h2>
+            <h2 className="font-editorial text-xl font-bold text-[#0C0D0B]">
+              {IS_ADMIN_APP ? 'Company Admin Sign In' : 'Staff Sign In'}
+            </h2>
             <span className="flex items-center gap-1 font-mono text-[11px] text-[#545851]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#FFB000]" />
-              SECURE RBAC
+              {IS_ADMIN_APP ? 'ADMIN ONLY' : 'STAFF ONLY'}
             </span>
           </div>
           <p className="mt-1 text-xs text-[#545851]">
-            Access is automatically scoped to your plant role (Supervisor, Technician, or Admin).
+            {IS_ADMIN_APP
+              ? 'Only Company Admin credentials are valid on this portal.'
+              : 'Only Supervisor and Technician credentials are valid on this app.'}
           </p>
         </div>
 
-        {/* Demo Quick-Fill Hints */}
+        {IS_ADMIN_APP && onboardedCompany && (
+          <div className="mb-5 flex items-start gap-2.5 rounded-[6px] border border-[#C5DDD1] bg-[#E9F3EE] p-3 text-xs text-[#1C5D43]">
+            <Building2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div>
+              <span className="block font-semibold text-[#0C0D0B]">
+                {onboardedCompany} is ready.
+              </span>
+              <span>Sign in with your new Admin credentials to open your dashboard.</span>
+            </div>
+          </div>
+        )}
+
+        {/* Role-strict Demo Quick-Fill Hints */}
         <div className="mb-5 rounded-[6px] border border-[#D8D4C8] bg-[#F5F3EC] p-3 text-xs text-[#545851]">
           <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0C0D0B]">
             <Info className="h-3.5 w-3.5 text-[#FFB000]" />
-            Plant Demo Credentials
+            {IS_ADMIN_APP ? 'Demo Company Admin Credential' : 'Demo Field Staff Credentials'}
           </div>
-          <div className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('supervisor@example.com', 'Admin123!')}
-              className="rounded border border-[#D8D4C8] bg-white px-2 py-1 text-left text-[11px] hover:border-[#FFB000] hover:bg-[#FFFDF9]"
-            >
-              <span className="block font-medium text-[#0C0D0B]">Supervisor</span>
-              <span className="block text-[10px] text-[#8A8F86]">Full Triage Access</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('alex@repairradar.com', 'Tech123!')}
-              className="rounded border border-[#D8D4C8] bg-white px-2 py-1 text-left text-[11px] hover:border-[#FFB000] hover:bg-[#FFFDF9]"
-            >
-              <span className="block font-medium text-[#0C0D0B]">Technician</span>
-              <span className="block text-[10px] text-[#8A8F86]">Assigned Only</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('admin@repairradar.com', 'Admin123!')}
-              className="rounded border border-[#D8D4C8] bg-white px-2 py-1 text-left text-[11px] hover:border-[#FFB000] hover:bg-[#FFFDF9]"
-            >
-              <span className="block font-medium text-[#0C0D0B]">Admin</span>
-              <span className="block text-[10px] text-[#8A8F86]">Plant Provisioning</span>
-            </button>
-          </div>
+          {IS_ADMIN_APP ? (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('admin@repairradar.com', 'DemoPassword123!')}
+                className="w-full rounded border border-[#D8D4C8] bg-white px-2.5 py-1.5 text-left text-[11px] hover:border-[#FFB000] hover:bg-[#FFFDF9]"
+              >
+                <span className="block font-medium text-[#0C0D0B]">Company Admin (Demo Manufacturing Plant)</span>
+                <span className="block font-mono text-[10px] text-[#8A8F86]">
+                  admin@repairradar.com
+                </span>
+              </button>
+            </div>
+          ) : (
+            <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('marcus.vance@repairradar.com', 'DemoPassword123!')}
+                className="rounded border border-[#D8D4C8] bg-white px-2 py-1.5 text-left text-[11px] hover:border-[#FFB000] hover:bg-[#FFFDF9]"
+              >
+                <span className="block font-medium text-[#0C0D0B]">Supervisor</span>
+                <span className="block text-[10px] text-[#8A8F86]">Triage &amp; Dispatch</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('david.miller@repairradar.com', 'DemoPassword123!')}
+                className="rounded border border-[#D8D4C8] bg-white px-2 py-1.5 text-left text-[11px] hover:border-[#FFB000] hover:bg-[#FFFDF9]"
+              >
+                <span className="block font-medium text-[#0C0D0B]">Technician</span>
+                <span className="block text-[10px] text-[#8A8F86]">Assigned Queue</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {serverError && (
@@ -212,7 +177,7 @@ export function LoginPage() {
             label="Work Email"
             type="email"
             autoComplete="email"
-            placeholder="supervisor@example.com"
+            placeholder={IS_ADMIN_APP ? 'admin@company.com' : 'staff@company.com'}
             required
             error={errors.email?.message}
             {...register('email')}
@@ -252,28 +217,25 @@ export function LoginPage() {
             variant="primary"
             size="lg"
             className="w-full bg-[#FFB000] text-[#0C0D0B] font-semibold hover:bg-[#E59E00]"
-            isLoading={isSubmitting || googleBusy}
+            isLoading={isSubmitting}
             loadingText="Authenticating..."
           >
-            Log in to Console
+            {IS_ADMIN_APP ? 'Sign in to Admin Portal' : 'Sign in to Field App'}
           </AppButton>
         </form>
 
-        {HAS_GOOGLE_CLIENT_ID && (
-          <div className="mt-5 space-y-3 border-t border-[#EBE7DD] pt-5">
-            <p className="text-center font-mono text-[10px] uppercase tracking-wider text-[#8A8F86]">
-              Or continue with SSO
-            </p>
-            <div ref={googleButtonRef} className="flex justify-center" />
+        {IS_ADMIN_APP ? (
+          <div className="mt-6 border-t border-[#EBE7DD] pt-4 text-center text-xs text-[#545851]">
+            Setting up a new company?{' '}
+            <Link to="/onboarding" className="font-semibold text-[#0C0D0B] hover:underline">
+              Register company &amp; Admin account
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-6 border-t border-[#EBE7DD] pt-4 text-center text-xs text-[#545851]">
+            Staff accounts are provisioned exclusively by your Company Admin.
           </div>
         )}
-
-        <div className="mt-6 border-t border-[#EBE7DD] pt-4 text-center text-xs text-[#545851]">
-          New factory supervisor?{' '}
-          <Link to="/register" className="font-semibold text-[#0C0D0B] hover:underline">
-            Register supervisor account
-          </Link>
-        </div>
       </div>
     </AuthLayout>
   );

@@ -13,16 +13,25 @@ from .services import ReportService
 
 class FaultReportViewSet(viewsets.ModelViewSet):
     """
-    Fault Report Management & Triage API.
+    Fault Report Management & Triage API strictly scoped to user's company.
     Only Supervisors and Admins can create, review, analyze, and convert reports.
     """
-    queryset = FaultReport.objects.select_related('machine', 'reported_by', 'organization').prefetch_related('images').all()
     serializer_class = FaultReportDetailSerializer
     permission_classes = (IsSupervisorOrAdmin,)
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
+    def get_queryset(self):
+        user = self.request.user
+        if not user or not user.is_authenticated or not getattr(user, 'organization_id', None):
+            return FaultReport.objects.none()
+        return (
+            FaultReport.objects.filter(organization_id=user.organization_id)
+            .select_related('machine', 'reported_by', 'organization')
+            .prefetch_related('images')
+        )
+
     def create(self, request, *args, **kwargs):
-        serializer = FaultReportCreateSerializer(data=request.data)
+        serializer = FaultReportCreateSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         
         machine = serializer.validated_data['machine']

@@ -1,4 +1,6 @@
-const ROLES = [
+import { IS_ADMIN_APP } from '@/config/appTarget';
+
+const FIELD_ROLES = [
   {
     name: 'SUPERVISOR',
     summary:
@@ -19,24 +21,36 @@ const ROLES = [
       'Inspect evidence gallery & reference checklists',
     ],
   },
+];
+
+const ADMIN_ROLES = [
   {
-    name: 'ADMIN',
+    name: 'COMPANY ADMIN',
     summary:
-      'Manages machines, internal technicians, user roles, knowledge-base guides, and plant operations.',
+      'Registers the company workspace, provisions Supervisors and Technicians, and monitors all company operations.',
     points: [
-      'Provision technicians & additional admins',
-      'Maintain machine asset registry & criticality',
-      'Author diagnostic references & review analytics',
+      'Company-first onboarding & workspace settings',
+      'Create Supervisor & Technician staff accounts',
+      'Audit supervisor activity & company-wide analytics',
     ],
   },
+  ...FIELD_ROLES,
 ];
 
 export function RolesSection() {
+  const roles = IS_ADMIN_APP ? ADMIN_ROLES : FIELD_ROLES;
+
   return (
     <section id="roles" className="border-t border-[#E5E7E2] bg-[#F8F8F6] py-16 sm:py-24">
       <div className="container">
-        <div className="grid gap-10 md:grid-cols-3 md:gap-8">
-          {ROLES.map((role) => (
+        <div
+          className={
+            roles.length === 2
+              ? 'grid gap-10 md:grid-cols-2 md:gap-8'
+              : 'grid gap-10 md:grid-cols-3 md:gap-8'
+          }
+        >
+          {roles.map((role) => (
             <div key={role.name} className="space-y-3 border-t border-[#D1D5CE] pt-5">
               <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#1C5D43]">
                 {role.name}

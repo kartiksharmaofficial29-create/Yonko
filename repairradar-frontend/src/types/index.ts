@@ -33,6 +33,17 @@ export type TechnicianAvailability =
   | 'off_duty'
   | 'unavailable';
 
+export interface Organization {
+  id: number;
+  name: string;
+  slug: string;
+  industry?: string;
+  location?: string;
+  contact_email?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface User {
   id: string | number;
   full_name: string;
@@ -40,6 +51,7 @@ export interface User {
   role: UserRole;
   organization?: number;
   organization_name?: string;
+  organization_slug?: string;
   phone_number?: string | null;
   technician_profile_id?: string | number | null;
   avatar_url?: string | null;

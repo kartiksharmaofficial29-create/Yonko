@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:admin": "vite --mode admin --host 0.0.0.0 --port 5174",
+    "dev:field": "vite --mode field --host 0.0.0.0 --port 5173",
     "build": "tsc -b && vite build",
+    "build:admin": "tsc -b && vite build --mode admin --outDir dist-admin",
+    "build:field": "tsc -b && vite build --mode field --outDir dist-field",
     "typecheck": "tsc -b --pretty",
     "test": "vitest run",
     "preview": "vite preview"

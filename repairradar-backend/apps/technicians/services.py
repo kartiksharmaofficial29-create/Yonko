@@ -26,12 +26,16 @@ class TechnicianMatchingService:
         machine_type: Optional[str] = None,
         component: Optional[str] = None,
         report_text: str = "",
-        top_k: int = 5
+        top_k: int = 5,
+        organization=None,
     ) -> List[Dict[str, Any]]:
         """
-        Ranks all active technicians with transparent explainable reasons.
+        Ranks active technicians in the company with transparent explainable reasons.
         """
-        technicians = TechnicianProfile.objects.select_related('user').prefetch_related('skills').all()
+        qs = TechnicianProfile.objects.select_related('user').prefetch_related('skills')
+        if organization is not None:
+            qs = qs.filter(user__organization=organization)
+        technicians = qs.all()
         if not technicians.exists():
             return []
 

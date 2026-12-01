@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Disallow: /dashboard
+Disallow: /reports
+Disallow: /tickets
+Disallow: /machines
+Disallow: /technicians
+Disallow: /knowledge-base
+Disallow: /analytics
+Disallow: /profile

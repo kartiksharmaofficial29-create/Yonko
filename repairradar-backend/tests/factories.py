@@ -22,13 +22,16 @@ def create_user(email, role=UserRole.SUPERVISOR, full_name="Test User", password
             'full_name': full_name,
             'role': role,
             'organization': org,
-            'is_staff': (role == UserRole.ADMIN),
-            'is_superuser': (role == UserRole.ADMIN),
+            'is_staff': False,
+            'is_superuser': False,
             'is_active': True,
         }
     )
     user.set_password(password)
     user.role = role
+    user.organization = org
+    user.is_staff = False
+    user.is_superuser = False
     user.save()
     return user
 

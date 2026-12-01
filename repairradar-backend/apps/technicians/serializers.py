@@ -2,7 +2,6 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
 from apps.accounts.models import UserRole
-from apps.common.utils import get_active_organization
 from .models import TechnicianProfile, Skill, AvailabilityStatus
 
 User = get_user_model()
@@ -81,7 +80,10 @@ class CreateTechnicianSerializer(serializers.Serializer):
         service_area = validated_data.pop('service_area', '')
         years_of_experience = validated_data.pop('years_of_experience', 0)
 
-        org = get_active_organization()
+        request = self.context.get('request')
+        org = getattr(request.user, 'organization', None) if request and request.user else None
+        if not org:
+            raise serializers.ValidationError("Admin user must belong to an active company workspace.")
 
         with transaction.atomic():
             user = User(
@@ -91,6 +93,8 @@ class CreateTechnicianSerializer(serializers.Serializer):
                 role=UserRole.TECHNICIAN,
                 organization=org,
                 is_active=True,
+                is_staff=False,
+                is_superuser=False,
             )
             user.set_password(password)
             user.save()

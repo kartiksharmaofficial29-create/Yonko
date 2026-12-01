@@ -5,7 +5,7 @@ import logging
 from typing import Dict, Any, List
 from django.db import transaction
 from django.conf import settings
-from apps.common.utils import get_active_organization, generate_ticket_number
+from apps.common.utils import generate_ticket_number
 from apps.nlp_engine.pipeline import NLPPipeline
 from .models import FaultReport, EvidenceImage, NLPAnalysisLog, FaultReportStatus
 
@@ -22,7 +22,9 @@ class ReportService:
         raw_text: str,
         image_files: List = None
     ) -> FaultReport:
-        org = get_active_organization()
+        org = reported_by.organization or machine.organization
+        if not org:
+            raise ValueError("Reporter must belong to an active company workspace.")
         with transaction.atomic():
             report = FaultReport.objects.create(
                 organization=org,
@@ -63,7 +65,8 @@ class ReportService:
         """
         historical_reports = list(
             FaultReport.objects.filter(
-                status=FaultReportStatus.CONVERTED_TO_TICKET
+                organization=report.organization,
+                status=FaultReportStatus.CONVERTED_TO_TICKET,
             ).exclude(id=report.id).values('id', 'raw_text', 'final_category')[:20]
         )
 
@@ -128,11 +131,11 @@ class ReportService:
                     raise
                 pass
 
-        org = get_active_organization()
+        org = report.organization
 
         with transaction.atomic():
             # Generate next unique ticket number
-            ticket_seq = Ticket.objects.filter(organization=org).count() + 1
+            ticket_seq = Ticket.objects.count() + 1
             ticket_number = generate_ticket_number(sequence=ticket_seq)
             while Ticket.objects.filter(ticket_number=ticket_number).exists():
                 ticket_seq += 1
