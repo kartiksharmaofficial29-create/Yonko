@@ -1,5 +1,6 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db import transaction
 from django.utils.text import slugify
@@ -101,7 +102,10 @@ class AdminSignupSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError({"password_confirm": "Passwords do not match."})
-        validate_password(attrs['password'])
+        try:
+            validate_password(attrs['password'])
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)})
         return attrs
 
     def create(self, validated_data):
@@ -132,7 +136,7 @@ class LoginSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         email = attrs.get('email', '').lower().strip()
-        password = attrs.get('password')
+        password = attrs.get('password') or ''
         request = self.context.get('request')
         expected_app = self.context.get('app_scope')
 
@@ -141,7 +145,15 @@ class LoginSerializer(serializers.Serializer):
             user = authenticate(request=request, username=email, password=password)
 
         if not user:
+            # Check for deactivated accounts whose password matches (ModelBackend skips inactive users)
+            candidate = User.objects.select_related('organization').filter(email=email).first()
+            if candidate and candidate.check_password(password):
+                if not candidate.is_active:
+                    raise serializers.ValidationError(
+                        "User account is inactive. Please contact your company administrator."
+                    )
             raise serializers.ValidationError("Invalid email or password.")
+
         if not user.is_active:
             raise serializers.ValidationError("User account is inactive. Please contact your company administrator.")
         if not getattr(user, 'organization_id', None):
@@ -222,7 +234,10 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs['new_password'] != attrs['new_password_confirm']:
             raise serializers.ValidationError({"new_password_confirm": "New passwords do not match."})
-        validate_password(attrs['new_password'])
+        try:
+            validate_password(attrs['new_password'])
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)})
         return attrs
 
 
@@ -239,7 +254,10 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs['new_password'] != attrs['new_password_confirm']:
             raise serializers.ValidationError({"new_password_confirm": "New passwords do not match."})
-        validate_password(attrs['new_password'])
+        try:
+            validate_password(attrs['new_password'])
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)})
         return attrs
 
 
@@ -272,7 +290,10 @@ class AdminCreateUserSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError({"password_confirm": "Passwords do not match."})
-        validate_password(attrs['password'])
+        try:
+            validate_password(attrs['password'])
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)})
         return attrs
 
     def create(self, validated_data):

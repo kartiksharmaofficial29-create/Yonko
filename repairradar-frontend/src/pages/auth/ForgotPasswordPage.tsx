@@ -25,6 +25,7 @@ export function ForgotPasswordPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ForgotFormValues>({
     resolver: zodResolver(forgotSchema),
@@ -41,7 +42,11 @@ export function ForgotPasswordPage() {
           'If an active account matches that address, password reset instructions have been issued by the backend.'
       );
     } catch (err) {
-      setServerError(normalizeApiError(err).message);
+      const normalized = normalizeApiError(err);
+      setServerError(normalized.message);
+      if (normalized.fieldErrors?.email) {
+        setError('email', { message: normalized.fieldErrors.email });
+      }
     }
   };
 

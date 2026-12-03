@@ -1,314 +1,134 @@
-import * as React from 'react';
-import { animate } from 'animejs';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ClipboardCheck,
-  FilePlus2,
-  Sparkles,
-  UserCheck,
-} from 'lucide-react';
-import { cn, prefersReducedMotion } from '@/lib/utils';
+import { FeaturesEditorialSection } from './FeaturesEditorialSection';
+import type { WapolModalType } from './HeroSection';
 
-type ShowcaseTabId =
-  | 'new-report'
-  | 'nlp-analysis'
-  | 'structured-ticket'
-  | 'technician-match'
-  | 'resolution';
+export interface WapolModuleItem {
+  tag: string;
+  title: string;
+  description: string;
+  spec: string;
+  image: string;
+  alt: string;
+  contained?: boolean;
+}
 
-const SCREENS: Array<{ id: ShowcaseTabId; label: string; caption: string }> = [
+export const WAPOL_MODULES: WapolModuleItem[] = [
   {
-    id: 'new-report',
-    label: 'New Fault Report',
-    caption: 'Select machine asset, enter plain-language description, and attach up to 3 photos.',
+    tag: 'TRIAXIAL ACCELEROMETER',
+    title: 'Triaxial Accelerometer Node',
+    description: 'Triaxial accelerometer & spectrum tracking',
+    spec: 'OPC-UA · 25.6 KHZ FFT',
+    image:
+      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+    alt: 'Triaxial Accelerometer Node mounted on industrial machinery',
   },
   {
-    id: 'nlp-analysis',
-    label: 'NLP Analysis',
-    caption: 'Editable extraction fields with low-confidence alerts and mandatory review gate.',
+    tag: 'BEARING & SPINDLE DIAGNOSTICS',
+    title: 'Bearing & Spindle Diagnostics',
+    description: 'High-speed bearing temp & runout monitor',
+    spec: 'ISO 10816-3 · 0–18 KHZ',
+    image:
+      'https://images.unsplash.com/photo-1537462715879-360eeb61a0ad?auto=format&fit=crop&w=800&q=80',
+    alt: 'Precision industrial roller bearing assembly for spindle diagnostics',
+    contained: true,
   },
   {
-    id: 'structured-ticket',
-    label: 'Structured Ticket',
-    caption: 'Confirmed work order dossier with 7 enforced lifecycle states.',
+    tag: 'ELECTRICAL SIGNATURE',
+    title: 'Electrical Current Signature',
+    description: 'Three-phase load & rotor bar diagnostics',
+    spec: 'MODBUS TCP · 3-PHASE',
+    image:
+      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80',
+    alt: 'Electrical Current Signature hardware and bus telemetry',
   },
   {
-    id: 'technician-match',
-    label: 'Technician Matching',
-    caption: 'Transparent scoring based on skills, machine familiarity, and active queue.',
-  },
-  {
-    id: 'resolution',
-    label: 'Ticket Resolution',
-    caption: 'Technician resolution notes verified by supervisor before ticket closure.',
+    tag: 'WORK-ORDER BRIDGE',
+    title: 'CMMS Work Order Bridge',
+    description: 'SAP PM, Maximo & Fiix work-order bridge',
+    spec: 'REST / WEBHOOK SYNC',
+    image:
+      'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80',
+    alt: 'CMMS Work Order Bridge industrial gateway rack',
   },
 ];
 
-function ShowcaseFrame({ activeTab }: { activeTab: ShowcaseTabId }) {
-  if (activeTab === 'new-report') {
-    return (
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-3 rounded-[8px] border border-[#E5E7E2] bg-white p-5">
-          <div className="flex items-center justify-between border-b border-[#ECEEE9] pb-2.5 text-xs">
-            <span className="font-medium text-[#111613]">Fault intake form</span>
-            <span className="font-mono text-[10px] text-[#646B66]">SUPERVISOR</span>
-          </div>
-          <div>
-            <span className="block text-[11px] text-[#646B66]">Machine asset</span>
-            <div className="mt-1 rounded-[6px] border border-[#D1D5CE] bg-[#F8F8F6] px-3 py-2 text-xs font-medium text-[#111613]">
-              CNC-02 · Haas VF-4 Vertical Machining Center
-            </div>
-          </div>
-          <div>
-            <span className="block text-[11px] text-[#646B66]">Description</span>
-            <div className="mt-1 rounded-[6px] border border-[#D1D5CE] bg-[#F8F8F6] px-3 py-2 text-xs leading-relaxed text-[#111613]">
-              CNC spindle making grinding noise. Production stopped since morning.
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-1">
-            <span className="font-mono text-[11px] text-[#646B66]">2 / 3 evidence images</span>
-            <span className="rounded-[6px] bg-[#1C5D43] px-3 py-1.5 text-xs font-medium text-white">
-              Analyze Report
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-[8px] border border-[#E5E7E2] bg-[#F8F8F6] p-5">
-          <div className="space-y-2.5">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#646B66]">
-              Evidence previews
-            </span>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-[6px] border border-[#E5E7E2] bg-white p-3 text-xs font-medium">
-                spindle_housing.jpg
-              </div>
-              <div className="rounded-[6px] border border-[#E5E7E2] bg-white p-3 text-xs font-medium">
-                alarm_display.png
-              </div>
-            </div>
-          </div>
-          <p className="mt-4 rounded-[6px] border border-[#C5DDD1] bg-[#E9F3EE] px-3 py-2 text-xs text-[#1C5D43]">
-            NLP suggestions require supervisor confirmation before conversion.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (activeTab === 'nlp-analysis') {
-    return (
-      <div className="space-y-4 rounded-[8px] border border-[#E5E7E2] bg-white p-5">
-        <div className="rounded-[6px] border border-[#C5DDD1] bg-[#E9F3EE] px-3.5 py-2 text-xs text-[#1C5D43]">
-          Structured fields parsed from the floor report. Review or edit before converting to a ticket.
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            { k: 'Machine', v: 'CNC-02 · Haas VF-4' },
-            { k: 'Component (Editable)', v: 'Spindle' },
-            { k: 'Symptoms', v: 'Grinding noise' },
-            { k: 'Production impact', v: 'Production stopped' },
-            { k: 'Suggested category', v: 'Mechanical' },
-            { k: 'Suggested priority', v: 'High' },
-          ].map((item) => (
-            <div key={item.k} className="rounded-[6px] border border-[#E5E7E2] bg-[#F8F8F6] p-3">
-              <span className="block text-[11px] text-[#646B66]">{item.k}</span>
-              <span className="mt-1 block text-xs font-semibold text-[#111613]">{item.v}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (activeTab === 'structured-ticket') {
-    return (
-      <div className="rounded-[8px] border border-[#E5E7E2] bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7E2] pb-3">
-          <div>
-            <span className="font-mono text-[11px] text-[#646B66]">WO-1042</span>
-            <h4 className="font-editorial text-base font-bold text-[#111613]">
-              CNC-02 spindle grinding noise
-            </h4>
-          </div>
-          <span className="rounded-[5px] border border-[#E3DFD3] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#5C4924]">
-            Under Review
-          </span>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-4 text-xs">
-          {[
-            { k: '01 Original Report', v: 'Verbatim report + photos' },
-            { k: '02 NLP Triage', v: 'Mechanical · High · Verified' },
-            { k: '03 Technician Match', v: 'Ranked specialists ready' },
-            { k: '04 Lifecycle', v: 'Reported → Review → Assigned' },
-          ].map((block) => (
-            <div key={block.k} className="rounded-[6px] border border-[#E5E7E2] bg-[#F8F8F6] p-3">
-              <span className="block font-medium text-[#646B66]">{block.k}</span>
-              <span className="mt-1 block text-[#111613]">{block.v}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (activeTab === 'technician-match') {
-    return (
-      <div className="grid gap-3 md:grid-cols-2">
-        {[
-          {
-            name: 'Arjun Menon',
-            rank: '#1 Recommended',
-            score: 'Match Score: 92',
-            skills: 'Spindle Alignment · CNC Mechanical',
-            load: 'Available · 1 active ticket',
-            primary: true,
-          },
-          {
-            name: 'Marcus Bell',
-            rank: '#2 Candidate',
-            score: 'Match Score: 68',
-            skills: 'PLC Ladder Logic · Servo Drives',
-            load: 'Available · 0 active tickets',
-            primary: false,
-          },
-        ].map((tech) => (
-          <div
-            key={tech.name}
-            className={cn(
-              'rounded-[8px] border bg-white p-4',
-              tech.primary ? 'border-[#1C5D43]' : 'border-[#E5E7E2]'
-            )}
-          >
-            <div className="flex items-center justify-between text-xs">
-              <span className={tech.primary ? 'font-semibold text-[#1C5D43]' : 'text-[#646B66]'}>
-                {tech.rank}
-              </span>
-              <span className="font-mono text-[#111613]">{tech.score}</span>
-            </div>
-            <p className="mt-2 font-editorial text-base font-bold text-[#111613]">{tech.name}</p>
-            <p className="mt-1 text-xs text-[#646B66]">{tech.skills}</p>
-            <div className="mt-3 flex items-center justify-between border-t border-[#ECEEE9] pt-3 text-xs">
-              <span className="text-[#646B66]">{tech.load}</span>
-              <span className="rounded-[5px] bg-[#1C5D43] px-2.5 py-1 font-medium text-white">
-                Assign
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
+export function ProductShowcaseSection({
+  onOpenModal,
+  onViewAll,
+}: {
+  onOpenModal?: (type: WapolModalType) => void;
+  onViewAll?: () => void;
+}) {
   return (
-    <div className="rounded-[8px] border border-[#E5E7E2] bg-white p-5">
-      <div className="flex items-center justify-between border-b border-[#E5E7E2] pb-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[#111613]">
-          <CheckCircle2 className="h-4 w-4 text-[#1C5D43]" aria-hidden="true" />
-          Resolution &amp; verification log
-        </div>
-        <span className="rounded-[5px] border border-[#C5DDD1] bg-[#E9F3EE] px-2.5 py-0.5 text-xs font-medium text-[#1C5D43]">
-          Resolved
-        </span>
-      </div>
-      <p className="mt-3 text-xs leading-relaxed text-[#646B66]">
-        Replaced worn spindle angular-contact bearing pair, verified runout within tolerance, and
-        completed 15-minute dry cycle test prior to supervisor ticket closure.
-      </p>
-    </div>
-  );
-}
-
-export function ProductShowcaseSection() {
-  const [activeTab, setActiveTab] = React.useState<ShowcaseTabId>('new-report');
-  const stageRef = React.useRef<HTMLDivElement | null>(null);
-
-  React.useEffect(() => {
-    if (!stageRef.current || prefersReducedMotion()) return;
-    const anim = animate(stageRef.current, {
-      opacity: [0.4, 1],
-      translateY: [6, 0],
-      duration: 280,
-      ease: 'outCubic',
-    });
-    return () => {
-      anim.revert();
-    };
-  }, [activeTab]);
-
-  const activeMeta = SCREENS.find((s) => s.id === activeTab) ?? SCREENS[0];
-
-  const getIcon = (id: ShowcaseTabId) => {
-    switch (id) {
-      case 'new-report':
-        return FilePlus2;
-      case 'nlp-analysis':
-        return Sparkles;
-      case 'structured-ticket':
-        return ClipboardCheck;
-      case 'technician-match':
-        return UserCheck;
-      case 'resolution':
-        return AlertTriangle;
-    }
-  };
-
-  return (
-    <section
-      id="platform"
-      className="border-y border-[#E5E7E2] bg-[#F2F3EF] py-16 sm:py-20"
-    >
-      <div className="container">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#646B66]">
-              PLATFORM WORKSPACE
-            </p>
-            <h2 className="font-editorial text-3xl font-bold tracking-tight text-[#111613]">
-              Every screen built for clarity.
+    <section id="showcase-section" className="w-full bg-[#F8F8F6] py-12 sm:py-16 lg:py-20">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4">
+          <div>
+            <span className="block font-mono-tech text-[10px] font-semibold uppercase tracking-[0.18em] text-[#525A55] mb-1.5">
+              MODULAR TELEMETRY &amp; WORKFLOW SYSTEM
+            </span>
+            <h2 className="text-[18px] sm:text-[22px] lg:text-[24px] font-bold uppercase tracking-[0.01em] text-[#111613]">
+              MONITORING MODULES
             </h2>
           </div>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#646B66]">
-            SAMPLE INTERFACE PREVIEW
-          </span>
+          <div className="flex items-center space-x-5">
+            <button
+              type="button"
+              onClick={() => onOpenModal?.('architecture')}
+              className="text-[12px] font-medium text-[#111613] hover:underline cursor-pointer"
+            >
+              Inspect Architecture
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewAll?.()}
+              className="text-[12px] sm:text-[13px] font-medium text-[#111613] border-b border-[#111613] pb-0.5 hover:text-[#525A55] hover:border-[#525A55] transition-colors cursor-pointer"
+            >
+              View all modules →
+            </button>
+          </div>
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-[10px] border border-[#E5E7E2] bg-[#F8F8F6]">
-          <div
-            role="tablist"
-            aria-label="Interface modules"
-            className="grid grid-cols-2 border-b border-[#E5E7E2] bg-white sm:grid-cols-5"
-          >
-            {SCREENS.map((screen) => {
-              const Icon = getIcon(screen.id);
-              const isSelected = activeTab === screen.id;
-              return (
-                <button
-                  key={screen.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveTab(screen.id)}
-                  className={cn(
-                    'flex items-center gap-2 border-b-2 px-4 py-3 text-left text-xs font-medium transition-colors',
-                    isSelected
-                      ? 'border-[#1C5D43] bg-[#E9F3EE]/50 text-[#1C5D43]'
-                      : 'border-transparent text-[#646B66] hover:text-[#111613]'
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{screen.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <FeaturesEditorialSection />
 
-          <div className="p-5 sm:p-6">
-            <p className="mb-4 text-xs text-[#646B66]">{activeMeta.caption}</p>
-            <div ref={stageRef}>
-              <ShowcaseFrame activeTab={activeTab} />
-            </div>
-          </div>
+        <div id="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          {WAPOL_MODULES.map((mod) => (
+            <article
+              key={mod.title}
+              className="product-card bg-white border border-[#E4E4DF] p-3.5 sm:p-4 flex flex-col justify-between"
+            >
+              <div
+                className={
+                  mod.contained
+                    ? 'w-full aspect-[1.08/1] bg-[#EFEFEA] border border-[#E2E2DC] relative overflow-hidden p-4 flex items-center justify-center'
+                    : 'w-full aspect-[1.08/1] bg-[#EFEFEA] border border-[#E2E2DC] relative overflow-hidden'
+                }
+              >
+                <img
+                  src={mod.image}
+                  alt={mod.alt}
+                  className={
+                    mod.contained
+                      ? 'machine-art max-w-full max-h-full w-auto h-auto object-contain object-center grayscale contrast-110'
+                      : 'machine-art w-full h-full object-cover grayscale contrast-110'
+                  }
+                />
+              </div>
+              <div className="pt-4">
+                <span className="block font-mono-tech text-[10px] text-[#525A55] uppercase tracking-[0.12em] mb-1">
+                  {mod.tag}
+                </span>
+                <h3 className="text-[13px] sm:text-[14px] font-semibold text-[#111613] mb-1">
+                  {mod.title}
+                </h3>
+                <p className="text-[11px] text-[#525A55] mb-2.5">{mod.description}</p>
+                <div className="pt-2 border-t border-[#F0F0EC]">
+                  <span className="text-[11px] font-semibold text-[#111613] font-mono-tech tracking-[0.06em]">
+                    {mod.spec}
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

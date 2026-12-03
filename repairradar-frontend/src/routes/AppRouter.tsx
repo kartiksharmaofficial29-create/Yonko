@@ -6,9 +6,6 @@ import { AppShell } from '@/components/layout/AppShell';
 import { PageSkeleton } from '@/components/common/LoadingSkeleton';
 import { LandingPage } from '@/pages/public/LandingPage';
 
-const LoginPage = React.lazy(() =>
-  import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
-);
 const AdminOnboardingPage = React.lazy(() =>
   import('@/pages/auth/AdminOnboardingPage').then((m) => ({ default: m.AdminOnboardingPage }))
 );
@@ -86,11 +83,13 @@ export function AppRouter() {
     <BrowserRouter>
       <React.Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Public Entry & App-Scoped Auth Routes */}
-          <Route path="/" element={<LandingPage />} />
+          {/* Shared WAPOL Landing & Transition Login Parent */}
+          <Route path="/" element={<LandingPage />}>
+            <Route index element={null} />
+            <Route path="login" element={null} />
+          </Route>
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
-          <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 

@@ -13,11 +13,35 @@ const USER_CACHE_KEY = `${STORAGE_PREFIX}_user_profile`;
 
 let memoryAccessToken: string | null = null;
 
+function isValidStoredToken(token: string | null): token is string {
+  if (!token) return false;
+  const trimmed = token.trim();
+  return Boolean(trimmed && trimmed !== 'null' && trimmed !== 'undefined');
+}
+
+function isPublicAuthUrl(url: string): boolean {
+  return (
+    url.includes(API_ENDPOINTS.auth.login) ||
+    url.includes(API_ENDPOINTS.auth.adminLogin) ||
+    url.includes(API_ENDPOINTS.auth.fieldLogin) ||
+    url.includes(API_ENDPOINTS.auth.adminRegisterCompany) ||
+    url.includes(API_ENDPOINTS.auth.adminSignup) ||
+    url.includes(API_ENDPOINTS.auth.register) ||
+    url.includes(API_ENDPOINTS.auth.refresh) ||
+    url.includes(API_ENDPOINTS.auth.adminRefresh) ||
+    url.includes(API_ENDPOINTS.auth.fieldRefresh) ||
+    url.includes(API_ENDPOINTS.auth.forgotPassword) ||
+    url.includes(API_ENDPOINTS.auth.resetPassword) ||
+    url.includes(API_ENDPOINTS.auth.googleLogin)
+  );
+}
+
 export const tokenStorage = {
   getAccessToken(): string | null {
-    if (memoryAccessToken) return memoryAccessToken;
+    if (isValidStoredToken(memoryAccessToken)) return memoryAccessToken;
     try {
       const stored = localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY);
+      if (!isValidStoredToken(stored)) return null;
       memoryAccessToken = stored;
       return stored;
     } catch {
@@ -27,7 +51,8 @@ export const tokenStorage = {
 
   getRefreshToken(): string | null {
     try {
-      return localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
+      const stored = localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
+      return isValidStoredToken(stored) ? stored : null;
     } catch {
       return null;
     }
@@ -124,9 +149,10 @@ function processPendingQueue(error: unknown, token: string | null) {
 apiClient.interceptors.request.use(
   (config) => {
     const token = tokenStorage.getAccessToken();
+    const requestUrl = config.url ?? '';
     if (config.headers) {
       config.headers['X-RepairRadar-App'] = APP_TARGET;
-      if (token) {
+      if (token && !isPublicAuthUrl(requestUrl)) {
         config.headers.Authorization = `Bearer ${token}`;
       }
     }
@@ -225,6 +251,34 @@ export interface NormalizedApiError {
   isNetworkError: boolean;
 }
 
+const METADATA_ERROR_KEYS = new Set([
+  'detail',
+  'message',
+  'code',
+  'errors',
+  'error',
+  'non_field_errors',
+  'success',
+  'status_code',
+  'timestamp',
+  'details',
+]);
+
+function extractStringList(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed || undefined;
+  }
+  if (Array.isArray(value) && value.length > 0) {
+    const joined = value
+      .map((item) => extractStringList(item))
+      .filter((item): item is string => Boolean(item))
+      .join(' ');
+    return joined || undefined;
+  }
+  return undefined;
+}
+
 export function normalizeApiError(error: unknown): NormalizedApiError {
   if (axios.isCancel(error)) {
     return {
@@ -235,48 +289,78 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
 
   if (axios.isAxiosError<ApiErrorPayload>(error)) {
     const status = error.response?.status;
-    const data = error.response?.data;
+    const rawData = error.response?.data as Record<string, unknown> | undefined;
 
     if (!error.response) {
+      if (error.code === 'ECONNABORTED') {
+        return {
+          message: 'Authentication request timed out. Please verify your connection and try again.',
+          isNetworkError: true,
+        };
+      }
       return {
-        message: `Unable to connect to the RepairRadar API server at ${API_BASE_URL}. Verify the backend service is running and CORS allows this origin.`,
+        message: `Unable to reach the authentication server at ${API_BASE_URL}. Ensure the backend server is running and accessible.`,
         isNetworkError: true,
       };
     }
 
+    const nestedError =
+      rawData && typeof rawData.error === 'object' && rawData.error !== null
+        ? (rawData.error as Record<string, unknown>)
+        : undefined;
+
+    const detailsPayload =
+      nestedError && typeof nestedError.details === 'object' && nestedError.details !== null
+        ? (nestedError.details as Record<string, unknown>)
+        : undefined;
+
     const fieldErrors: Record<string, string> = {};
-    if (data && typeof data === 'object') {
-      if (data.errors && typeof data.errors === 'object') {
-        Object.entries(data.errors).forEach(([key, value]) => {
-          fieldErrors[key] = Array.isArray(value) ? value.join(' ') : String(value);
+    const collectFieldErrors = (source?: Record<string, unknown>) => {
+      if (!source || typeof source !== 'object') return;
+      if (source.errors && typeof source.errors === 'object' && source.errors !== null) {
+        Object.entries(source.errors as Record<string, unknown>).forEach(([key, value]) => {
+          const text = extractStringList(value);
+          if (text) fieldErrors[key] = text;
         });
       }
-      // Extract standard DRF field errors { email: ["..."], raw_text: ["..."] }
-      Object.entries(data as Record<string, unknown>).forEach(([key, value]) => {
-        if (['detail', 'message', 'code', 'errors', 'non_field_errors', 'success'].includes(key)) {
-          return;
-        }
-        if (Array.isArray(value) && value.length > 0) {
-          fieldErrors[key] = value.map(String).join(' ');
-        } else if (typeof value === 'string' && value.trim()) {
-          fieldErrors[key] = value;
+      Object.entries(source).forEach(([key, value]) => {
+        if (METADATA_ERROR_KEYS.has(key)) return;
+        const text = extractStringList(value);
+        if (text) {
+          fieldErrors[key] = text;
         }
       });
-    }
+    };
+
+    collectFieldErrors(rawData);
+    collectFieldErrors(detailsPayload);
+
+    const rawNestedMessage = extractStringList(nestedError?.message);
+    const cleanedNestedMessage =
+      rawNestedMessage && rawNestedMessage !== 'An error occurred during request processing.'
+        ? rawNestedMessage
+        : undefined;
 
     const primaryMessage =
-      data?.detail ||
-      data?.message ||
-      (Array.isArray(data?.non_field_errors) ? data.non_field_errors.join(' ') : undefined) ||
+      extractStringList(detailsPayload?.detail) ||
+      extractStringList(detailsPayload?.message) ||
+      extractStringList(detailsPayload?.non_field_errors) ||
+      extractStringList(rawData?.detail) ||
+      extractStringList(rawData?.message) ||
+      extractStringList(rawData?.non_field_errors) ||
+      cleanedNestedMessage ||
       Object.values(fieldErrors)[0] ||
+      rawNestedMessage ||
       (status === 401
-        ? 'Your session has expired or authentication credentials were not provided. Please log in.'
+        ? 'Invalid credentials or your session has expired. Please sign in again.'
         : status === 403
-        ? 'Access forbidden: You do not have permission to perform this operational action.'
+        ? 'Access denied: This account does not have permission to sign in here.'
         : status === 404
-        ? 'The requested industrial resource or record was not found.'
+        ? 'The requested resource was not found.'
+        : status === 429
+        ? 'Too many authentication attempts. Please wait a moment and try again.'
         : status && status >= 500
-        ? 'An internal server error occurred in the RepairRadar backend. Please try again.'
+        ? 'An internal authentication server error occurred. Please try again.'
         : 'Request could not be processed.');
 
     return {

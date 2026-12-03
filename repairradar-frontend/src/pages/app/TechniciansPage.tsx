@@ -166,7 +166,17 @@ export function TechniciansPage() {
       setTechModalOpen(false);
       toast.success(editingTech ? 'Technician profile updated.' : 'Technician account provisioned successfully.');
     },
-    onError: (err) => toast.error(normalizeApiError(err).message),
+    onError: (err) => {
+      const normalized = normalizeApiError(err);
+      toast.error(normalized.message);
+      if (normalized.fieldErrors) {
+        Object.entries(normalized.fieldErrors).forEach(([field, msg]) => {
+          if (field === 'full_name' || field === 'email' || field === 'password' || field === 'employee_code' || field === 'phone_number' || field === 'service_area') {
+            techForm.setError(field, { message: msg });
+          }
+        });
+      }
+    },
   });
 
   const toggleActiveMutation = useMutation({

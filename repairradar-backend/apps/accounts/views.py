@@ -9,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from apps.organizations.serializers import OrganizationSerializer
+from .models import UserRole
 from .authentication import (
     ALLOWED_ROLES_BY_APP,
     APP_ADMIN,
@@ -38,6 +39,7 @@ User = get_user_model()
 
 class RegisterView(APIView):
     """Public self-registration is disabled in the two-app multi-tenant architecture."""
+    authentication_classes = ()
     permission_classes = (AllowAny,)
 
     def post(self, request, *args, **kwargs):
@@ -55,6 +57,7 @@ class RegisterView(APIView):
 
 class AdminCompanyRegisterView(APIView):
     """Step 1 of Admin App onboarding: creates a new company tenant."""
+    authentication_classes = ()
     permission_classes = (AllowAny,)
 
     @extend_schema(
@@ -80,6 +83,7 @@ class AdminCompanyRegisterView(APIView):
 
 class AdminSignupView(APIView):
     """Step 2 of Admin App onboarding: creates Company Admin linked to newly created company."""
+    authentication_classes = ()
     permission_classes = (AllowAny,)
 
     @extend_schema(
@@ -119,6 +123,7 @@ class AdminSignupView(APIView):
 
 
 class BaseScopedLoginView(APIView):
+    authentication_classes = ()
     permission_classes = (AllowAny,)
     app_scope = None
 
@@ -183,6 +188,7 @@ class LoginView(BaseScopedLoginView):
 
 
 class ScopedTokenRefreshView(APIView):
+    authentication_classes = ()
     permission_classes = (AllowAny,)
     app_scope = None
 
@@ -344,6 +350,7 @@ class ChangePasswordView(APIView):
 
 
 class PasswordResetRequestView(APIView):
+    authentication_classes = ()
     permission_classes = (AllowAny,)
 
     @extend_schema(
@@ -366,6 +373,7 @@ class PasswordResetRequestView(APIView):
 
 
 class PasswordResetConfirmView(APIView):
+    authentication_classes = ()
     permission_classes = (AllowAny,)
 
     @extend_schema(
@@ -396,6 +404,7 @@ class PasswordResetConfirmView(APIView):
 
 
 class GoogleAuthView(APIView):
+    authentication_classes = ()
     permission_classes = (AllowAny,)
 
     @extend_schema(
@@ -431,6 +440,7 @@ class AdminUserManagementView(APIView):
         search = (request.query_params.get('search') or '').strip()
         queryset = (
             User.objects.filter(organization=request.user.organization)
+            .exclude(role=UserRole.ADMIN)
             .select_related('organization', 'technician_profile')
             .order_by('-date_joined')
         )

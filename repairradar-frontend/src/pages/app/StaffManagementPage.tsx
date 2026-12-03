@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, Power, ShieldCheck, UserPlus, Users, Wrench } from 'lucide-react';
+import { Building2, Power, ShieldCheck, UserCheck, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
-import { authService, organizationService, techniciansService } from '@/api/services';
+import { authService, organizationService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
 import { useAuth } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -23,15 +23,11 @@ import { Modal } from '@/components/ui/Modal';
 import { formatDateShort } from '@/lib/utils';
 import type { User } from '@/types';
 
-const createStaffSchema = z
+const createSupervisorSchema = z
   .object({
-    role: z.enum(['supervisor', 'technician']),
     full_name: z.string().trim().min(2, 'Enter full name (at least 2 characters).'),
     email: z.string().trim().email('Enter a valid work email address.'),
     phone_number: z.string().trim().optional(),
-    service_area: z.string().trim().optional(),
-    years_of_experience: z.coerce.number().min(0).optional(),
-    expertise_description: z.string().trim().optional(),
     password: z.string().min(8, 'Password must be at least 8 characters.'),
     password_confirm: z.string().min(1, 'Confirm the password.'),
   })
@@ -40,7 +36,7 @@ const createStaffSchema = z
     path: ['password_confirm'],
   });
 
-type CreateStaffFormValues = z.infer<typeof createStaffSchema>;
+type CreateSupervisorFormValues = z.infer<typeof createSupervisorSchema>;
 
 const companySchema = z.object({
   name: z.string().trim().min(2, 'Company name must be at least 2 characters.'),
@@ -52,21 +48,21 @@ const companySchema = z.object({
 type CompanyFormValues = z.infer<typeof companySchema>;
 
 export function StaffManagementPage() {
-  useDocumentTitle('Company Staff & Supervisors');
+  useDocumentTitle('Staff & Supervisors');
   const { user, refreshUser } = useAuth();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = React.useState('');
-  const [roleFilter, setRoleFilter] = React.useState<'all' | 'supervisor' | 'technician' | 'admin'>('all');
+  const [statusFilter, setStatusFilter] = React.useState<'all' | 'active' | 'inactive'>('all');
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
   const [companyModalOpen, setCompanyModalOpen] = React.useState(false);
 
-  const staffQuery = useQuery({
-    queryKey: ['company-staff', roleFilter, search],
+  const supervisorsQuery = useQuery({
+    queryKey: ['company-staff', 'supervisor', search],
     queryFn: ({ signal }) =>
       authService.listStaff(
         {
-          role: roleFilter !== 'all' ? roleFilter : undefined,
+          role: 'supervisor',
           search: search.trim() || undefined,
         },
         signal
@@ -78,22 +74,16 @@ export function StaffManagementPage() {
     queryFn: ({ signal }) => organizationService.getActive(signal),
   });
 
-  const createForm = useForm<CreateStaffFormValues>({
-    resolver: zodResolver(createStaffSchema),
+  const createForm = useForm<CreateSupervisorFormValues>({
+    resolver: zodResolver(createSupervisorSchema),
     defaultValues: {
-      role: 'supervisor',
       full_name: '',
       email: '',
       phone_number: '',
-      service_area: 'Plant Floor - Zone A',
-      years_of_experience: 2,
-      expertise_description: '',
       password: '',
       password_confirm: '',
     },
   });
-
-  const selectedRole = createForm.watch('role');
 
   const companyForm = useForm<CompanyFormValues>({
     resolver: zodResolver(companySchema),
@@ -105,39 +95,36 @@ export function StaffManagementPage() {
     },
   });
 
-  const createStaffMutation = useMutation({
-    mutationFn: async (values: CreateStaffFormValues) => {
-      if (values.role === 'technician') {
-        return techniciansService.create({
-          full_name: values.full_name,
-          email: values.email,
-          password: values.password,
-          phone_number: values.phone_number || undefined,
-          service_area: values.service_area || 'Plant Floor',
-          years_of_experience: values.years_of_experience ?? 0,
-          expertise_description: values.expertise_description || '',
-        });
-      }
-      return authService.createStaff({
+  const createSupervisorMutation = useMutation({
+    mutationFn: (values: CreateSupervisorFormValues) =>
+      authService.createStaff({
         role: 'supervisor',
         full_name: values.full_name,
         email: values.email,
         phone_number: values.phone_number || undefined,
         password: values.password,
         password_confirm: values.password_confirm,
-      });
-    },
-    onSuccess: (_data, variables) => {
+      }),
+    onSuccess: () => {
       toast.success(
-        `${variables.role === 'supervisor' ? 'Supervisor' : 'Technician'} account created for ${user?.organization_name}. They can now log in on the Field App.`
+        `Supervisor account created for ${user?.organization_name}. They can now log in on the Field App.`
       );
       queryClient.invalidateQueries({ queryKey: ['company-staff'] });
-      queryClient.invalidateQueries({ queryKey: ['technicians'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setCreateModalOpen(false);
       createForm.reset();
     },
-    onError: (err) => toast.error(normalizeApiError(err).message),
+    onError: (err) => {
+      const normalized = normalizeApiError(err);
+      toast.error(normalized.message);
+      if (normalized.fieldErrors) {
+        Object.entries(normalized.fieldErrors).forEach(([field, msg]) => {
+          if (field === 'full_name' || field === 'email' || field === 'phone_number' || field === 'password' || field === 'password_confirm') {
+            createForm.setError(field, { message: msg });
+          }
+        });
+      }
+    },
   });
 
   const toggleActiveMutation = useMutation({
@@ -163,29 +150,35 @@ export function StaffManagementPage() {
     onError: (err) => toast.error(normalizeApiError(err).message),
   });
 
-  const openCreateModal = (role: 'supervisor' | 'technician') => {
+  const openCreateModal = () => {
     createForm.reset({
-      role,
       full_name: '',
       email: '',
       phone_number: '',
-      service_area: 'Plant Floor - Zone A',
-      years_of_experience: 2,
-      expertise_description: '',
       password: '',
       password_confirm: '',
     });
     setCreateModalOpen(true);
   };
 
-  const staffList = staffQuery.data ?? [];
-  const supervisorCount = staffList.filter((u) => u.role === 'supervisor').length;
-  const techCount = staffList.filter((u) => u.role === 'technician').length;
+  // Strictly scope this page to Supervisors (never Admins, never Technicians)
+  const supervisors = React.useMemo(
+    () => (supervisorsQuery.data ?? []).filter((member) => member.role === 'supervisor'),
+    [supervisorsQuery.data]
+  );
+
+  const filteredSupervisors = React.useMemo(() => {
+    if (statusFilter === 'active') return supervisors.filter((s) => s.is_active !== false);
+    if (statusFilter === 'inactive') return supervisors.filter((s) => s.is_active === false);
+    return supervisors;
+  }, [supervisors, statusFilter]);
+
+  const activeSupervisorCount = supervisors.filter((u) => u.is_active !== false).length;
 
   const columns: DataTableColumn<User>[] = [
     {
       key: 'full_name',
-      header: 'Staff Member',
+      header: 'Supervisor',
       render: (member) => (
         <div className="flex items-center gap-2.5">
           <Avatar name={member.full_name} size="sm" />
@@ -201,20 +194,8 @@ export function StaffManagementPage() {
       header: 'Role & App Access',
       render: (member) => (
         <div className="flex items-center gap-1.5">
-          <AppBadge
-            tone={
-              member.role === 'admin'
-                ? 'amber'
-                : member.role === 'supervisor'
-                ? 'green'
-                : 'neutral'
-            }
-          >
-            {member.role}
-          </AppBadge>
-          <span className="font-mono text-[10px] text-[#646B66]">
-            {member.role === 'admin' ? 'Admin App' : 'Field App'}
-          </span>
+          <AppBadge tone="green">{member.role}</AppBadge>
+          <span className="font-mono text-[10px] text-[#646B66]">Field App</span>
         </div>
       ),
     },
@@ -248,44 +229,37 @@ export function StaffManagementPage() {
     {
       key: 'actions',
       header: 'Actions',
-      render: (member) =>
-        member.id === user?.id ? (
-          <span className="font-mono text-[10px] text-[#8A8F86]">Current Admin</span>
-        ) : (
-          <AppButton
-            size="sm"
-            variant="ghost"
-            onClick={() => toggleActiveMutation.mutate({ target: member })}
-            disabled={toggleActiveMutation.isPending}
-          >
-            <Power className="h-3.5 w-3.5 mr-1" />
-            {member.is_active === false ? 'Activate' : 'Deactivate'}
-          </AppButton>
-        ),
+      render: (member) => (
+        <AppButton
+          size="sm"
+          variant="ghost"
+          onClick={() => toggleActiveMutation.mutate({ target: member })}
+          disabled={toggleActiveMutation.isPending}
+        >
+          <Power className="h-3.5 w-3.5 mr-1" />
+          {member.is_active === false ? 'Activate' : 'Deactivate'}
+        </AppButton>
+      ),
     },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="COMPANY WORKSPACE & STAFF PROVISIONING"
+        eyebrow="COMPANY WORKSPACE & SUPERVISOR PROVISIONING"
         title="Staff & Supervisors"
-        description={`Create and manage Supervisor and Technician credentials for ${user?.organization_name || 'your company'}. Field staff sign in exclusively on the Field App.`}
+        description={`Create and manage Supervisor accounts for ${user?.organization_name || 'your company'}. Supervisors sign in exclusively on the Field App.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <AppButton variant="outline" size="sm" onClick={() => setCompanyModalOpen(true)}>
               <Building2 className="h-4 w-4 mr-1.5" />
               Company Settings
             </AppButton>
-            <AppButton variant="outline" size="sm" onClick={() => openCreateModal('technician')}>
-              <Wrench className="h-4 w-4 mr-1.5" />
-              Add Technician
-            </AppButton>
             <AppButton
               variant="primary"
               size="sm"
               className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
-              onClick={() => openCreateModal('supervisor')}
+              onClick={openCreateModal}
             >
               <UserPlus className="h-4 w-4 mr-1.5" />
               Create Supervisor
@@ -294,7 +268,7 @@ export function StaffManagementPage() {
         }
       />
 
-      {/* Company Info + Role Summary Cards */}
+      {/* Company Info + Supervisor Summary Cards */}
       <div className="grid gap-4 md:grid-cols-3">
         <AppCard className="border-l-4 border-l-[#1C5D43]">
           <div className="flex items-center justify-between">
@@ -315,12 +289,12 @@ export function StaffManagementPage() {
         <AppCard className="border-l-4 border-l-[#FFB000]">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#996A00]">
-              Supervisors (Field App)
+              Total Supervisors (Field App)
             </span>
             <ShieldCheck className="h-4 w-4 text-[#FFB000]" />
           </div>
           <p className="mt-1 font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
-            {supervisorCount}
+            {supervisors.length}
           </p>
           <p className="mt-1 text-xs text-[#545851]">
             Triage fault reports &amp; assign work orders
@@ -330,15 +304,15 @@ export function StaffManagementPage() {
         <AppCard className="border-l-4 border-l-[#15803D]">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#15803D]">
-              Technicians (Field App)
+              Active Supervisors
             </span>
-            <Users className="h-4 w-4 text-[#15803D]" />
+            <UserCheck className="h-4 w-4 text-[#15803D]" />
           </div>
           <p className="mt-1 font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
-            {techCount}
+            {activeSupervisorCount}
           </p>
           <p className="mt-1 text-xs text-[#545851]">
-            Execute assigned work orders &amp; log resolutions
+            Authorized for Field App operations
           </p>
         </AppCard>
       </div>
@@ -347,53 +321,45 @@ export function StaffManagementPage() {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search staff by name or email..."
+          placeholder="Search supervisors by name or email..."
           className="sm:max-w-xs"
         />
         <AppSelect
-          value={roleFilter}
-          onValueChange={(v) => setRoleFilter(v as typeof roleFilter)}
+          value={statusFilter}
+          onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
           options={[
-            { label: 'All Company Roles', value: 'all' },
-            { label: 'Supervisors', value: 'supervisor' },
-            { label: 'Technicians', value: 'technician' },
-            { label: 'Company Admins', value: 'admin' },
+            { label: 'All Statuses', value: 'all' },
+            { label: 'Active', value: 'active' },
+            { label: 'Inactive', value: 'inactive' },
           ]}
-          className="sm:w-52"
+          className="sm:w-44"
         />
       </FilterBar>
 
       <DataTable<User>
-        data={staffList}
+        data={filteredSupervisors}
         columns={columns}
         rowKey={(item) => String(item.id)}
-        isLoading={staffQuery.isLoading}
-        emptyTitle="No staff members match this filter"
-        emptyDescription='Use "Create Supervisor" or "Add Technician" to provision Field App credentials for your company.'
+        isLoading={supervisorsQuery.isLoading}
+        error={supervisorsQuery.isError ? normalizeApiError(supervisorsQuery.error).message : null}
+        onRetry={() => supervisorsQuery.refetch()}
+        emptyTitle="No supervisors found"
+        emptyDescription='Use "Create Supervisor" to provision Field App supervisor credentials for your company. Technicians are managed on the Technicians page.'
       />
 
-      {/* Create Supervisor / Technician Modal */}
+      {/* Create Supervisor Modal */}
       <Modal
         open={createModalOpen}
         onOpenChange={setCreateModalOpen}
-        title={selectedRole === 'supervisor' ? 'Create Supervisor Account' : 'Create Technician Account'}
-        description={`Provision credentials scoped to ${user?.organization_name || 'your company'}.`}
+        title="Create Supervisor Account"
+        description={`Provision supervisor credentials scoped to ${user?.organization_name || 'your company'}.`}
         size="lg"
       >
         <form
-          onSubmit={createForm.handleSubmit((vals) => createStaffMutation.mutate(vals))}
+          onSubmit={createForm.handleSubmit((vals) => createSupervisorMutation.mutate(vals))}
+          noValidate
           className="space-y-4"
         >
-          <AppSelect
-            label="Staff Role"
-            value={selectedRole}
-            onValueChange={(v) => createForm.setValue('role', v as 'supervisor' | 'technician')}
-            options={[
-              { label: 'Supervisor (Triage, Reports, Dispatch)', value: 'supervisor' },
-              { label: 'Technician (Assigned Work Orders & Repairs)', value: 'technician' },
-            ]}
-          />
-
           <div className="grid gap-3 sm:grid-cols-2">
             <AppInput
               label="Full Name"
@@ -406,7 +372,7 @@ export function StaffManagementPage() {
               label="Work Email"
               type="email"
               required
-              placeholder="staff@company.com"
+              placeholder="supervisor@company.com"
               error={createForm.formState.errors.email?.message}
               {...createForm.register('email')}
             />
@@ -418,21 +384,6 @@ export function StaffManagementPage() {
             error={createForm.formState.errors.phone_number?.message}
             {...createForm.register('phone_number')}
           />
-
-          {selectedRole === 'technician' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <AppInput
-                label="Service Area"
-                placeholder="Plant Floor - Zone A"
-                {...createForm.register('service_area')}
-              />
-              <AppInput
-                label="Years of Experience"
-                type="number"
-                {...createForm.register('years_of_experience')}
-              />
-            </div>
-          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <AppInput
@@ -461,9 +412,9 @@ export function StaffManagementPage() {
               type="submit"
               variant="primary"
               className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
-              isLoading={createStaffMutation.isPending}
+              isLoading={createSupervisorMutation.isPending}
             >
-              Create {selectedRole === 'supervisor' ? 'Supervisor' : 'Technician'}
+              Create Supervisor
             </AppButton>
           </div>
         </form>
@@ -478,6 +429,7 @@ export function StaffManagementPage() {
       >
         <form
           onSubmit={companyForm.handleSubmit((vals) => updateCompanyMutation.mutate(vals))}
+          noValidate
           className="space-y-4"
         >
           <AppInput

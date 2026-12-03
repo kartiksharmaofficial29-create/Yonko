@@ -93,8 +93,12 @@ export function AdminOnboardingPage() {
     } catch (err) {
       const normalized = normalizeApiError(err);
       setServerError(normalized.message);
-      if (normalized.fieldErrors?.name) {
-        companyForm.setError('name', { message: normalized.fieldErrors.name });
+      if (normalized.fieldErrors) {
+        Object.entries(normalized.fieldErrors).forEach(([field, msg]) => {
+          if (field in values) {
+            companyForm.setError(field as keyof CompanyStepValues, { message: msg });
+          }
+        });
       }
     }
   };
@@ -129,6 +133,11 @@ export function AdminOnboardingPage() {
     } catch (err) {
       const normalized = normalizeApiError(err);
       setServerError(normalized.message);
+      if (normalized.fieldErrors?.onboarding_token) {
+        setOnboardingToken('');
+        setStep(1);
+        return;
+      }
       if (normalized.fieldErrors) {
         Object.entries(normalized.fieldErrors).forEach(([field, msg]) => {
           if (field in values) {

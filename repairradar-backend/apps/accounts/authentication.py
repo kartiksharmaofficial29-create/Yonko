@@ -117,17 +117,23 @@ class AppScopedJWTAuthentication(JWTAuthentication):
 
         header = self.get_header(request)
         raw_token = self.get_raw_token(header) if header is not None else None
+        if raw_token in (b'', b'null', b'undefined', b'None'):
+            raw_token = None
 
         if raw_token is None and app_header in VALID_APPS:
             cookie_name = APP_COOKIES[app_header]['access']
-            cookie_val = request.COOKIES.get(cookie_name)
-            if cookie_val:
+            cookie_val = (request.COOKIES.get(cookie_name) or '').strip()
+            if cookie_val and cookie_val not in ('null', 'undefined', 'None'):
                 raw_token = cookie_val.encode('utf-8')
 
         if raw_token is None:
             return None
 
-        validated_token = self.get_validated_token(raw_token)
+        try:
+            validated_token = self.get_validated_token(raw_token)
+        except Exception as exc:
+            raise AuthenticationFailed('Your session token is invalid or expired. Please sign in again.') from exc
+
         user = self.get_user(validated_token)
 
         if not getattr(user, 'organization_id', None):

@@ -42,6 +42,7 @@ export function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ResetFormValues>({
     resolver: zodResolver(resetSchema),
@@ -64,7 +65,19 @@ export function ResetPasswordPage() {
       toast.success('Password updated. Sign in with your new credentials.');
       navigate('/login', { replace: true });
     } catch (err) {
-      setServerError(normalizeApiError(err).message);
+      const normalized = normalizeApiError(err);
+      setServerError(normalized.message);
+      if (normalized.fieldErrors?.token) {
+        setError('token', { message: normalized.fieldErrors.token });
+      }
+      if (normalized.fieldErrors?.new_password) {
+        setError('new_password', { message: normalized.fieldErrors.new_password });
+      }
+      const confirmErr =
+        normalized.fieldErrors?.confirm_password || normalized.fieldErrors?.new_password_confirm;
+      if (confirmErr) {
+        setError('confirm_password', { message: confirmErr });
+      }
     }
   };
 
