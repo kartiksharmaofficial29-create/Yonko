@@ -19,8 +19,8 @@ export function TabsTrigger({ className, ...props }: TabsPrimitive.TabsTriggerPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'inline-flex items-center gap-2 border-b-2 border-transparent px-3.5 py-2.5 text-xs font-medium text-[var(--text-muted)] transition-colors',
-        'hover:text-[var(--text-primary)] data-[state=active]:border-[#1C5D43] data-[state=active]:text-[#1C5D43] data-[state=active]:font-semibold',
+        'inline-flex items-center gap-2 border-b-2 border-transparent px-3.5 py-2.5 text-xs font-medium text-[#737373] transition-colors',
+        'hover:text-[#1A1A1A] data-[state=active]:border-[#212121] data-[state=active]:text-[#1A1A1A] data-[state=active]:font-semibold',
         className
       )}
       {...props}

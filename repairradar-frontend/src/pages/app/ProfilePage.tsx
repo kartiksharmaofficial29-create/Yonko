@@ -15,6 +15,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { AppBadge } from '@/components/ui/AppBadge';
 import { Avatar } from '@/components/ui/Avatar';
+import { TechnicianAvailabilityCard } from '@/components/technicians/TechnicianAvailabilityCard';
 import { formatDateShort } from '@/lib/utils';
 
 const profileSchema = z.object({
@@ -112,7 +113,6 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="ACCOUNT & CREDENTIALS"
         title="Profile & Settings"
         description="Manage your operator profile, review role authorization boundaries, and rotate account credentials."
         actions={
@@ -130,8 +130,8 @@ export function ProfilePage() {
             <div className="flex items-center gap-4">
               <Avatar name={user?.full_name} size="lg" />
               <div className="min-w-0">
-                <h2 className="truncate font-editorial text-lg font-bold">{user?.full_name}</h2>
-                <p className="truncate font-mono text-xs text-[var(--text-muted)]">{user?.email}</p>
+                <h2 className="truncate text-lg font-bold text-[#1A1A1A]">{user?.full_name}</h2>
+                <p className="truncate font-mono text-xs text-[#737373]">{user?.email}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <AppBadge tone="amber">{user?.role ?? 'user'}</AppBadge>
                   {user?.organization_name && (
@@ -159,15 +159,15 @@ export function ProfilePage() {
 
           <AppCard className="space-y-3">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-              <h3 className="font-editorial text-base font-semibold">
+              <ShieldCheck className="h-4 w-4 text-[#157A4B]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-[#1A1A1A]">
                 Role Authorization Scope ({user?.role})
               </h3>
             </div>
-            <ul className="space-y-2 text-xs text-[var(--text-muted)]">
+            <ul className="space-y-2 text-xs text-[#737373]">
               {scopeNotes.map((line) => (
                 <li key={line} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[#1C5D43]" aria-hidden="true" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#157A4B]" aria-hidden="true" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -182,10 +182,12 @@ export function ProfilePage() {
           </AppCard>
         </div>
 
-        {/* Right: Edit Profile & Password Change */}
+        {/* Right: Availability (Technician), Edit Profile & Password Change */}
         <div className="space-y-6 lg:col-span-7">
+          {user?.role === 'technician' && <TechnicianAvailabilityCard />}
+
           <AppCard className="space-y-4">
-            <h3 className="border-b border-[var(--border-subtle)] pb-3 font-editorial text-base font-semibold">
+            <h3 className="border-b border-[#F3F3F5] pb-3 text-sm font-semibold text-[#1A1A1A]">
               Account Details
             </h3>
             <form
@@ -229,9 +231,9 @@ export function ProfilePage() {
           </AppCard>
 
           <AppCard className="space-y-4">
-            <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3">
-              <KeyRound className="h-4 w-4 text-[#A86B00]" aria-hidden="true" />
-              <h3 className="font-editorial text-base font-semibold">Change Password</h3>
+            <div className="flex items-center gap-2 border-b border-[#F3F3F5] pb-3">
+              <KeyRound className="h-4 w-4 text-[#9A6700]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-[#1A1A1A]">Change Password</h3>
             </div>
             <form
               onSubmit={passwordForm.handleSubmit((vals) => changePasswordMutation.mutate(vals))}
@@ -264,7 +266,7 @@ export function ProfilePage() {
               <div className="flex justify-end">
                 <AppButton
                   type="submit"
-                  variant="secondary"
+                  variant="primary"
                   isLoading={changePasswordMutation.isPending}
                 >
                   Update Password

@@ -73,11 +73,11 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      <div className="overflow-x-auto">
+    <div className="overflow-hidden rounded-[12px] border border-[#EEEEEE] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
+      <div className="overflow-x-auto px-4 py-3">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[#F8F8F6]">
+            <tr className="rounded-[8px] bg-[#F7F7F8]">
               {columns.map((col) => {
                 const key = col.sortKey ?? col.key;
                 const isAsc = sortValue === key;
@@ -87,7 +87,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     className={cn(
-                      'px-4 py-3 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap',
+                      'px-4 py-2.5 text-[11px] font-medium text-[#8E8E93] whitespace-nowrap first:rounded-l-[8px] last:rounded-r-[8px]',
                       col.headerClassName
                     )}
                   >
@@ -95,13 +95,13 @@ export function DataTable<T>({
                       <button
                         type="button"
                         onClick={() => handleSort(col)}
-                        className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)]"
+                        className="inline-flex items-center gap-1.5 hover:text-[#1A1A1A]"
                       >
                         <span>{col.header}</span>
                         {isAsc ? (
-                          <ArrowUp className="h-3 w-3 text-[#1C5D43]" aria-hidden="true" />
+                          <ArrowUp className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
                         ) : isDesc ? (
-                          <ArrowDown className="h-3 w-3 text-[#1C5D43]" aria-hidden="true" />
+                          <ArrowDown className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
                         ) : (
                           <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
                         )}
@@ -114,7 +114,7 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
+          <tbody className="divide-y divide-[#F3F3F5]">
             {data.map((row) => (
               <tr
                 key={rowKey(row)}
@@ -133,7 +133,7 @@ export function DataTable<T>({
                 className={cn(
                   'transition-colors duration-100',
                   onRowClick &&
-                    'cursor-pointer hover:bg-[#F8F8F6] focus-visible:bg-[#F8F8F6]'
+                    'cursor-pointer hover:bg-[#FAFAFB] focus-visible:bg-[#FAFAFB]'
                 )}
               >
                 {columns.map((col) => (

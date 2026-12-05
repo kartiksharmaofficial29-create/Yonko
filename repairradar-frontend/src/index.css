@@ -4,7 +4,6 @@
 
 @layer base {
   :root,
-  .theme-operations,
   .theme-light {
     --bg-canvas: #F5F3EC;
     --bg-surface: #FFFFFF;
@@ -19,6 +18,22 @@
     --accent-primary-hover: #E59E00;
     --signal-green: #4ADE80;
     --alarm-red: #FF4D4D;
+  }
+
+  .theme-operations {
+    --bg-canvas: #FAFAFB;
+    --bg-surface: #FFFFFF;
+    --bg-muted: #F7F7F8;
+    --bg-input: #FFFFFF;
+    --bg-amber-soft: #FFF5D6;
+    --text-primary: #1A1A1A;
+    --text-muted: #737373;
+    --border-subtle: #EEEEEE;
+    --border-strong: #E2E2E5;
+    --accent-primary: #212121;
+    --accent-primary-hover: #363636;
+    --signal-green: #1D8855;
+    --alarm-red: #D96B54;
   }
 
   .theme-dark {

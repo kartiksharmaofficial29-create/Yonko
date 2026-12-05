@@ -1,1 +1,0 @@
-import{j as a}from"./query-vendor-Df0a1ETe.js";import{d as o}from"./index-jqqCSgEa.js";function d({children:r,className:e}){return a.jsx("div",{className:o("flex flex-wrap items-end gap-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5",e),children:r})}export{d as F};

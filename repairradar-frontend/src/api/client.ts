@@ -25,6 +25,7 @@ function isPublicAuthUrl(url: string): boolean {
     url.includes(API_ENDPOINTS.auth.adminLogin) ||
     url.includes(API_ENDPOINTS.auth.fieldLogin) ||
     url.includes(API_ENDPOINTS.auth.adminRegisterCompany) ||
+    url.includes(API_ENDPOINTS.auth.adminResumeOnboarding) ||
     url.includes(API_ENDPOINTS.auth.adminSignup) ||
     url.includes(API_ENDPOINTS.auth.register) ||
     url.includes(API_ENDPOINTS.auth.refresh) ||
@@ -177,6 +178,7 @@ apiClient.interceptors.response.use(
       requestUrl.includes(API_ENDPOINTS.auth.adminLogin) ||
       requestUrl.includes(API_ENDPOINTS.auth.fieldLogin) ||
       requestUrl.includes(API_ENDPOINTS.auth.adminRegisterCompany) ||
+      requestUrl.includes(API_ENDPOINTS.auth.adminResumeOnboarding) ||
       requestUrl.includes(API_ENDPOINTS.auth.adminSignup) ||
       requestUrl.includes(API_ENDPOINTS.auth.register) ||
       requestUrl.includes(API_ENDPOINTS.auth.refresh) ||

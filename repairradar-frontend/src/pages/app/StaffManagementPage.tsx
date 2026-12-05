@@ -183,8 +183,8 @@ export function StaffManagementPage() {
         <div className="flex items-center gap-2.5">
           <Avatar name={member.full_name} size="sm" />
           <div>
-            <span className="block text-sm font-semibold text-[#0C0D0B]">{member.full_name}</span>
-            <span className="font-mono text-[11px] text-[#545851]">{member.email}</span>
+            <span className="block text-sm font-semibold text-[#1A1A1A]">{member.full_name}</span>
+            <span className="font-mono text-[11px] text-[#737373]">{member.email}</span>
           </div>
         </div>
       ),
@@ -195,7 +195,7 @@ export function StaffManagementPage() {
       render: (member) => (
         <div className="flex items-center gap-1.5">
           <AppBadge tone="green">{member.role}</AppBadge>
-          <span className="font-mono text-[10px] text-[#646B66]">Field App</span>
+          <span className="text-[11px] text-[#8E8E93]">Field App</span>
         </div>
       ),
     },
@@ -203,7 +203,7 @@ export function StaffManagementPage() {
       key: 'phone_number',
       header: 'Contact',
       render: (member) => (
-        <span className="font-mono text-xs text-[#545851]">
+        <span className="font-mono text-xs text-[#737373]">
           {member.phone_number || '—'}
         </span>
       ),
@@ -221,7 +221,7 @@ export function StaffManagementPage() {
       key: 'date_joined',
       header: 'Added',
       render: (member) => (
-        <span className="font-mono text-xs text-[#545851]">
+        <span className="font-mono text-xs text-[#737373]">
           {formatDateShort(member.date_joined)}
         </span>
       ),
@@ -246,7 +246,6 @@ export function StaffManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="COMPANY WORKSPACE & SUPERVISOR PROVISIONING"
         title="Staff & Supervisors"
         description={`Create and manage Supervisor accounts for ${user?.organization_name || 'your company'}. Supervisors sign in exclusively on the Field App.`}
         actions={
@@ -258,7 +257,6 @@ export function StaffManagementPage() {
             <AppButton
               variant="primary"
               size="sm"
-              className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
               onClick={openCreateModal}
             >
               <UserPlus className="h-4 w-4 mr-1.5" />
@@ -270,48 +268,48 @@ export function StaffManagementPage() {
 
       {/* Company Info + Supervisor Summary Cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <AppCard className="border-l-4 border-l-[#1C5D43]">
+        <AppCard>
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1C5D43]">
+            <span className="text-xs font-medium text-[#525252]">
               Company Tenant
             </span>
-            <Building2 className="h-4 w-4 text-[#1C5D43]" />
+            <Building2 className="h-4 w-4 text-[#157A4B]" />
           </div>
-          <p className="mt-1 font-editorial text-lg font-bold text-[#0C0D0B]">
+          <p className="mt-2 text-lg font-bold text-[#1A1A1A]">
             {orgQuery.data?.name || user?.organization_name}
           </p>
-          <p className="mt-1 text-xs text-[#545851]">
+          <p className="mt-1.5 text-xs text-[#8E8E93]">
             {[orgQuery.data?.industry, orgQuery.data?.location].filter(Boolean).join(' · ') ||
               `Workspace ID: ${orgQuery.data?.slug || user?.organization_slug || 'active'}`}
           </p>
         </AppCard>
 
-        <AppCard className="border-l-4 border-l-[#FFB000]">
+        <AppCard>
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#996A00]">
+            <span className="text-xs font-medium text-[#525252]">
               Total Supervisors (Field App)
             </span>
-            <ShieldCheck className="h-4 w-4 text-[#FFB000]" />
+            <ShieldCheck className="h-4 w-4 text-[#F4C13E]" />
           </div>
-          <p className="mt-1 font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
+          <p className="mt-2 text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {supervisors.length}
           </p>
-          <p className="mt-1 text-xs text-[#545851]">
+          <p className="mt-1.5 text-xs text-[#8E8E93]">
             Triage fault reports &amp; assign work orders
           </p>
         </AppCard>
 
-        <AppCard className="border-l-4 border-l-[#15803D]">
+        <AppCard>
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#15803D]">
+            <span className="text-xs font-medium text-[#525252]">
               Active Supervisors
             </span>
-            <UserCheck className="h-4 w-4 text-[#15803D]" />
+            <UserCheck className="h-4 w-4 text-[#1D8855]" />
           </div>
-          <p className="mt-1 font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
+          <p className="mt-2 text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {activeSupervisorCount}
           </p>
-          <p className="mt-1 text-xs text-[#545851]">
+          <p className="mt-1.5 text-xs text-[#1D8855]">
             Authorized for Field App operations
           </p>
         </AppCard>
@@ -411,7 +409,6 @@ export function StaffManagementPage() {
             <AppButton
               type="submit"
               variant="primary"
-              className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
               isLoading={createSupervisorMutation.isPending}
             >
               Create Supervisor

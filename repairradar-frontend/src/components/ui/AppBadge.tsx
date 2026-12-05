@@ -29,10 +29,10 @@ import {
 type BadgeTone = 'neutral' | 'amber' | 'green' | 'red';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'border-[#E2E4DF] bg-[#F4F5F2] text-[#3F4540]',
-  amber: 'border-[#DDD8CA] bg-[#FAF9F5] text-[#4A3B22]',
-  green: 'border-[#C5DDD1] bg-[#E9F3EE] text-[#1C5D43]',
-  red: 'border-[#E4D3D3] bg-[#FCF9F9] text-[#6E2626]',
+  neutral: 'border-transparent bg-[#F5F5F7] text-[#525252]',
+  amber: 'border-transparent bg-[#FFF5D6] text-[#9A6700]',
+  green: 'border-transparent bg-[#E3F5EB] text-[#1D8855]',
+  red: 'border-transparent bg-[#FCEAE4] text-[#D96B54]',
 };
 
 const DARK_SURFACE_TONE_CLASSES: Record<BadgeTone, string> = {
@@ -57,7 +57,7 @@ export function AppBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium tracking-tight',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-tight',
         darkSurface ? DARK_SURFACE_TONE_CLASSES[tone] : TONE_CLASSES[tone],
         className
       )}

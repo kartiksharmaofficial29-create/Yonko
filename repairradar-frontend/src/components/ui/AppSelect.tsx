@@ -56,10 +56,10 @@ export function AppSelect({
           aria-label={ariaLabel ?? label}
           aria-invalid={error ? 'true' : undefined}
           className={cn(
-            'flex h-10 w-full items-center justify-between rounded-[6px] border bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] transition-colors duration-150',
-            'border-[var(--border-strong)] focus:border-[#1C5D43] focus:outline-none focus:ring-2 focus:ring-[#1C5D43]/15',
-            'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-[var(--text-muted)]',
-            error && 'border-[#DC2626]'
+            'flex h-10 w-full items-center justify-between rounded-[8px] border bg-white px-3 py-2 text-sm text-[#1A1A1A] transition-colors duration-150',
+            'border-[#E2E2E5] focus:border-[#212121] focus:outline-none focus:ring-2 focus:ring-[#212121]/10',
+            'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-[#8E8E93]',
+            error && 'border-[#D96B54]'
           )}
         >
           <SelectPrimitive.Value placeholder={placeholder} />
@@ -71,7 +71,7 @@ export function AppSelect({
           <SelectPrimitive.Content
             position="popper"
             sideOffset={4}
-            className="z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-lg animate-in fade-in-0 zoom-in-95"
+            className="z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[8px] border border-[#EEEEEE] bg-white text-[#1A1A1A] shadow-lg animate-in fade-in-0 zoom-in-95"
           >
             <SelectPrimitive.Viewport className="p-1">
               {options.map((option) => (
@@ -79,7 +79,7 @@ export function AppSelect({
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
-                  className="relative flex cursor-pointer select-none items-center justify-between rounded-[4px] px-2.5 py-2 text-sm outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-[#E9F3EE] data-[highlighted]:text-[#1C5D43] data-[disabled]:opacity-40"
+                  className="relative flex cursor-pointer select-none items-center justify-between rounded-[6px] px-2.5 py-2 text-sm outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-[#F5F5F7] data-[highlighted]:text-[#1A1A1A] data-[disabled]:opacity-40"
                 >
                   <div className="flex flex-col">
                     <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
@@ -88,7 +88,7 @@ export function AppSelect({
                     )}
                   </div>
                   <SelectPrimitive.ItemIndicator className="ml-2">
-                    <Check className="h-3.5 w-3.5 text-[#1C5D43]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-[#157A4B]" aria-hidden="true" />
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}

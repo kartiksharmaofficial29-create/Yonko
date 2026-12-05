@@ -5,28 +5,24 @@ import {
   BarChart3,
   Bell,
   BookOpen,
-  Building2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Cog,
   FilePlus2,
+  Home,
   LogOut,
   Menu,
-  Plus,
   Search,
+  Settings,
   Shield,
   User as UserIcon,
   UserCog,
   Users,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { IS_ADMIN_APP } from '@/config/appTarget';
+import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/store/authStore';
 import type { UserRole } from '@/types';
-import { BrandWordmark } from '@/components/landing/LandingNavbar';
-import { Avatar } from '@/components/ui/Avatar';
-import { AppButton } from '@/components/ui/AppButton';
 import { Drawer } from '@/components/ui/Drawer';
 import {
   DropdownMenu,
@@ -49,7 +45,7 @@ const NAV_ENTRIES: NavEntry[] = [
   {
     label: 'Overview',
     to: '/dashboard',
-    icon: Activity,
+    icon: Home,
     roles: ['supervisor', 'technician', 'admin'],
   },
   {
@@ -102,6 +98,30 @@ const NAV_ENTRIES: NavEntry[] = [
   },
 ];
 
+function SidebarBrandLogo({ collapsed }: { collapsed: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <rect x="3" y="10" width="4" height="10" rx="2" fill="#A3A3A3" />
+        <rect x="10" y="4" width="4" height="16" rx="2" fill="#F4C13E" />
+        <rect x="17" y="8" width="4" height="12" rx="2" fill="#FFFFFF" />
+      </svg>
+      {!collapsed && (
+        <span className="text-[17px] font-semibold tracking-tight text-white">
+          WAPOL
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -146,81 +166,134 @@ export function AppShell() {
     navigate('/login', { replace: true });
   };
 
+  const userInitials = getInitials(user?.full_name);
+
   const renderSidebarLinks = (isCollapsed: boolean, onSelect?: () => void) => (
-    <nav aria-label="Operations navigation" className="flex-1 space-y-1 px-3 py-4">
-      {allowedEntries.map((item) => {
-        const Icon = item.icon;
-        return (
+    <nav aria-label="Operations navigation" className="flex-1 overflow-y-auto px-3.5 py-4">
+      {!isCollapsed && (
+        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#737373]">
+          MENU
+        </p>
+      )}
+      <div className="space-y-0.5">
+        {allowedEntries.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={onSelect}
+              title={isCollapsed ? item.label : undefined}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13px] transition-colors duration-150',
+                  isActive
+                    ? 'bg-[#363636] font-medium text-white'
+                    : 'font-normal text-[#9E9E9E] hover:bg-white/[0.05] hover:text-white',
+                  isCollapsed && 'justify-center px-2'
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={cn(
+                      'h-4 w-4 shrink-0',
+                      isActive ? 'text-white' : 'text-[#8C8C8C]'
+                    )}
+                  />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
+      </div>
+
+      {/* Preferences Section matching reference layout */}
+      <div className="mt-5 border-t border-white/[0.06] pt-4">
+        {!isCollapsed && (
+          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#737373]">
+            PREFERENCES
+          </p>
+        )}
+        <div className="space-y-0.5">
           <NavLink
-            key={item.to}
-            to={item.to}
+            to="/profile"
             onClick={onSelect}
-            title={isCollapsed ? item.label : undefined}
+            title={isCollapsed ? 'Settings' : undefined}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-[6px] px-3 py-2 text-sm transition-colors duration-150',
+                'flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13px] transition-colors duration-150',
                 isActive
-                  ? 'bg-[#E9F3EE] font-medium text-[#1C5D43]'
-                  : 'text-[#646B66] hover:bg-[#EFEFEA] hover:text-[#111613]',
+                  ? 'bg-[#363636] font-medium text-white'
+                  : 'font-normal text-[#9E9E9E] hover:bg-white/[0.05] hover:text-white',
                 isCollapsed && 'justify-center px-2'
               )
             }
           >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  className={cn(
-                    'h-4 w-4 shrink-0',
-                    isActive ? 'text-[#1C5D43]' : 'text-[#646B66]'
-                  )}
-                />
-                {!isCollapsed && <span className="truncate">{item.label}</span>}
-              </>
-            )}
+            <Settings className="h-4 w-4 shrink-0 text-[#8C8C8C]" />
+            {!isCollapsed && <span className="truncate">Settings</span>}
           </NavLink>
-        );
-      })}
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelect?.();
+              handleLogout();
+            }}
+            title={isCollapsed ? 'Logout' : undefined}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] font-normal text-[#9E9E9E] transition-colors duration-150 hover:bg-white/[0.05] hover:text-white',
+              isCollapsed && 'justify-center px-2'
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0 text-[#8C8C8C]" />
+            {!isCollapsed && <span className="truncate">Logout</span>}
+          </button>
+        </div>
+      </div>
     </nav>
   );
 
   return (
-    <div className="theme-operations flex min-h-screen bg-[#F8F8F6] text-[#111613]">
-      {/* Desktop Light Precision Sidebar */}
+    <div
+      className="theme-operations flex min-h-screen bg-[#FAFAFB] text-[#1A1A1A]"
+      style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
+    >
+      {/* Desktop Matte Charcoal Sidebar */}
       <aside
+        data-testid="app-sidebar"
         className={cn(
-          'hidden shrink-0 flex-col border-r border-[#E5E7E2] bg-[#F4F5F2] transition-[width] duration-200 lg:flex',
-          collapsed ? 'w-[68px]' : 'w-[228px]'
+          'hidden shrink-0 flex-col border-r border-[#2B2B2B] bg-[#212121] text-[#E5E5E5] transition-[width] duration-200 lg:flex',
+          collapsed ? 'w-[70px]' : 'w-[234px]'
         )}
       >
         <div
           className={cn(
-            'flex h-16 items-center border-b border-[#E5E7E2] px-4',
-            collapsed ? 'justify-center' : 'justify-between'
+            'flex h-[70px] items-center px-5',
+            collapsed ? 'justify-center px-2' : 'justify-between'
           )}
         >
-          <Link to="/dashboard" aria-label="RepairRadar Overview">
-            {collapsed ? (
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#1C5D43] font-mono text-xs font-bold text-white">
-                RR
-              </span>
-            ) : (
-              <BrandWordmark />
-            )}
+          <Link to="/dashboard" aria-label="WAPOL Overview">
+            <SidebarBrandLogo collapsed={collapsed} />
           </Link>
         </div>
 
         {renderSidebarLinks(collapsed)}
 
-        <div className="space-y-2 border-t border-[#E5E7E2] p-3">
+        <div className="space-y-2 border-t border-white/[0.07] p-3">
           {!collapsed && (
             <Link
               to="/profile"
-              className="flex items-center gap-2.5 rounded-[6px] border border-[#E5E7E2] bg-white px-2.5 py-2 transition-colors hover:border-[#C5DDD1]"
+              className="flex items-center gap-2.5 rounded-[8px] border border-white/[0.06] bg-[#2B2B2B] px-2.5 py-2 transition-colors hover:bg-[#333333]"
             >
-              <Avatar name={user?.full_name} src={user?.avatar_url} size="sm" />
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#3B3B3B] text-xs font-semibold text-white">
+                {userInitials}
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-[#111613]">{user?.full_name}</p>
-                <p className="truncate font-mono text-[10px] uppercase text-[#646B66]">
+                <p className="truncate text-xs font-medium text-white">{user?.full_name}</p>
+                <p className="truncate text-[10px] font-medium uppercase tracking-wider text-[#9E9E9E]">
                   {user?.role} · {user?.organization_name || 'Plant'}
                 </p>
               </div>
@@ -231,10 +304,10 @@ export function AppShell() {
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex w-full items-center justify-center gap-1.5 rounded-[6px] border border-[#E5E7E2] bg-white px-2.5 py-1.5 text-xs text-[#646B66] transition-colors hover:text-[#111613]"
+            className="flex w-full items-center justify-center gap-1.5 rounded-[6px] border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-[#9E9E9E] transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             {collapsed ? (
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
               <>
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -250,35 +323,43 @@ export function AppShell() {
         open={mobileNavOpen}
         onOpenChange={setMobileNavOpen}
         side="left"
-        title="RepairRadar"
+        title="WAPOL"
         description={user?.organization_name || 'Operations Console'}
       >
-        <div className="-mx-5 -my-5 flex h-full flex-col bg-[#F8F8F6]">
+        <div className="-mx-5 -my-5 flex h-full flex-col bg-[#212121] text-[#E5E5E5]">
           {renderSidebarLinks(false, () => setMobileNavOpen(false))}
         </div>
       </Drawer>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E5E7E2] bg-white/95 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between gap-4 border-b border-[#EFEFEF] bg-white px-5 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#D1D5CE] bg-white text-[#111613] lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#EAEAEA] bg-white text-[#1A1A1A] lg:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
 
+            <div className="min-w-0">
+              <p className="truncate text-[18px] font-bold leading-tight text-[#1A1A1A]">
+                Hi, {user?.full_name || 'Operator'}
+              </p>
+              <p className="truncate text-xs text-[#8E8E93]">Welcome back to Dashboard</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <form
               onSubmit={handleSearchSubmit}
-              className="relative flex w-full max-w-md items-center"
+              className="relative hidden w-60 items-center md:flex lg:w-72"
             >
               <Search
-                className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#646B66]"
+                className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#8E8E93]"
                 aria-hidden="true"
               />
               <input
@@ -287,27 +368,16 @@ export function AppShell() {
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search work orders, machines, assets..."
                 aria-label="Quick ticket search"
-                className="h-9 w-full rounded-[6px] border border-[#E5E7E2] bg-[#F8F8F6] pl-8 pr-3 text-xs text-[#111613] placeholder:text-[#646B66] focus:border-[#1C5D43] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-[8px] border border-transparent bg-[#F6F6F7] pl-9 pr-3 text-xs text-[#1A1A1A] placeholder:text-[#8E8E93] focus:border-[#E2E2E5] focus:bg-white focus:outline-none"
               />
             </form>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {canCreateFaultReport(user?.role) && (
-              <AppButton asChild variant="primary" size="sm" className="hidden sm:inline-flex">
-                <Link to="/reports/new">
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  New Fault Report
-                </Link>
-              </AppButton>
-            )}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   aria-label="Operational notifications"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#E5E7E2] bg-[#F8F8F6] text-[#111613] transition-colors hover:bg-[#F1F2EE]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#EFEFEF] bg-white text-[#525252] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#F6F6F7] hover:text-[#1A1A1A]"
                 >
                   <Bell className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -315,15 +385,15 @@ export function AppShell() {
               <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel>System Notifications</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <div className="px-3 py-3 text-xs leading-relaxed text-[#646B66]">
-                  Live push notifications are not configured on this API build. Check{' '}
+                <div className="px-3 py-3 text-xs leading-relaxed text-[#737373]">
+                  Review live ticket updates and assignment changes in{' '}
                   <Link
                     to="/tickets"
-                    className="font-medium text-[#1C5D43] underline-offset-2 hover:underline"
+                    className="font-medium text-[#1A1A1A] underline-offset-2 hover:underline"
                   >
                     Work orders
-                  </Link>{' '}
-                  for real-time queue status.
+                  </Link>
+                  .
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -333,20 +403,17 @@ export function AppShell() {
                 <button
                   type="button"
                   aria-label="Open account menu"
-                  className="flex items-center gap-2 rounded-[6px] border border-[#E5E7E2] bg-[#F8F8F6] py-1 pl-1.5 pr-2.5 transition-colors hover:bg-[#F1F2EE]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#212121] text-xs font-semibold text-white transition-colors hover:bg-[#363636]"
                 >
-                  <Avatar name={user?.full_name} src={user?.avatar_url} size="sm" />
-                  <span className="hidden max-w-[130px] truncate text-xs font-medium text-[#111613] sm:inline">
-                    {user?.full_name}
-                  </span>
+                  {userInitials}
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>
-                  <span className="block truncate text-[#111613] font-semibold">
+                  <span className="block truncate font-semibold text-[#1A1A1A]">
                     {user?.full_name}
                   </span>
-                  <span className="block truncate font-normal text-[#646B66]">
+                  <span className="block truncate font-normal text-[#737373]">
                     {user?.email} · {user?.role}
                   </span>
                 </DropdownMenuLabel>
@@ -371,41 +438,17 @@ export function AppShell() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10">
-          <div className="mx-auto max-w-[1260px]">
-            {/* Prominent Company Workspace Banner displayed above every dashboard & view */}
-            <div
-              data-testid="company-workspace-banner"
-              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#C5DDD1] bg-[#E9F3EE] px-4 py-2.5 shadow-[0_1px_2px_rgba(17,22,19,0.04)]"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#1C5D43] text-white">
-                  <Building2 className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#1C5D43]">
-                    {IS_ADMIN_APP ? 'ADMIN APP · COMPANY WORKSPACE' : 'FIELD APP · COMPANY WORKSPACE'}
-                  </span>
-                  <span className="block truncate font-editorial text-base font-bold text-[#0C0D0B] sm:text-lg">
-                    {user?.organization_name || 'Company Workspace'}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-[4px] border border-[#C5DDD1] bg-white px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1C5D43]">
-                  {user?.role}
-                </span>
-              </div>
-            </div>
+        <main className="flex-1 px-5 pb-24 pt-6 sm:px-8 lg:pb-10">
+          <div className="mx-auto max-w-[1280px]">
             <Outlet />
           </div>
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar matching reference artboards 5 & 6 */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-[#E5E7E2] bg-white/95 backdrop-blur-sm lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-[#EFEFEF] bg-white/95 backdrop-blur-sm lg:hidden"
       >
         {mobileBarEntries.map((item) => {
           const Icon = item.icon;
@@ -416,7 +459,7 @@ export function AppShell() {
               className={({ isActive }) =>
                 cn(
                   'flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors',
-                  isActive ? 'text-[#1C5D43]' : 'text-[#646B66]'
+                  isActive ? 'text-[#1A1A1A]' : 'text-[#8E8E93]'
                 )
               }
             >

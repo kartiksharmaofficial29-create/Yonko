@@ -163,7 +163,7 @@ export function TicketDetailPage() {
       <div className="space-y-6">
         <Link
           to="/tickets"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#545851] hover:text-[#0C0D0B]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#737373] hover:text-[#1A1A1A]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Work Orders
@@ -188,22 +188,22 @@ export function TicketDetailPage() {
     <div className="space-y-6">
       {/* Header */}
       <header className="space-y-3">
-        <div className="flex items-center gap-2 text-xs text-[#545851]">
-          <Link to="/tickets" className="inline-flex items-center gap-1 hover:text-[#0C0D0B]">
+        <div className="flex items-center gap-2 text-xs text-[#737373]">
+          <Link to="/tickets" className="inline-flex items-center gap-1 hover:text-[#1A1A1A]">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Work Orders
           </Link>
           <span>/</span>
-          <span className="font-mono font-bold text-[#0C0D0B]">{ticket.ticket_number}</span>
+          <span className="font-mono font-semibold text-[#1A1A1A]">{ticket.ticket_number}</span>
         </div>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
-            <h1 className="font-editorial text-2xl font-bold tracking-tight text-[#0C0D0B] sm:text-3xl">
+            <h1 className="text-[22px] font-bold tracking-tight text-[#1A1A1A]">
               {ticket.title || ticket.summary || `${ticket.machine_name} Maintenance Ticket`}
             </h1>
-            <p className="mt-1 text-xs text-[#545851]">
-              Machine: <strong className="text-[#0C0D0B]">{ticket.machine_name}</strong>
+            <p className="mt-1 text-xs text-[#737373]">
+              Machine: <strong className="text-[#1A1A1A]">{ticket.machine_name}</strong>
               {ticket.machine_location ? ` · Location: ${ticket.machine_location}` : ''}
               {ticket.created_at ? ` · Logged: ${formatDateTime(ticket.created_at)}` : ''}
             </p>
@@ -217,7 +217,6 @@ export function TicketDetailPage() {
                 type="button"
                 variant="primary"
                 size="sm"
-                className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
                 isLoading={
                   transitionMutation.isPending &&
                   transitionMutation.variables === primaryTransition
@@ -231,11 +230,11 @@ export function TicketDetailPage() {
         </div>
 
         {ticket.status === 'closed' && (
-          <div className="flex items-center gap-3 rounded-[4px] border border-[#D1D5CE] bg-[#EFEFEA] px-4 py-3 text-xs text-[#111613]">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-[#15803D]" />
+          <div className="flex items-center gap-3 rounded-[10px] border border-[#EEEEEE] bg-[#F7F7F8] px-4 py-3 text-xs text-[#1A1A1A]">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-[#157A4B]" />
             <div>
-              <p className="font-bold">Work Order Officially Closed and Archived</p>
-              <p className="text-[11px] text-[#646B66]">
+              <p className="font-semibold">Work Order Officially Closed and Archived</p>
+              <p className="text-[11px] text-[#737373]">
                 {ticket.closed_at ? `Closed on ${formatDateTime(ticket.closed_at)}. ` : ''}
                 Operational state is locked for compliance. Audit logs and timeline records remain permanently available.
               </p>
@@ -256,12 +255,12 @@ export function TicketDetailPage() {
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border text-[10px] font-bold font-mono',
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold font-mono',
                       isDone
-                        ? 'border-[#15803D] bg-[#15803D] text-white'
+                        ? 'border-[#157A4B] bg-[#157A4B] text-white'
                         : isCurrent
-                        ? 'border-[#FFB000] bg-[#FFF8EB] text-[#996A00]'
-                        : 'border-[#D8D4C8] bg-white text-[#8A8F86]'
+                        ? 'border-[#F4C13E] bg-[#FFF5D6] text-[#9A6700]'
+                        : 'border-[#E2E2E5] bg-white text-[#8E8E93]'
                     )}
                   >
                     {isDone ? <Check className="h-3 w-3" aria-hidden="true" /> : idx + 1}
@@ -270,10 +269,10 @@ export function TicketDetailPage() {
                     className={cn(
                       'whitespace-nowrap text-xs',
                       isCurrent
-                        ? 'font-bold text-[#0C0D0B]'
+                        ? 'font-semibold text-[#1A1A1A]'
                         : isDone
-                        ? 'font-medium text-[#15803D]'
-                        : 'text-[#8A8F86]'
+                        ? 'font-medium text-[#157A4B]'
+                        : 'text-[#8E8E93]'
                     )}
                   >
                     {meta?.label ?? step}
@@ -284,7 +283,7 @@ export function TicketDetailPage() {
                     aria-hidden="true"
                     className={cn(
                       'h-px flex-1',
-                      isDone ? 'bg-[#15803D]' : 'bg-[#D8D4C8]'
+                      isDone ? 'bg-[#157A4B]' : 'bg-[#EEEEEE]'
                     )}
                   />
                 )}
@@ -300,48 +299,48 @@ export function TicketDetailPage() {
         <div className="space-y-5 lg:col-span-7">
           {/* 01 Original Report */}
           <AppCard className="space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8D4C8] pb-3">
-              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+            <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">
+              <h2 className="text-sm font-semibold text-[#1A1A1A]">
                 01 · Floor Fault Report
               </h2>
-              <span className="font-mono text-[11px] text-[#545851]">
+              <span className="text-[11px] text-[#8E8E93]">
                 Reported by {ticket.created_by_name || 'Plant Supervisor'}
               </span>
             </div>
 
-            <blockquote className="rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-4 text-sm leading-relaxed text-[#0C0D0B]">
+            <blockquote className="rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] p-4 text-sm leading-relaxed text-[#1A1A1A]">
               &ldquo;{ticket.description || ticket.original_report || 'No detailed text available.'}&rdquo;
             </blockquote>
 
             <dl className="grid gap-3 text-xs sm:grid-cols-3">
               <div>
-                <dt className="text-[#545851]">Machine Asset</dt>
-                <dd className="mt-0.5 font-bold text-[#0C0D0B]">{ticket.machine_name}</dd>
+                <dt className="text-[#737373]">Machine Asset</dt>
+                <dd className="mt-0.5 font-semibold text-[#1A1A1A]">{ticket.machine_name}</dd>
               </div>
               <div>
-                <dt className="text-[#545851]">Bay / Location</dt>
-                <dd className="mt-0.5 font-bold text-[#0C0D0B]">
+                <dt className="text-[#737373]">Bay / Location</dt>
+                <dd className="mt-0.5 font-semibold text-[#1A1A1A]">
                   {ticket.machine_location || 'Plant Floor'}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#545851]">Logged Timestamp</dt>
-                <dd className="mt-0.5 font-mono text-[#0C0D0B]">
+                <dt className="text-[#737373]">Logged Timestamp</dt>
+                <dd className="mt-0.5 font-mono text-[#1A1A1A]">
                   {formatDateTime(ticket.created_at)}
                 </dd>
               </div>
             </dl>
 
-            <div className="space-y-2 border-t border-[#D8D4C8] pt-3">
-              <span className="block text-xs font-bold text-[#545851]">Evidence Photographs (Max 3)</span>
+            <div className="space-y-2 border-t border-[#F3F3F5] pt-3">
+              <span className="block text-xs font-semibold text-[#737373]">Evidence Photographs (Max 3)</span>
               <ImageGallery images={ticket.evidence_images} />
             </div>
           </AppCard>
 
           {/* 02 Triage Dossier */}
           <AppCard className="space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8D4C8] pb-3">
-              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+            <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">
+              <h2 className="text-sm font-semibold text-[#1A1A1A]">
                 02 · Routing &amp; Classification
               </h2>
               {canEditTriage && !editingTriage && (
@@ -357,8 +356,8 @@ export function TicketDetailPage() {
               )}
             </div>
 
-            <div className="rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] px-3.5 py-2.5 text-xs text-[#996A00]">
-              <span className="font-bold">Human-in-the-loop:</span> All category and priority classifications are supervisor-confirmed.
+            <div className="rounded-[8px] bg-[#FFF5D6] px-3.5 py-2.5 text-xs text-[#9A6700]">
+              <span className="font-semibold">Human-in-the-loop:</span> All category and priority classifications are supervisor-confirmed.
             </div>
 
             {editingTriage ? (
@@ -402,7 +401,6 @@ export function TicketDetailPage() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
                     isLoading={updateFieldsMutation.isPending}
                     onClick={() => updateFieldsMutation.mutate()}
                   >
@@ -413,12 +411,12 @@ export function TicketDetailPage() {
               </div>
             ) : (
               <div className="grid gap-3 pt-1 sm:grid-cols-2">
-                <div className="flex items-center justify-between rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] px-3.5 py-2.5 text-xs">
-                  <span className="text-[#545851] font-medium">Category</span>
+                <div className="flex items-center justify-between rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] px-3.5 py-2.5 text-xs">
+                  <span className="text-[#737373] font-medium">Category</span>
                   <CategoryBadge category={ticket.category} />
                 </div>
-                <div className="flex items-center justify-between rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] px-3.5 py-2.5 text-xs">
-                  <span className="text-[#545851] font-medium">Priority</span>
+                <div className="flex items-center justify-between rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] px-3.5 py-2.5 text-xs">
+                  <span className="text-[#737373] font-medium">Priority</span>
                   <PriorityBadge priority={ticket.priority} />
                 </div>
               </div>
@@ -426,15 +424,15 @@ export function TicketDetailPage() {
 
             {/* Recommended Safety & Diagnostic Checklist */}
             {ticket.recommended_checklist && ticket.recommended_checklist.length > 0 && (
-              <div className="space-y-2 border-t border-[#D8D4C8] pt-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0C0D0B]">
-                  <ListChecks className="h-4 w-4 text-[#FFB000]" />
+              <div className="space-y-2 border-t border-[#F3F3F5] pt-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1A1A1A]">
+                  <ListChecks className="h-4 w-4 text-[#157A4B]" />
                   <span>Standard Diagnostic &amp; Safety Checklist</span>
                 </div>
-                <ul className="space-y-1 rounded-[4px] border border-[#D8D4C8] bg-white p-3 text-xs text-[#0C0D0B]">
+                <ul className="space-y-1 rounded-[8px] border border-[#EEEEEE] bg-[#FAFAFB] p-3 text-xs text-[#1A1A1A]">
                   {ticket.recommended_checklist.map((step, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="font-mono text-[10px] text-[#8A8F86] mt-0.5">{idx + 1}.</span>
+                      <span className="font-mono text-[10px] text-[#8E8E93] mt-0.5">{idx + 1}.</span>
                       <span>{step}</span>
                     </li>
                   ))}
@@ -445,12 +443,12 @@ export function TicketDetailPage() {
 
           {/* 05 Resolution Dossier */}
           <AppCard className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D4C8] pb-3">
-              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3F3F5] pb-3">
+              <h2 className="text-sm font-semibold text-[#1A1A1A]">
                 05 · Resolution Verification
               </h2>
               {ticket.resolved_at && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#15803D]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#157A4B]">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Resolved {formatDateTime(ticket.resolved_at)}
                 </span>
@@ -467,7 +465,7 @@ export function TicketDetailPage() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-[#545851]">
+              <span className="text-xs text-[#737373]">
                 {ticket.closed_at
                   ? `Closed on ${formatDateTime(ticket.closed_at)}`
                   : 'Requires technician resolution notes before closure.'}
@@ -479,7 +477,7 @@ export function TicketDetailPage() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    className="bg-[#15803D] text-white hover:bg-[#166534]"
+                    className="bg-[#157A4B] border-[#157A4B] text-white hover:bg-[#11643D]"
                     isLoading={
                       transitionMutation.isPending && transitionMutation.variables === 'resolved'
                     }
@@ -494,7 +492,6 @@ export function TicketDetailPage() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    className="bg-[#1C5D43] text-white font-bold hover:bg-[#144733]"
                     onClick={() => setClosureDialogOpen(true)}
                   >
                     <ShieldCheck className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
@@ -510,12 +507,12 @@ export function TicketDetailPage() {
         <div className="space-y-5 lg:col-span-5">
           {/* 04 Workflow Controls */}
           <AppCard className="space-y-4">
-            <h2 className="border-b border-[#D8D4C8] pb-3 font-editorial text-base font-bold text-[#0C0D0B]">
+            <h2 className="border-b border-[#F3F3F5] pb-3 text-sm font-semibold text-[#1A1A1A]">
               04 · Workflow Operations
             </h2>
 
             {allowedTransitions.length > 0 && (
-              <div className="space-y-3 rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-3.5">
+              <div className="space-y-3 rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] p-3.5">
                 <AppInput
                   label="Transition Note (Optional)"
                   value={transitionNote}
@@ -529,7 +526,6 @@ export function TicketDetailPage() {
                       type="button"
                       variant={idx === 0 ? 'primary' : 'outline'}
                       size="sm"
-                      className={idx === 0 ? 'bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]' : ''}
                       isLoading={
                         transitionMutation.isPending &&
                         transitionMutation.variables === nextStatus
@@ -544,7 +540,7 @@ export function TicketDetailPage() {
             )}
 
             <div className="space-y-3">
-              <span className="text-xs font-bold text-[#545851]">Record Work Note</span>
+              <span className="text-xs font-semibold text-[#737373]">Record Work Note</span>
               <AppTextarea
                 rows={3}
                 value={noteContent}
@@ -568,11 +564,11 @@ export function TicketDetailPage() {
 
           {/* 03 Technician Matching & Assignment */}
           <AppCard className="space-y-4">
-            <div className="flex items-center justify-between border-b border-[#D8D4C8] pb-3">
-              <h2 className="font-editorial text-base font-bold text-[#0C0D0B]">
+            <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">
+              <h2 className="text-sm font-semibold text-[#1A1A1A]">
                 03 · Technician Assignment
               </h2>
-              <span className="text-[11px] font-mono text-[#545851]">
+              <span className="text-[11px] text-[#8E8E93]">
                 {canAssign ? 'Supervisor Dispatches' : 'Assigned Technician'}
               </span>
             </div>
@@ -582,7 +578,7 @@ export function TicketDetailPage() {
 
           {/* Activity Timeline */}
           <AppCard className="space-y-4">
-            <h2 className="border-b border-[#D8D4C8] pb-3 font-editorial text-base font-bold text-[#0C0D0B]">
+            <h2 className="border-b border-[#F3F3F5] pb-3 text-sm font-semibold text-[#1A1A1A]">
               Audit Trail &amp; Events
             </h2>
             <Timeline items={ticket.events || ticket.timeline} />
@@ -592,27 +588,27 @@ export function TicketDetailPage() {
 
       {/* Work Order Closure Modal */}
       {closureDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-[6px] border border-[#D1D5CE] bg-[#F8F8F6] p-6 shadow-xl space-y-4">
-            <div className="flex items-start justify-between border-b border-[#E5E7E2] pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-[12px] border border-[#EEEEEE] bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between border-b border-[#F3F3F5] pb-3">
               <div>
-                <h3 className="font-editorial text-lg font-bold text-[#111613]">
+                <h3 className="text-base font-semibold text-[#1A1A1A]">
                   Formal Work Order Closure Sign-Off
                 </h3>
-                <p className="text-xs text-[#646B66]">
+                <p className="text-xs text-[#737373]">
                   Confirming final mechanical verification for {ticket.ticket_number} ({ticket.machine_name}).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setClosureDialogOpen(false)}
-                className="text-xs text-[#646B66] hover:text-[#111613]"
+                className="text-xs text-[#737373] hover:text-[#1A1A1A]"
               >
                 Cancel
               </button>
             </div>
 
-            <div className="rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] p-3 text-xs text-[#996A00]">
+            <div className="rounded-[8px] bg-[#FFF5D6] p-3 text-xs text-[#9A6700]">
               Closing this work order marks the repair as verified and transitions the maintenance cycle to archived.
             </div>
 
@@ -638,7 +634,6 @@ export function TicketDetailPage() {
                 type="button"
                 variant="primary"
                 size="sm"
-                className="bg-[#1C5D43] text-white font-bold hover:bg-[#144733]"
                 isLoading={closeTicketMutation.isPending}
                 onClick={() => closeTicketMutation.mutate()}
               >

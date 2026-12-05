@@ -27,7 +27,17 @@ wheels/
 # Environment and secrets
 .env
 .env.*
+.env.*.local
+*.env
 !.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*service-account*.json
+*.log
 
 # Media and static
 media/

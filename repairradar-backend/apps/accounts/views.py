@@ -21,6 +21,7 @@ from .authentication import (
 )
 from .serializers import (
     AdminCreateUserSerializer,
+    AdminResumeOnboardingSerializer,
     AdminSignupSerializer,
     AdminUpdateUserSerializer,
     ChangePasswordSerializer,
@@ -73,11 +74,39 @@ class AdminCompanyRegisterView(APIView):
         return Response(
             {
                 'success': True,
-                'message': f'Company "{org.name}" registered. Proceed to Admin account setup.',
+                'message': f'Company "{org.name}" registered. Save your Company ID ({org.company_code}) and proceed to Admin account setup.',
                 'organization': OrganizationSerializer(org).data,
+                'company_id': org.company_code,
                 'onboarding_token': onboarding_token,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminResumeOnboardingView(APIView):
+    """Resume Step 2 Admin signup for an existing company without an Admin account."""
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+    @extend_schema(
+        summary="Resume Admin Signup by Company Name (Admin App)",
+        request=AdminResumeOnboardingSerializer,
+        responses={200: OpenApiResponse(description="Onboarding token issued for existing company")},
+    )
+    def post(self, request, *args, **kwargs):
+        serializer = AdminResumeOnboardingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        org = serializer.validated_data['organization']
+        onboarding_token = serializer.validated_data['onboarding_token']
+        return Response(
+            {
+                'success': True,
+                'message': f'Resuming Admin signup for "{org.name}".',
+                'organization': OrganizationSerializer(org).data,
+                'company_id': org.company_code,
+                'onboarding_token': onboarding_token,
+            },
+            status=status.HTTP_200_OK,
         )
 
 
@@ -95,20 +124,6 @@ class AdminSignupView(APIView):
         serializer = AdminSignupSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-
-        try:
-            from apps.analytics.services import AnalyticsService
-            AnalyticsService.record_activity(
-                organization=user.organization,
-                actor=user,
-                action='admin_registered',
-                description=f"Company '{user.organization.name}' and Admin account {user.email} initialized.",
-                target_type='user',
-                target_id=str(user.id),
-                metadata={'email': user.email, 'organization': user.organization.name},
-            )
-        except Exception:
-            pass
 
         return Response(
             {

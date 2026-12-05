@@ -5,22 +5,22 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const appButtonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] font-sans text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5D43] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[8px] font-sans text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#212121] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none',
   {
     variants: {
       variant: {
         primary:
-          'bg-[#1C5D43] text-white hover:bg-[#164B36] active:bg-[#123D2B] border border-[#1C5D43] font-medium',
+          'bg-[#212121] text-white hover:bg-[#363636] active:bg-[#171717] border border-[#212121] font-medium',
         secondary:
-          'bg-[#111613] text-white hover:bg-[#232925] border border-[#111613]',
+          'bg-[#F7F7F8] text-[#1A1A1A] hover:bg-[#EFEFF1] border border-[#E2E2E5]',
         outline:
-          'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-muted)]',
+          'bg-white text-[#262626] border border-[#EAEAEA] hover:bg-[#F7F7F8] shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
         ghost:
-          'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-muted)] border border-transparent',
+          'bg-transparent text-[#525252] hover:bg-[#F7F7F8] hover:text-[#1A1A1A] border border-transparent',
         danger:
-          'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-[#DC2626] font-medium',
+          'bg-[#D96B54] text-white hover:bg-[#C35A44] border border-[#D96B54] font-medium',
         lightSolid:
-          'bg-white text-[#111613] hover:bg-[#F1F2EE] border border-[#E5E7E2] font-medium',
+          'bg-white text-[#1A1A1A] hover:bg-[#F7F7F8] border border-[#EAEAEA] font-medium',
       },
       size: {
         sm: 'h-8 px-3 text-xs',

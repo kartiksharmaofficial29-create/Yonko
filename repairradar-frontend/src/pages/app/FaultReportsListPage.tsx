@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { FilePlus2 } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { faultReportsService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -13,17 +14,20 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { Pagination } from '@/components/common/Pagination';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppSelect } from '@/components/ui/AppSelect';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AppBadge, CategoryBadge, PriorityBadge } from '@/components/ui/AppBadge';
 import { formatDateTime } from '@/lib/utils';
 import type { FaultReport } from '@/types';
 
 export function FaultReportsListPage() {
-  useDocumentTitle('Fault Report Archive');
+  useDocumentTitle('Fault Reports');
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [search, setSearch] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
   const [page, setPage] = React.useState(1);
+  const [discardTarget, setDiscardTarget] = React.useState<FaultReport | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -33,24 +37,37 @@ export function FaultReportsListPage() {
       faultReportsService.list({ search: debouncedSearch, status: statusFilter, page }, signal),
   });
 
+  const discardMutation = useMutation({
+    mutationFn: (id: string | number) => faultReportsService.discard(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['fault-reports'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      setDiscardTarget(null);
+      toast.success('Fault report marked as discarded.');
+    },
+    onError: (err) => toast.error(normalizeApiError(err).message),
+  });
+
   const columns: DataTableColumn<FaultReport>[] = [
     {
       key: 'id',
-      header: 'Report Ref',
+      header: 'Report',
       render: (r) => (
-        <span className="font-mono text-xs font-bold text-[#0C0D0B]">
-          {r.ticket_number ? `Ticket ${r.ticket_number}` : `FR-${r.id}`}
+        <span className="font-mono text-xs font-semibold text-[#1A1A1A]">
+          {r.ticket_number ? r.ticket_number : `FR-${r.id}`}
         </span>
       ),
     },
     {
       key: 'machine',
-      header: 'Machine Asset',
+      header: 'Machine',
       render: (r) => (
         <div>
-          <span className="block text-sm font-semibold text-[#0C0D0B]">{r.machine_name ?? `#${r.machine}`}</span>
+          <span className="block text-sm font-medium text-[#1A1A1A]">
+            {r.machine_name ?? `Asset #${r.machine}`}
+          </span>
           {r.machine_location && (
-            <span className="font-mono text-[11px] text-[#545851]">{r.machine_location}</span>
+            <span className="text-[11px] text-[#8E8E93]">{r.machine_location}</span>
           )}
         </div>
       ),
@@ -59,14 +76,14 @@ export function FaultReportsListPage() {
       key: 'raw_text',
       header: 'Fault Description',
       render: (r) => (
-        <p className="max-w-md truncate text-sm text-[#0C0D0B]">
+        <p className="max-w-sm truncate text-xs text-[#525252]">
           {r.raw_text || r.description}
         </p>
       ),
     },
     {
-      key: 'nlp',
-      header: 'Triage Category & Priority',
+      key: 'classification',
+      header: 'Classification',
       render: (r) => (
         <div className="flex flex-wrap items-center gap-1.5">
           <CategoryBadge category={r.final_category || r.nlp_analysis?.suggested_category || 'unknown'} />
@@ -76,14 +93,14 @@ export function FaultReportsListPage() {
     },
     {
       key: 'status',
-      header: 'Triage Lifecycle',
+      header: 'Status',
       render: (r) => {
         const isConverted = Boolean(r.ticket_id || r.converted_ticket_id || r.status === 'converted_to_ticket');
         if (isConverted) {
-          return <AppBadge tone="green">Converted to Ticket</AppBadge>;
+          return <AppBadge tone="green">Converted</AppBadge>;
         }
         if (r.status === 'analyzed' || r.status === 'under_review') {
-          return <AppBadge tone="amber">Awaiting Supervisor Review</AppBadge>;
+          return <AppBadge tone="amber">Awaiting Review</AppBadge>;
         }
         if (r.status === 'discarded') {
           return <AppBadge tone="red">Discarded</AppBadge>;
@@ -93,25 +110,64 @@ export function FaultReportsListPage() {
     },
     {
       key: 'created_at',
-      header: 'Logged Date',
+      header: 'Logged',
       render: (r) => (
-        <span className="font-mono text-xs text-[#545851]">
-          {formatDateTime(r.created_at)}
-        </span>
+        <span className="text-xs text-[#737373]">{formatDateTime(r.created_at)}</span>
       ),
+    },
+    {
+      key: 'actions',
+      header: 'Action',
+      render: (r) => {
+        const ticketId = r.ticket_id || r.converted_ticket_id;
+        return (
+          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            {ticketId ? (
+              <AppButton asChild type="button" variant="outline" size="sm">
+                <Link to={`/tickets/${ticketId}`}>
+                  <span>Work Order</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </AppButton>
+            ) : (
+              <>
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/reports/new?reportId=${r.id}`)}
+                >
+                  Review
+                </AppButton>
+                {r.status !== 'discarded' && (
+                  <AppButton
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Discard report FR-${r.id}`}
+                    onClick={() => setDiscardTarget(r)}
+                    className="text-[#DC2626] hover:bg-[#FEF2F2]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </AppButton>
+                )}
+              </>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="02 // FAULT REPORT ARCHIVE"
         title="Fault Reports"
-        description="Plain-language fault reports captured from the plant floor and their human-in-the-loop review status."
+        description="Floor fault reports, triage review status, and linked maintenance work orders."
         actions={
-          <AppButton asChild variant="primary" className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]">
+          <AppButton asChild variant="primary">
             <Link to="/reports/new">
-              <FilePlus2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               New Fault Report
             </Link>
           </AppButton>
@@ -125,20 +181,21 @@ export function FaultReportsListPage() {
             setSearch(v);
             setPage(1);
           }}
-          placeholder="Search machine or fault description..."
+          placeholder="Search machine, location, description, or ticket..."
           className="min-w-[240px] flex-1"
         />
         <AppSelect
-          label="Lifecycle State"
+          label="Status"
           value={statusFilter}
           onValueChange={(v) => {
             setStatusFilter(v);
             setPage(1);
           }}
           options={[
-            { value: 'all', label: 'All Lifecycle States' },
+            { value: 'all', label: 'All Statuses' },
             { value: 'draft', label: 'Draft' },
             { value: 'analyzed', label: 'Awaiting Review' },
+            { value: 'under_review', label: 'Under Review' },
             { value: 'converted_to_ticket', label: 'Converted to Ticket' },
             { value: 'discarded', label: 'Discarded' },
           ]}
@@ -162,10 +219,10 @@ export function FaultReportsListPage() {
           }
         }}
         emptyTitle="No fault reports recorded"
-        emptyDescription="Submit a new fault report to run NLP triage and convert to a maintenance work order."
+        emptyDescription="Submit a fault report to review triage fields and dispatch a work order."
         emptyAction={
-          <AppButton asChild variant="primary" size="sm" className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]">
-            <Link to="/reports/new">Create Fault Report</Link>
+          <AppButton asChild variant="primary" size="sm">
+            <Link to="/reports/new">New Fault Report</Link>
           </AppButton>
         }
       />
@@ -178,6 +235,16 @@ export function FaultReportsListPage() {
           onPageChange={setPage}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(discardTarget)}
+        onOpenChange={(open) => !open && setDiscardTarget(null)}
+        title={`Discard Report FR-${discardTarget?.id ?? ''}?`}
+        description="This marks the fault report as discarded so it no longer appears in the active triage queue."
+        confirmLabel="Discard Report"
+        isLoading={discardMutation.isPending}
+        onConfirm={() => discardTarget && discardMutation.mutate(discardTarget.id)}
+      />
     </div>
   );
 }

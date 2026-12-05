@@ -16,10 +16,11 @@ export function AppCard({
   return (
     <div
       className={cn(
-        'rounded-[8px] border transition-colors duration-150',
-        tone === 'default' && 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]',
-        tone === 'muted' && 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-primary)]',
-        tone === 'dark' && 'border-[#252A26] bg-[#141715] text-[#F2F3EF]',
+        'rounded-[12px] border transition-colors duration-150',
+        tone === 'default' &&
+          'border-[#EEEEEE] bg-white text-[#1A1A1A] shadow-[0_2px_8px_rgba(0,0,0,0.025)]',
+        tone === 'muted' && 'border-[#EEEEEE] bg-[#F7F7F8] text-[#1A1A1A]',
+        tone === 'dark' && 'border-[#2B2B2B] bg-[#212121] text-white',
         padded && 'p-5',
         className
       )}

@@ -103,7 +103,7 @@ export function TicketsListPage() {
       header: 'Ticket ID',
       sortable: true,
       render: (t) => (
-        <span className="font-mono text-xs font-bold text-[#0C0D0B]">
+        <span className="font-mono text-xs font-semibold text-[#1A1A1A]">
           {t.ticket_number}
         </span>
       ),
@@ -114,9 +114,9 @@ export function TicketsListPage() {
       sortable: true,
       render: (t) => (
         <div>
-          <span className="block text-sm font-semibold text-[#0C0D0B]">{t.machine_name}</span>
+          <span className="block text-sm font-semibold text-[#1A1A1A]">{t.machine_name}</span>
           {t.machine_location && (
-            <span className="font-mono text-[11px] text-[#545851]">{t.machine_location}</span>
+            <span className="text-[11px] text-[#737373]">{t.machine_location}</span>
           )}
         </div>
       ),
@@ -126,11 +126,11 @@ export function TicketsListPage() {
       header: 'Work Order Title',
       render: (t) => (
         <div className="max-w-xs">
-          <p className="truncate text-sm font-medium text-[#0C0D0B]">
+          <p className="truncate text-sm font-medium text-[#1A1A1A]">
             {t.title || t.summary || 'Maintenance Ticket'}
           </p>
           {t.component && (
-            <span className="font-mono text-[11px] text-[#545851]">{t.component}</span>
+            <span className="text-[11px] text-[#737373]">{t.component}</span>
           )}
         </div>
       ),
@@ -161,10 +161,10 @@ export function TicketsListPage() {
         return name ? (
           <div className="flex items-center gap-2">
             <Avatar name={name} size="sm" />
-            <span className="text-xs font-semibold text-[#0C0D0B]">{name}</span>
+            <span className="text-xs font-semibold text-[#1A1A1A]">{name}</span>
           </div>
         ) : (
-          <span className="font-mono text-xs text-[#8A8F86]">Unassigned</span>
+          <span className="text-xs text-[#8E8E93]">Unassigned</span>
         );
       },
     },
@@ -173,7 +173,7 @@ export function TicketsListPage() {
       header: 'Logged Date',
       sortable: true,
       render: (t) => (
-        <span className="font-mono text-xs text-[#545851]">
+        <span className="font-mono text-xs text-[#737373]">
           {formatDateShort(t.created_at)}
         </span>
       ),
@@ -183,7 +183,6 @@ export function TicketsListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="03 // MAINTENANCE WORK ORDERS"
         title={user?.role === 'technician' ? 'My Assigned Tickets' : 'Work Order Management'}
         description={
           user?.role === 'technician'
@@ -192,7 +191,7 @@ export function TicketsListPage() {
         }
         actions={
           canCreateFaultReport(user?.role) ? (
-            <AppButton asChild variant="primary" className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]">
+            <AppButton asChild variant="primary">
               <Link to="/reports/new">
                 <FilePlus2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
                 New Fault Report

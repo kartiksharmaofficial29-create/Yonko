@@ -20,7 +20,12 @@ export type TicketStatus =
   | 'under_review'
   | 'reported';
 
-export type MachineStatus = 'operational' | 'maintenance' | 'offline' | 'decommissioned';
+export type MachineStatus =
+  | 'operational'
+  | 'under_maintenance'
+  | 'maintenance'
+  | 'offline'
+  | 'decommissioned';
 
 export type MachineCriticality = 'low' | 'medium' | 'high' | 'critical';
 
@@ -37,6 +42,7 @@ export interface Organization {
   id: number;
   name: string;
   slug: string;
+  company_code?: string;
   industry?: string;
   location?: string;
   contact_email?: string;
@@ -54,6 +60,9 @@ export interface User {
   organization_slug?: string;
   phone_number?: string | null;
   technician_profile_id?: string | number | null;
+  technician_availability?: TechnicianAvailability | null;
+  technician_status_note?: string;
+  technician_status_updated_at?: string | null;
   avatar_url?: string | null;
   is_active?: boolean;
   date_joined?: string;
@@ -77,6 +86,7 @@ export interface Machine {
   serial_number?: string;
   status: MachineStatus;
   criticality: MachineCriticality;
+  notes?: string;
   description?: string;
   is_active?: boolean;
   open_ticket_count?: number;
@@ -107,6 +117,8 @@ export interface Technician {
   service_area?: string;
   primary_category?: MaintenanceCategory;
   availability: TechnicianAvailability;
+  status_note?: string;
+  status_updated_at?: string | null;
   years_of_experience?: number;
   active_tickets_count?: number;
   active_ticket_count?: number;
@@ -125,6 +137,9 @@ export interface TechnicianMatch {
   machine_expertise?: string[];
   matched_machine_expertise?: string[];
   availability: TechnicianAvailability | string;
+  status_note?: string;
+  status_updated_at?: string | null;
+  eligible_for_semantic_match?: boolean;
   active_ticket_count?: number;
   current_active_tickets?: number;
   similar_tickets_handled?: number;

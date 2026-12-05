@@ -46,31 +46,67 @@ class TechnicianMatchingService:
         component_clean = (component or "").lower()
 
         for tech in technicians:
+            active_tickets = tech.active_tickets_count
+
+            # Skip NLP semantic matching & skill boosting for Inactive / Unavailable / On-Leave technicians
+            # so active technicians always rank first and supervisors are clearly informed.
+            if tech.availability in (
+                AvailabilityStatus.INACTIVE,
+                AvailabilityStatus.UNAVAILABLE,
+                AvailabilityStatus.LEAVE,
+            ):
+                if tech.availability == AvailabilityStatus.INACTIVE:
+                    priority_tier = 2
+                    status_reason = "Excluded from NLP semantic search: Technician marked status as Inactive (lowest priority)."
+                elif tech.availability == AvailabilityStatus.UNAVAILABLE:
+                    priority_tier = 2
+                    status_reason = "Excluded from NLP semantic search: Technician marked status as Unavailable (lowest priority)."
+                else:
+                    priority_tier = 1
+                    status_reason = "Excluded from priority NLP semantic search: Technician is currently On Leave."
+
+                reasons = [status_reason]
+                if tech.status_note:
+                    reasons.append(f"Status note: {tech.status_note}")
+                if active_tickets > 0:
+                    reasons.append(f"Current active workload: {active_tickets} ticket(s) in progress")
+
+                ranked_results.append({
+                    "_priority_tier": priority_tier,
+                    "technician_id": tech.id,
+                    "name": tech.user.full_name,
+                    "match_score": 0.0 if priority_tier == 2 else 5.0,
+                    "availability": tech.availability,
+                    "status_note": tech.status_note or "",
+                    "status_updated_at": tech.status_updated_at.isoformat() if tech.status_updated_at else None,
+                    "eligible_for_semantic_match": False,
+                    "matched_skills": [],
+                    "matched_machine_expertise": [],
+                    "similar_tickets_handled": 0,
+                    "current_active_tickets": active_tickets,
+                    "reasons": reasons,
+                })
+                continue
+
             score = 0.0
             reasons = []
             matched_skills = []
             matched_machines = []
 
-            # 1. Availability Status
+            # 1. Availability Status (Active / Eligible tier)
             if tech.availability == AvailabilityStatus.AVAILABLE:
                 score += 30.0
                 reasons.append("Currently available for assignment")
             elif tech.availability == AvailabilityStatus.ON_JOB:
                 score += 15.0
                 reasons.append("Currently on job with active capacity")
-            elif tech.availability == AvailabilityStatus.LEAVE:
-                score -= 30.0
-                reasons.append("Currently on leave")
-            elif tech.availability == AvailabilityStatus.INACTIVE:
-                score -= 50.0
-                reasons.append("Profile inactive")
 
             # 2. Explicit Skill Overlap
             tech_skills = list(tech.skills.all())
             for skill in tech_skills:
                 skill_name = skill.name.lower()
                 skill_cat = (skill.category or "").lower()
-                
+
                 # Check category alignment
                 if category_clean and (category_clean in skill_name or category_clean in skill_cat):
                     matched_skills.append(skill.name)
@@ -109,7 +145,6 @@ class TechnicianMatchingService:
                 reasons.append(f"Successfully resolved {similar_handled} similar {category_clean} tickets")
 
             # 6. Current Workload Penalty
-            active_tickets = tech.active_tickets_count
             workload_penalty = active_tickets * 6.0
             score -= workload_penalty
             if active_tickets > 0:
@@ -120,10 +155,14 @@ class TechnicianMatchingService:
             final_score = max(5.0, round(score, 1))
 
             ranked_results.append({
+                "_priority_tier": 0,
                 "technician_id": tech.id,
                 "name": tech.user.full_name,
                 "match_score": final_score,
                 "availability": tech.availability,
+                "status_note": tech.status_note or "",
+                "status_updated_at": tech.status_updated_at.isoformat() if tech.status_updated_at else None,
+                "eligible_for_semantic_match": True,
                 "matched_skills": list(set(matched_skills)),
                 "matched_machine_expertise": list(set(matched_machines)),
                 "similar_tickets_handled": similar_handled,
@@ -131,11 +170,16 @@ class TechnicianMatchingService:
                 "reasons": reasons,
             })
 
-        # Sort descending by match_score
-        ranked_results.sort(key=lambda x: x["match_score"], reverse=True)
+        # Rank active/eligible technicians first by score descending, then deprioritized ones at bottom
+        ranked_results.sort(key=lambda x: (x["_priority_tier"], -x["match_score"], x["current_active_tickets"]))
 
-        # Assign ranks
-        for idx, item in enumerate(ranked_results):
+        eligible = [item for item in ranked_results if item["eligible_for_semantic_match"]]
+        deprioritized = [item for item in ranked_results if not item["eligible_for_semantic_match"]]
+        ordered = eligible[:top_k] + deprioritized
+
+        for idx, item in enumerate(ordered):
+            item.pop("_priority_tier", None)
             item["rank"] = idx + 1
+            item["recommended"] = bool(idx == 0 and item["eligible_for_semantic_match"])
 
-        return ranked_results[:top_k]
+        return ordered

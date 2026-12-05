@@ -1,0 +1,199 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShell } from '@/components/layout/AppShell';
+import { OperationsDashboardPage } from '@/pages/app/OperationsDashboardPage';
+
+const getOverviewMock = vi.fn();
+const listTicketsMock = vi.fn();
+const listTechsMock = vi.fn();
+const getAnalyticsOverviewMock = vi.fn();
+const listMachinesMock = vi.fn();
+const getMyAvailabilityMock = vi.fn();
+
+let mockAuthUser: any = {
+  id: 15,
+  full_name: 'stomp',
+  email: 'party@gmail.com',
+  role: 'admin',
+  organization_name: 'blomer',
+};
+
+vi.mock('@/store/authStore', () => ({
+  useAuth: () => ({
+    user: mockAuthUser,
+    logout: vi.fn(),
+    refreshUser: vi.fn(),
+  }),
+}));
+
+vi.mock('@/api/services', () => ({
+  dashboardService: {
+    getOverview: (...args: any[]) => getOverviewMock(...args),
+  },
+  ticketsService: {
+    list: (...args: any[]) => listTicketsMock(...args),
+  },
+  techniciansService: {
+    list: (...args: any[]) => listTechsMock(...args),
+    getMyAvailability: (...args: any[]) => getMyAvailabilityMock(...args),
+    updateMyAvailability: vi.fn(),
+  },
+  analyticsService: {
+    getOverview: (...args: any[]) => getAnalyticsOverviewMock(...args),
+    exportCsv: vi.fn(),
+  },
+  machinesService: {
+    list: (...args: any[]) => listMachinesMock(...args),
+  },
+}));
+
+function renderOverviewWithShell() {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/dashboard" element={<OperationsDashboardPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthUser = {
+      id: 15,
+      full_name: 'stomp',
+      email: 'party@gmail.com',
+      role: 'admin',
+      organization_name: 'blomer',
+    };
+    getOverviewMock.mockResolvedValue({
+      total_tickets: 0,
+      open_tickets: 0,
+      assigned_tickets: 0,
+      in_progress_tickets: 0,
+      resolved_tickets: 0,
+      overdue_tickets: 0,
+      active_technicians_count: 0,
+      operational_machines_count: 0,
+      pending_reports_count: 0,
+    });
+    listTicketsMock.mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
+    listTechsMock.mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
+    getAnalyticsOverviewMock.mockResolvedValue({
+      time_window_days: 7,
+      total_tickets: 0,
+      tickets_by_status: {},
+      tickets_by_category: {},
+      tickets_by_priority: {},
+      tickets_trend_daily: [],
+      avg_resolution_time_hours: 0,
+      common_symptoms: [],
+      common_components: [],
+    });
+    listMachinesMock.mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
+    getMyAvailabilityMock.mockResolvedValue({
+      technician_id: 9,
+      name: 'Hasan Tech',
+      employee_code: 'TECH-0009',
+      availability: 'available',
+      status_note: '',
+      status_updated_at: null,
+      active_tickets_count: 0,
+    });
+  });
+
+  it('renders Admin Overview with dark charcoal sidebar, clean header, KPI row, empty panels, and 3 bottom analytics cards', async () => {
+    renderOverviewWithShell();
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    expect(screen.queryByTestId('company-workspace-banner')).not.toBeInTheDocument();
+
+    const sidebar = screen.getByTestId('app-sidebar');
+    expect(sidebar.className).toContain('bg-[#212121]');
+    expect(screen.getByText('MENU')).toBeInTheDocument();
+    expect(screen.getByText('PREFERENCES')).toBeInTheDocument();
+    expect(screen.getByText('stomp')).toBeInTheDocument();
+    expect(screen.getByText(/admin · blomer/i)).toBeInTheDocument();
+
+    expect(screen.getByText('Hi, stomp')).toBeInTheDocument();
+    expect(screen.getByText('Welcome back to Dashboard')).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('Search work orders, machines, assets...')
+    ).toBeInTheDocument();
+
+    expect(screen.getByText('Open Work Orders')).toBeInTheDocument();
+    expect(screen.getByText('In Progress Work')).toBeInTheDocument();
+    expect(screen.getByText('Overdue (>48h Backlog)')).toBeInTheDocument();
+
+    expect(screen.getByText('Active Maintenance Work Orders')).toBeInTheDocument();
+    expect(screen.getByText('Internal Technicians')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Add Technician/i })).toBeInTheDocument();
+
+    expect(screen.getByText('Work Order Distribution')).toBeInTheDocument();
+    expect(screen.getByText('Work Order Trend')).toBeInTheDocument();
+    expect(screen.getByText('System Overview')).toBeInTheDocument();
+    expect(screen.getByText('Operational Machines')).toBeInTheDocument();
+    expect(screen.getByText('Active Technicians')).toBeInTheDocument();
+    // Exact Dodolanku design uses compact summary distribution pills instead of donut ring chart
+    expect(screen.queryByRole('img', { name: /Work Order Distribution total/i })).not.toBeInTheDocument();
+  });
+
+  it('renders Supervisor Overview with identical Dodolanku structure and without Admin-only Add Technician button', async () => {
+    mockAuthUser = {
+      id: 22,
+      full_name: 'Maya Sup',
+      email: 'maya@blomer.local',
+      role: 'supervisor',
+      organization_name: 'blomer',
+    };
+
+    renderOverviewWithShell();
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    expect(screen.getByText('Hi, Maya Sup')).toBeInTheDocument();
+    expect(screen.getByText('Active Maintenance Work Orders')).toBeInTheDocument();
+    expect(screen.getByText('Internal Technicians')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Add Technician/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Work Order Distribution')).toBeInTheDocument();
+    expect(screen.getByText('Work Order Trend')).toBeInTheDocument();
+    expect(screen.getByText('System Overview')).toBeInTheDocument();
+  });
+
+  it('renders Technician Overview matching Dodolanku layout with KPI sparklines, tasks table, daily availability, and bottom charts', async () => {
+    mockAuthUser = {
+      id: 31,
+      full_name: 'Hasan Tech',
+      email: 'hasan@blomer.local',
+      role: 'technician',
+      organization_name: 'blomer',
+      technician_profile_id: 9,
+      technician_availability: 'available',
+    };
+
+    renderOverviewWithShell();
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    expect(screen.getByText('Hi, Hasan Tech')).toBeInTheDocument();
+    expect(screen.getByText('My Active Work Orders')).toBeInTheDocument();
+    expect(screen.getByText('Currently In Progress')).toBeInTheDocument();
+    expect(screen.getByText('Resolved in Period')).toBeInTheDocument();
+
+    expect(screen.getByText('My Assigned Maintenance Tasks')).toBeInTheDocument();
+    expect(await screen.findByText('Daily Work Availability Status')).toBeInTheDocument();
+    expect(screen.getByText('Work Distribution')).toBeInTheDocument();
+    expect(screen.getByText('Work Queue Trend')).toBeInTheDocument();
+    expect(screen.getByText('Workload Overview')).toBeInTheDocument();
+  });
+});

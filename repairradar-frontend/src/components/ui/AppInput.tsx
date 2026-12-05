@@ -42,12 +42,12 @@ export const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
             className={cn(
-              'flex h-10 w-full rounded-[6px] border bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 transition-colors duration-150',
-              'border-[var(--border-strong)] focus:border-[#1C5D43] focus:outline-none focus:ring-2 focus:ring-[#1C5D43]/15',
-              'disabled:cursor-not-allowed disabled:bg-[var(--bg-muted)] disabled:opacity-70',
+              'flex h-10 w-full rounded-[8px] border bg-white px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8E8E93] transition-colors duration-150',
+              'border-[#E2E2E5] focus:border-[#212121] focus:outline-none focus:ring-2 focus:ring-[#212121]/10',
+              'disabled:cursor-not-allowed disabled:bg-[#F7F7F8] disabled:opacity-70',
               leftAddon && 'pl-9',
               rightAddon && 'pr-9',
-              error && 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15',
+              error && 'border-[#D96B54] focus:border-[#D96B54] focus:ring-[#D96B54]/15',
               className
             )}
             {...props}

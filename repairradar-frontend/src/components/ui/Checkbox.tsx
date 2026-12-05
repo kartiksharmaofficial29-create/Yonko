@@ -26,9 +26,9 @@ export function Checkbox({
           disabled={disabled}
           onCheckedChange={(val) => onCheckedChange(val === true)}
           className={cn(
-            'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-input)] transition-colors',
-            'data-[state=checked]:border-[#1C5D43] data-[state=checked]:bg-[#1C5D43] data-[state=checked]:text-white',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5D43]'
+            'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-[#D4D4D4] bg-white transition-colors',
+            'data-[state=checked]:border-[#212121] data-[state=checked]:bg-[#212121] data-[state=checked]:text-white',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#212121]/20'
           )}
         >
           <CheckboxPrimitive.Indicator>

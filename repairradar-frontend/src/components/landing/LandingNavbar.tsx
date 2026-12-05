@@ -3,7 +3,13 @@ import { cn } from '@/lib/utils';
 import { IS_ADMIN_APP, isRoleAllowedInCurrentApp } from '@/config/appTarget';
 import { useAuth } from '@/store/authStore';
 
-export function BrandWordmark({ dark = false }: { dark?: boolean }) {
+export function BrandWordmark({
+  dark = false,
+  tone = 'brand',
+}: {
+  dark?: boolean;
+  tone?: 'brand' | 'slate';
+}) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <svg
@@ -14,7 +20,12 @@ export function BrandWordmark({ dark = false }: { dark?: boolean }) {
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect width="32" height="32" rx="6" fill="#1C5D43" />
+        <rect
+          width="32"
+          height="32"
+          rx="6"
+          fill={tone === 'slate' ? '#334155' : '#1C5D43'}
+        />
         <circle cx="16" cy="16" r="8.5" stroke="#FFFFFF" strokeWidth="1.4" strokeOpacity="0.35" />
         <circle cx="16" cy="16" r="4.5" stroke="#FFFFFF" strokeWidth="1.4" strokeOpacity="0.85" />
         <path d="M16 16L21.5 10.5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
@@ -22,8 +33,9 @@ export function BrandWordmark({ dark = false }: { dark?: boolean }) {
       </svg>
       <span
         className={cn(
-          'font-editorial text-[15px] font-bold tracking-tight',
-          dark ? 'text-[#F2F3EF]' : 'text-[#111613]'
+          'text-[15px] font-bold tracking-tight',
+          tone === 'brand' && 'font-editorial',
+          dark ? 'text-[#F8FAFC]' : 'text-[#111613]'
         )}
       >
         WAPOL

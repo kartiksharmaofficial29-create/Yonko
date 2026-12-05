@@ -5,15 +5,20 @@ node_modules/
 
 # Build artifacts
 dist/
+dist-admin/
+dist-field/
 dist-ssr/
 *.local
 
 # Environment files
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+.env.*.local
+*.env
+!.env.example
+!.env.*.example
+*.pem
+*.key
 
 # Editor & OS
 .vscode/*

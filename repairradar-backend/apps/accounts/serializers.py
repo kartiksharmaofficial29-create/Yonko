@@ -1,3 +1,4 @@
+import secrets
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -49,6 +50,10 @@ class CompanyRegistrationSerializer(serializers.Serializer):
         ).strip()
         if len(resolved_name) < 2:
             raise serializers.ValidationError({'name': 'Company name must be at least 2 characters.'})
+        if Organization.objects.filter(name__iexact=resolved_name).exists():
+            raise serializers.ValidationError({
+                'name': 'Company name not available. Please choose another company name.'
+            })
         attrs['name'] = resolved_name
         return attrs
 
@@ -64,6 +69,67 @@ class CompanyRegistrationSerializer(serializers.Serializer):
         signer = TimestampSigner(salt=ONBOARDING_SIGNER_SALT)
         onboarding_token = signer.sign(str(org.id))
         return org, onboarding_token
+
+
+class AdminResumeOnboardingSerializer(serializers.Serializer):
+    """Verifies Company Name + assigned Company ID for an existing company without an Admin owner."""
+    name = serializers.CharField(max_length=255, required=False, allow_blank=False)
+    company_name = serializers.CharField(max_length=255, required=False, write_only=True)
+    organization_name = serializers.CharField(max_length=255, required=False, write_only=True)
+    company_id = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    company_code = serializers.CharField(max_length=32, required=False, write_only=True, allow_blank=True)
+
+    def validate(self, attrs):
+        resolved_name = (
+            attrs.get('name')
+            or attrs.get('company_name')
+            or attrs.get('organization_name')
+            or ''
+        ).strip()
+        provided_id = (
+            attrs.get('company_id')
+            or attrs.get('company_code')
+            or ''
+        ).strip().upper()
+
+        if len(resolved_name) < 2:
+            raise serializers.ValidationError({'name': 'Enter your registered company name (at least 2 characters).'})
+        if not provided_id:
+            raise serializers.ValidationError({'company_id': 'Enter the Company ID assigned during company registration.'})
+
+        matches = list(Organization.objects.filter(name__iexact=resolved_name).order_by('-id'))
+        if not matches:
+            raise serializers.ValidationError({
+                'name': 'No registered company found with that name. Register your company first.'
+            })
+
+        pending_orgs = [
+            org for org in matches if not User.objects.filter(organization=org, role=UserRole.ADMIN).exists()
+        ]
+        if not pending_orgs:
+            raise serializers.ValidationError({
+                'name': 'This company already has a registered Admin account. Please sign in instead.'
+            })
+
+        verified_org = next(
+            (
+                org
+                for org in pending_orgs
+                if org.company_code and secrets.compare_digest(provided_id, org.company_code.upper())
+            ),
+            None,
+        )
+        if not verified_org:
+            raise serializers.ValidationError({
+                'company_id': 'Invalid Company ID for this company. Enter the exact Company ID issued during registration.'
+            })
+
+        signer = TimestampSigner(salt=ONBOARDING_SIGNER_SALT)
+        onboarding_token = signer.sign(str(verified_org.id))
+        return {
+            'organization': verified_org,
+            'onboarding_token': onboarding_token,
+        }
 
 
 class AdminSignupSerializer(serializers.Serializer):
@@ -181,6 +247,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
     organization_name = serializers.CharField(source='organization.name', read_only=True)
     organization_slug = serializers.CharField(source='organization.slug', read_only=True)
     technician_profile_id = serializers.SerializerMethodField()
+    technician_availability = serializers.SerializerMethodField()
+    technician_status_note = serializers.SerializerMethodField()
+    technician_status_updated_at = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -194,6 +263,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'organization_slug',
             'phone_number',
             'technician_profile_id',
+            'technician_availability',
+            'technician_status_note',
+            'technician_status_updated_at',
             'is_active',
             'date_joined',
         )
@@ -211,6 +283,21 @@ class UserProfileSerializer(serializers.ModelSerializer):
     def get_technician_profile_id(self, obj):
         if hasattr(obj, 'technician_profile') and obj.technician_profile:
             return obj.technician_profile.id
+        return None
+
+    def get_technician_availability(self, obj):
+        if hasattr(obj, 'technician_profile') and obj.technician_profile:
+            return obj.technician_profile.availability
+        return None
+
+    def get_technician_status_note(self, obj):
+        if hasattr(obj, 'technician_profile') and obj.technician_profile:
+            return obj.technician_profile.status_note
+        return ''
+
+    def get_technician_status_updated_at(self, obj):
+        if hasattr(obj, 'technician_profile') and obj.technician_profile and obj.technician_profile.status_updated_at:
+            return obj.technician_profile.status_updated_at.isoformat()
         return None
 
 

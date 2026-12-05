@@ -11,7 +11,7 @@ export function LoadingSkeleton({ className }: { className?: string }) {
 
 export function TableSkeleton({ rows = 6, cols = 6 }: { rows?: number; cols?: number }) {
   return (
-    <div className="overflow-hidden rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <div className="overflow-hidden rounded-[12px] border border-[#EEEEEE] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
       <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-muted)]/60 px-4 py-3">
         <LoadingSkeleton className="h-4 w-48" />
       </div>

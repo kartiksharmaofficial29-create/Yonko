@@ -62,6 +62,7 @@ export const MACHINE_STATUS_META: Record<
   { label: string; tone: 'green' | 'amber' | 'red' | 'neutral' }
 > = {
   operational: { label: 'Operational', tone: 'green' },
+  under_maintenance: { label: 'In Maintenance', tone: 'amber' },
   maintenance: { label: 'In Maintenance', tone: 'amber' },
   offline: { label: 'Offline', tone: 'red' },
   decommissioned: { label: 'Decommissioned', tone: 'neutral' },

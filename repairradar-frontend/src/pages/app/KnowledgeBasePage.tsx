@@ -35,9 +35,6 @@ import type { KnowledgeBaseEntry, MaintenanceCategory } from '@/types';
 const kbSchema = z.object({
   title: z.string().trim().min(3, 'Enter reference title.'),
   category: z.enum(['mechanical', 'electrical', 'hydraulic', 'pneumatic', 'unknown']),
-  machine_type: z.string().trim().optional(),
-  component: z.string().trim().optional(),
-  reference_code: z.string().trim().optional(),
   content: z.string().trim().min(10, 'Provide inspection guidance and reference details.'),
   safety_checklist_text: z.string().trim().min(3, 'Provide at least one checklist item (one per line).'),
 });
@@ -81,9 +78,6 @@ export function KnowledgeBasePage() {
     defaultValues: {
       title: '',
       category: 'mechanical',
-      machine_type: '',
-      component: '',
-      reference_code: '',
       content: '',
       safety_checklist_text: '',
     },
@@ -94,9 +88,6 @@ export function KnowledgeBasePage() {
     form.reset({
       title: '',
       category: 'mechanical',
-      machine_type: '',
-      component: '',
-      reference_code: '',
       content: '',
       safety_checklist_text: '',
     });
@@ -109,9 +100,6 @@ export function KnowledgeBasePage() {
     form.reset({
       title: entry.title,
       category: entry.category,
-      machine_type: entry.machine_type ?? '',
-      component: entry.component ?? '',
-      reference_code: entry.reference_code ?? '',
       content: entry.content || entry.summary || '',
       safety_checklist_text: checklistItems.join('\n'),
     });
@@ -130,9 +118,6 @@ export function KnowledgeBasePage() {
         category: vals.category,
         content: vals.content,
         checklist,
-        machine_type: vals.machine_type || undefined,
-        component: vals.component || undefined,
-        reference_code: vals.reference_code || undefined,
         is_active: true,
       };
       return editingEntry
@@ -162,7 +147,6 @@ export function KnowledgeBasePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="06 // TECHNICAL REFERENCE LIBRARY"
         title="Knowledge Base"
         description="Standardized diagnostic references, inspection procedures, and safety checklists across maintenance disciplines."
         actions={
@@ -178,10 +162,10 @@ export function KnowledgeBasePage() {
       {/* Required Safety Disclaimer */}
       <div
         role="note"
-        className="flex items-center gap-3 rounded-[6px] border border-[#E5E7E2] border-l-[3px] border-l-[#1C5D43] bg-white px-4 py-3 text-xs font-medium text-[#111613]"
+        className="flex items-center gap-3 rounded-[10px] border border-[#EEEEEE] bg-white px-4 py-3 text-xs font-medium text-[#1A1A1A] shadow-[0_1px_4px_rgba(0,0,0,0.02)]"
       >
-        <ShieldAlert className="h-4 w-4 shrink-0 text-[#1C5D43]" aria-hidden="true" />
-        <span className="font-mono uppercase tracking-wider">
+        <ShieldAlert className="h-4 w-4 shrink-0 text-[#157A4B]" aria-hidden="true" />
+        <span className="font-mono uppercase tracking-wider text-[#525252]">
           For use by authorized maintenance personnel only.
         </span>
       </div>
@@ -226,7 +210,7 @@ export function KnowledgeBasePage() {
           }
         />
       ) : (
-        <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5">
+        <div className="rounded-[12px] border border-[#EEEEEE] bg-white px-5 shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
           <Accordion type="multiple">
             {entries.map((entry) => (
               <AccordionItem key={entry.id} value={String(entry.id)}>
@@ -235,34 +219,35 @@ export function KnowledgeBasePage() {
                     <div className="space-y-1 text-left">
                       <div className="flex flex-wrap items-center gap-2">
                         {entry.reference_code && (
-                          <span className="font-mono text-xs text-[var(--text-muted)]">
+                          <span className="font-mono text-xs text-[#8E8E93]">
                             {entry.reference_code}
                           </span>
                         )}
-                        <span className="font-editorial text-base font-semibold text-[var(--text-primary)]">
+                        <span className="text-base font-semibold text-[#1A1A1A]">
                           {entry.title}
                         </span>
                       </div>
-                      <p className="text-xs font-normal text-[var(--text-muted)]">
-                        {[entry.machine_type, entry.component].filter(Boolean).join(' · ') ||
-                          'General Plant Reference'}
+                      <p className="text-xs font-normal text-[#737373]">
+                        {((entry.checklist || entry.safety_checklist || []) as string[]).length > 0
+                          ? `${((entry.checklist || entry.safety_checklist || []) as string[]).length} inspection action items`
+                          : 'Standard Plant Reference'}
                       </p>
                     </div>
                     <CategoryBadge category={entry.category} />
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="space-y-5 pt-2">
-                  <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                  <p className="text-sm leading-relaxed text-[#262626]">
                     {entry.content || entry.summary}
                   </p>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     {entry.diagnostic_steps && entry.diagnostic_steps.length > 0 && (
-                      <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-                        <h4 className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      <div className="rounded-[10px] border border-[#EEEEEE] bg-[#FAFAFB] p-4">
+                        <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
                           Diagnostic Steps
                         </h4>
-                        <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed">
+                        <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-[#262626]">
                           {entry.diagnostic_steps.map((step, i) => (
                             <li key={i}>{step}</li>
                           ))}
@@ -271,16 +256,16 @@ export function KnowledgeBasePage() {
                     )}
 
                     {((entry.checklist && entry.checklist.length > 0) || (entry.safety_checklist && entry.safety_checklist.length > 0)) && (
-                      <div className="rounded-[6px] border border-[#C5DDD1] bg-[#E9F3EE]/60 p-4">
-                        <h4 className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1C5D43]">
+                      <div className="rounded-[10px] border border-[#D4ECDF] bg-[#E3F5EB]/55 p-4">
+                        <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#157A4B]">
                           Standard Safety Checklist
                         </h4>
-                        <ul className="space-y-1.5 text-xs leading-relaxed">
+                        <ul className="space-y-1.5 text-xs leading-relaxed text-[#1A1A1A]">
                           {((entry.checklist || entry.safety_checklist || []) as string[]).map((item: string, i: number) => (
                             <li key={i} className="flex items-start gap-2">
                               <span
                                 aria-hidden="true"
-                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[#1C5D43]"
+                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#157A4B]"
                               />
                               <span>{item}</span>
                             </li>
@@ -362,9 +347,6 @@ export function KnowledgeBasePage() {
                 label: c.label,
               }))}
             />
-            <AppInput label="Machine Type (Optional)" placeholder="e.g. CNC Mill" {...form.register('machine_type')} />
-            <AppInput label="Component (Optional)" placeholder="e.g. Spindle Bearing" {...form.register('component')} />
-            <AppInput label="Reference Code (Optional)" placeholder="e.g. KB-MECH-04" {...form.register('reference_code')} />
           </div>
 
           <AppTextarea

@@ -2,6 +2,7 @@ export const API_ENDPOINTS = {
   auth: {
     register: '/api/v1/auth/register/',
     adminRegisterCompany: '/api/v1/auth/admin/register-company/',
+    adminResumeOnboarding: '/api/v1/auth/admin/resume-onboarding/',
     adminSignup: '/api/v1/auth/admin/signup/',
     adminLogin: '/api/v1/auth/admin/login/',
     adminRefresh: '/api/v1/auth/admin/token/refresh/',
@@ -32,6 +33,7 @@ export const API_ENDPOINTS = {
     detail: (id: string | number) => `/api/v1/technicians/${id}/`,
     workload: (id: string | number) => `/api/v1/technicians/${id}/workload/`,
     skills: '/api/v1/technicians/skills/',
+    myAvailability: '/api/v1/technicians/me/availability/',
   },
   faultReports: {
     list: '/api/v1/fault-reports/',

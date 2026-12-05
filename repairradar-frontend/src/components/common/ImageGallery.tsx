@@ -9,7 +9,7 @@ export function ImageGallery({ images }: { images?: (FaultReportEvidence | any)[
 
   if (!images || images.length === 0) {
     return (
-      <p className="rounded-[4px] border border-dashed border-[#D8D4C8] px-4 py-5 text-xs font-mono text-[#545851]">
+      <p className="rounded-[8px] border border-dashed border-[#E2E2E5] bg-[#FAFAFB] px-4 py-5 text-xs text-[#8E8E93]">
         No evidence photographs attached to this work order.
       </p>
     );
@@ -35,7 +35,7 @@ export function ImageGallery({ images }: { images?: (FaultReportEvidence | any)[
               key={item.id ?? idx}
               type="button"
               onClick={() => setSelected({ ...item, resolvedSrc: src, name })}
-              className="group relative overflow-hidden rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] text-left focus-visible:ring-2 focus-visible:ring-[#FFB000]"
+              className="group relative overflow-hidden rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] text-left focus-visible:ring-2 focus-visible:ring-[#212121]"
             >
               <img
                 src={src}
@@ -46,10 +46,10 @@ export function ImageGallery({ images }: { images?: (FaultReportEvidence | any)[
                   (e.target as HTMLElement).style.display = 'none';
                 }}
               />
-              <div className="p-2 border-t border-[#D8D4C8] bg-white text-[11px] font-mono text-[#545851] truncate">
+              <div className="p-2 border-t border-[#EEEEEE] bg-white text-[11px] font-mono text-[#737373] truncate">
                 {name}
               </div>
-              <span className="absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-[2px] bg-[#0C0D0B]/80 text-white opacity-85 transition-opacity group-hover:opacity-100">
+              <span className="absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#212121]/80 text-white opacity-85 transition-opacity group-hover:opacity-100">
                 <Expand className="h-3 w-3" aria-hidden="true" />
               </span>
             </button>

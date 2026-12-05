@@ -11,7 +11,7 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-end gap-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5',
+        'flex flex-wrap items-end gap-3 rounded-[12px] border border-[#EEEEEE] bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.025)]',
         className
       )}
     >

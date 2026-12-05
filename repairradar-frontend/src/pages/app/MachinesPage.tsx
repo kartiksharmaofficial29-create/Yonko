@@ -33,23 +33,26 @@ import { Modal } from '@/components/ui/Modal';
 import { Drawer } from '@/components/ui/Drawer';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { canManageMachines } from '@/utils/workflow';
-import type { Machine, MachineCriticality, MachineStatus } from '@/types';
+import type { Machine, MachineCriticality } from '@/types';
 
 const machineSchema = z.object({
-  code: z.string().trim().min(2, 'Enter a machine identifier code.'),
   name: z.string().trim().min(2, 'Enter machine name.'),
-  type: z.string().trim().optional(),
+  machine_type: z.string().trim().min(2, 'Enter machine type.'),
   location: z.string().trim().optional(),
-  department: z.string().trim().optional(),
-  manufacturer: z.string().trim().optional(),
   model_number: z.string().trim().optional(),
   serial_number: z.string().trim().optional(),
-  status: z.enum(['operational', 'maintenance', 'offline', 'decommissioned']),
+  status: z.enum(['operational', 'under_maintenance', 'decommissioned']),
   criticality: z.enum(['low', 'medium', 'high', 'critical']),
-  description: z.string().trim().optional(),
+  notes: z.string().trim().optional(),
 });
 
 type MachineFormValues = z.infer<typeof machineSchema>;
+
+function formatAssetCode(m: Pick<Machine, 'id' | 'code' | 'serial_number'>): string {
+  if (m.code) return m.code;
+  if (m.serial_number) return m.serial_number;
+  return `AST-${String(m.id).padStart(3, '0')}`;
+}
 
 export function MachinesPage() {
   useDocumentTitle('Machines');
@@ -102,61 +105,64 @@ export function MachinesPage() {
   } = useForm<MachineFormValues>({
     resolver: zodResolver(machineSchema),
     defaultValues: {
-      code: '',
       name: '',
-      type: '',
+      machine_type: '',
       location: '',
-      department: '',
-      manufacturer: '',
       model_number: '',
       serial_number: '',
       status: 'operational',
       criticality: 'medium',
-      description: '',
+      notes: '',
     },
   });
 
   const openCreateModal = () => {
     setEditingMachine(null);
     reset({
-      code: '',
       name: '',
-      type: '',
+      machine_type: '',
       location: '',
-      department: '',
-      manufacturer: '',
       model_number: '',
       serial_number: '',
       status: 'operational',
       criticality: 'medium',
-      description: '',
+      notes: '',
     });
     setModalOpen(true);
   };
 
   const openEditModal = (machine: Machine) => {
     setEditingMachine(machine);
+    const normalizedStatus =
+      machine.status === 'maintenance'
+        ? 'under_maintenance'
+        : machine.status === 'offline'
+          ? 'decommissioned'
+          : (machine.status as 'operational' | 'under_maintenance' | 'decommissioned');
     reset({
-      code: machine.code,
       name: machine.name,
-      type: machine.type ?? '',
+      machine_type: machine.machine_type ?? machine.type ?? '',
       location: machine.location ?? '',
-      department: machine.department ?? '',
-      manufacturer: machine.manufacturer ?? '',
       model_number: machine.model_number ?? '',
       serial_number: machine.serial_number ?? '',
-      status: machine.status,
+      status: normalizedStatus,
       criticality: machine.criticality,
-      description: machine.description ?? '',
+      notes: machine.notes ?? machine.description ?? '',
     });
     setModalOpen(true);
   };
 
   const saveMutation = useMutation({
     mutationFn: (values: MachineFormValues) => {
-      const payload: any = {
-        ...values,
-        machine_type: values.type || (values as any).machine_type || 'Industrial Asset',
+      const payload = {
+        name: values.name.trim(),
+        machine_type: values.machine_type.trim() || 'Industrial Asset',
+        location: values.location?.trim() || '',
+        model_number: values.model_number?.trim() || '',
+        serial_number: values.serial_number?.trim() || '',
+        status: values.status,
+        criticality: values.criticality,
+        notes: values.notes?.trim() || '',
       };
       return editingMachine
         ? machinesService.update(editingMachine.id, payload)
@@ -188,7 +194,7 @@ export function MachinesPage() {
     {
       key: 'code',
       header: 'Asset ID',
-      render: (m) => <span className="font-mono text-xs font-semibold">{m.code}</span>,
+      render: (m) => <span className="font-mono text-xs font-semibold">{formatAssetCode(m)}</span>,
     },
     {
       key: 'name',
@@ -196,7 +202,11 @@ export function MachinesPage() {
       render: (m) => (
         <div>
           <span className="block text-sm font-medium">{m.name}</span>
-          {m.type && <span className="font-mono text-[11px] text-[var(--text-muted)]">{m.type}</span>}
+          {(m.machine_type || m.type) && (
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              {m.machine_type || m.type}
+            </span>
+          )}
         </div>
       ),
     },
@@ -261,7 +271,6 @@ export function MachinesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="04 // ASSET REGISTRY"
         title="Machines"
         description="Registered factory equipment, operational status, criticality tier, and maintenance history."
         actions={
@@ -281,7 +290,7 @@ export function MachinesPage() {
             setSearch(v);
             setPage(1);
           }}
-          placeholder="Search asset code, name, manufacturer, or location..."
+          placeholder="Search machine name, type, serial number, or location..."
           className="min-w-[240px] flex-1"
         />
         <AppSelect
@@ -294,8 +303,7 @@ export function MachinesPage() {
           options={[
             { value: 'all', label: 'All Statuses' },
             { value: 'operational', label: 'Operational' },
-            { value: 'maintenance', label: 'In Maintenance' },
-            { value: 'offline', label: 'Offline' },
+            { value: 'under_maintenance', label: 'In Maintenance' },
             { value: 'decommissioned', label: 'Decommissioned' },
           ]}
           className="w-44"
@@ -345,8 +353,8 @@ export function MachinesPage() {
       <Drawer
         open={Boolean(selectedMachine)}
         onOpenChange={(open) => !open && setSelectedMachine(null)}
-        title={selectedMachine ? `${selectedMachine.code}: ${selectedMachine.name}` : 'Machine'}
-        description={selectedMachine?.type || 'Machine Asset Specification'}
+        title={selectedMachine ? `${formatAssetCode(selectedMachine)}: ${selectedMachine.name}` : 'Machine'}
+        description={selectedMachine?.machine_type || selectedMachine?.type || 'Machine Asset Specification'}
       >
         {selectedMachine && (
           <div className="space-y-6">
@@ -355,35 +363,33 @@ export function MachinesPage() {
               <MachineCriticalityBadge criticality={selectedMachine.criticality} />
             </div>
 
-            <dl className="grid grid-cols-2 gap-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-muted)]/40 p-4 text-xs">
+            <dl className="grid grid-cols-2 gap-3 rounded-[10px] border border-[#EEEEEE] bg-[#F7F7F8] p-4 text-xs">
               <div>
-                <dt className="font-mono text-[10px] uppercase text-[var(--text-muted)]">Location</dt>
+                <dt className="text-[10px] font-medium uppercase text-[var(--text-muted)]">Machine Type</dt>
+                <dd className="mt-0.5 font-medium">{selectedMachine.machine_type || selectedMachine.type || '-'}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-medium uppercase text-[var(--text-muted)]">Location</dt>
                 <dd className="mt-0.5 font-medium">{selectedMachine.location || '-'}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase text-[var(--text-muted)]">Department</dt>
-                <dd className="mt-0.5 font-medium">{selectedMachine.department || '-'}</dd>
+                <dt className="text-[10px] font-medium uppercase text-[var(--text-muted)]">Model Number</dt>
+                <dd className="mt-0.5 font-mono">{selectedMachine.model_number || '-'}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase text-[var(--text-muted)]">Manufacturer</dt>
-                <dd className="mt-0.5 font-medium">{selectedMachine.manufacturer || '-'}</dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] uppercase text-[var(--text-muted)]">Model / Serial</dt>
-                <dd className="mt-0.5 font-mono">
-                  {[selectedMachine.model_number, selectedMachine.serial_number]
-                    .filter(Boolean)
-                    .join(' / ') || '-'}
-                </dd>
+                <dt className="text-[10px] font-medium uppercase text-[var(--text-muted)]">Serial Number</dt>
+                <dd className="mt-0.5 font-mono">{selectedMachine.serial_number || '-'}</dd>
               </div>
             </dl>
 
-            {selectedMachine.description && (
+            {(selectedMachine.notes || selectedMachine.description) && (
               <div>
-                <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   Asset Notes
                 </h4>
-                <p className="mt-1.5 text-sm leading-relaxed">{selectedMachine.description}</p>
+                <p className="mt-1.5 text-sm leading-relaxed">
+                  {selectedMachine.notes || selectedMachine.description}
+                </p>
               </div>
             )}
 
@@ -434,8 +440,8 @@ export function MachinesPage() {
       <Modal
         open={modalOpen}
         onOpenChange={setModalOpen}
-        title={editingMachine ? `Edit ${editingMachine.code}` : 'Register Machine'}
-        description="Configure asset identification, criticality tier, and operational status."
+        title={editingMachine ? `Edit ${editingMachine.name}` : 'Register Machine'}
+        description="Configure equipment details, criticality tier, and operational status."
         size="lg"
         footer={
           <>
@@ -459,34 +465,30 @@ export function MachinesPage() {
           className="grid gap-4 sm:grid-cols-2"
         >
           <AppInput
-            label="Asset Code"
-            required
-            placeholder="e.g. CNC-04"
-            error={errors.code?.message}
-            {...register('code')}
-          />
-          <AppInput
             label="Machine Name"
             required
             placeholder="e.g. Haas VF-4 Machining Center"
             error={errors.name?.message}
             {...register('name')}
           />
-          <AppInput label="Machine Type" placeholder="e.g. Vertical CNC Mill" {...register('type')} />
+          <AppInput
+            label="Machine Type"
+            required
+            placeholder="e.g. Vertical CNC Mill"
+            error={errors.machine_type?.message}
+            {...register('machine_type')}
+          />
           <AppInput label="Location / Bay" placeholder="e.g. Building A · Bay 02" {...register('location')} />
-          <AppInput label="Department" placeholder="e.g. Precision Machining" {...register('department')} />
-          <AppInput label="Manufacturer" placeholder="e.g. Haas Automation" {...register('manufacturer')} />
           <AppInput label="Model Number" placeholder="e.g. VF-4SS" {...register('model_number')} />
           <AppInput label="Serial Number" placeholder="e.g. SN-882410" {...register('serial_number')} />
 
           <AppSelect
             label="Operational Status"
             value={watch('status')}
-            onValueChange={(v) => setValue('status', v as MachineStatus)}
+            onValueChange={(v) => setValue('status', v as 'operational' | 'under_maintenance' | 'decommissioned')}
             options={[
               { value: 'operational', label: 'Operational' },
-              { value: 'maintenance', label: 'In Maintenance' },
-              { value: 'offline', label: 'Offline' },
+              { value: 'under_maintenance', label: 'In Maintenance' },
               { value: 'decommissioned', label: 'Decommissioned' },
             ]}
           />
@@ -502,7 +504,7 @@ export function MachinesPage() {
             ]}
           />
           <div className="sm:col-span-2">
-            <AppTextarea label="Notes" rows={3} {...register('description')} />
+            <AppTextarea label="Notes" rows={3} placeholder="Calibration history, preventive schedules, or safety notes..." {...register('notes')} />
           </div>
         </form>
       </Modal>

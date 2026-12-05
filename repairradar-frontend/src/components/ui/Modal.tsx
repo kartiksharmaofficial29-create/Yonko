@@ -35,7 +35,7 @@ export function Modal({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#111613]/45 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xl',
+            'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-[#EEEEEE] bg-white text-[#1A1A1A] shadow-xl',
             'max-h-[90vh] flex flex-col overflow-hidden',
             'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
             SIZE_CLASSES[size]
@@ -43,7 +43,7 @@ export function Modal({
         >
           <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="space-y-1">
-              <DialogPrimitive.Title className="font-editorial text-lg font-semibold tracking-tight">
+              <DialogPrimitive.Title className="text-base font-semibold tracking-tight text-[#1A1A1A]">
                 {title}
               </DialogPrimitive.Title>
               {description && (

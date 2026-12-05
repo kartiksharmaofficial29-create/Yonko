@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
@@ -25,59 +25,64 @@ import type { ActivityLog } from '@/types';
 const ACTION_LABELS: Record<string, { label: string; badgeClass: string }> = {
   report_created: {
     label: 'Report Logged',
-    badgeClass: 'bg-[#EBF3FB] text-[#0A58CA] border-[#B6D4FE]',
+    badgeClass: 'bg-[#F5F5F7] text-[#525252]',
   },
   report_analyzed: {
     label: 'NLP Triage',
-    badgeClass: 'bg-[#FFF8EB] text-[#996A00] border-[#FFE699]',
+    badgeClass: 'bg-[#FFF5D6] text-[#9A6700]',
   },
   report_reviewed: {
     label: 'Triage Confirmed',
-    badgeClass: 'bg-[#E9F7EF] text-[#146C43] border-[#A3CFBB]',
+    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
   },
   ticket_converted: {
     label: 'Ticket Created',
-    badgeClass: 'bg-[#FFF3CD] text-[#664D03] border-[#FFECB5]',
+    badgeClass: 'bg-[#FFF5D6] text-[#9A6700]',
   },
   technician_assigned: {
     label: 'Tech Assigned',
-    badgeClass: 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]',
+    badgeClass: 'bg-[#F5F5F7] text-[#262626]',
   },
   technician_reassigned: {
     label: 'Tech Reassigned',
-    badgeClass: 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]',
+    badgeClass: 'bg-[#F5F5F7] text-[#262626]',
   },
   ticket_in_progress: {
     label: 'In Progress',
-    badgeClass: 'bg-[#FFF8EB] text-[#996A00] border-[#FFE699]',
+    badgeClass: 'bg-[#FFF5D6] text-[#9A6700]',
   },
   ticket_resolved: {
     label: 'Work Resolved',
-    badgeClass: 'bg-[#E9F7EF] text-[#146C43] border-[#A3CFBB]',
+    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
   },
   ticket_closed: {
     label: 'Order Closed',
-    badgeClass: 'bg-[#EFEFEA] text-[#111613] border-[#D1D5CE]',
+    badgeClass: 'bg-[#F5F5F7] text-[#1A1A1A]',
   },
   note_added: {
     label: 'Note Recorded',
-    badgeClass: 'bg-[#F4F5F2] text-[#545851] border-[#E5E7E2]',
+    badgeClass: 'bg-[#F5F5F7] text-[#525252]',
   },
   supervisor_registered: {
     label: 'Supervisor Signup',
-    badgeClass: 'bg-[#EBF3FB] text-[#0A58CA] border-[#B6D4FE]',
+    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
   },
   user_provisioned: {
     label: 'User Provisioned',
-    badgeClass: 'bg-[#E6F4EA] text-[#137333] border-[#CEEAD6]',
+    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
+  },
+  technician_status_changed: {
+    label: 'Tech Status',
+    badgeClass: 'bg-[#FCEAE4] text-[#D96B54]',
   },
 };
 
 export function SupervisorActivityPage() {
   useDocumentTitle('Supervisor Activity Audit Log');
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [page, setPage] = React.useState(1);
-  const [actionFilter, setActionFilter] = React.useState('all');
+  const [actionFilter, setActionFilter] = React.useState(() => searchParams.get('action') || 'all');
   const [roleFilter, setRoleFilter] = React.useState('all');
   const [searchQuery, setSearchQuery] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
@@ -105,7 +110,9 @@ export function SupervisorActivityPage() {
       ),
   });
 
-  const logs = activityQuery.data?.results || [];
+  const logs = (activityQuery.data?.results || []).filter(
+    (log: ActivityLog) => log.action !== 'admin_registered'
+  );
   const totalCount = activityQuery.data?.count || 0;
   const totalPages = Math.ceil(totalCount / 20) || 1;
 
@@ -114,6 +121,9 @@ export function SupervisorActivityPage() {
     setRoleFilter('all');
     setSearchQuery('');
     setPage(1);
+    if (searchParams.has('action')) {
+      setSearchParams({});
+    }
   };
 
   return (
@@ -121,16 +131,16 @@ export function SupervisorActivityPage() {
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1C5D43] text-white">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#212121] text-white">
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            <h1 className="font-editorial text-2xl font-bold tracking-tight text-[#111613] sm:text-3xl">
+            <h1 className="text-[22px] font-bold tracking-tight text-[#1A1A1A]">
               Supervisor Activity &amp; Audit Trail
             </h1>
           </div>
-          <p className="mt-1 text-xs text-[#646B66]">
-            Immutable chronological record of supervisor triage reviews, ticket assignments, status updates, and compliance events.
+          <p className="mt-1 text-[12.5px] text-[#8E8E93]">
+            Immutable chronological record of supervisor triage reviews, ticket assignments, technician daily status updates, and compliance events.
           </p>
         </div>
 
@@ -173,9 +183,15 @@ export function SupervisorActivityPage() {
               onValueChange={(val) => {
                 setActionFilter(val);
                 setPage(1);
+                if (val === 'all') {
+                  setSearchParams({});
+                } else {
+                  setSearchParams({ action: val });
+                }
               }}
               options={[
                 { value: 'all', label: 'All Action Categories' },
+                { value: 'technician_status_changed', label: 'Technician Status Update' },
                 { value: 'report_created', label: 'Report Logged' },
                 { value: 'report_analyzed', label: 'NLP Triage Run' },
                 { value: 'report_reviewed', label: 'Triage Review Confirmed' },
@@ -232,13 +248,13 @@ export function SupervisorActivityPage() {
         />
       ) : logs.length === 0 ? (
         <AppCard className="flex flex-col items-center justify-center p-12 text-center">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-[6px] border border-[#E5E7E2] bg-[#F8F8F6] text-[#646B66]">
-            <Activity className="h-6 w-6" aria-hidden="true" />
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#F5F5F7] text-[#737373]">
+            <Activity className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h3 className="mt-3 font-editorial text-lg font-bold text-[#111613]">
+          <h3 className="mt-3 text-sm font-semibold text-[#1A1A1A]">
             No activity records found
           </h3>
-          <p className="mt-1 max-w-sm text-xs text-[#646B66]">
+          <p className="mt-1 max-w-sm text-xs text-[#8E8E93]">
             {debouncedSearch || actionFilter !== 'all' || roleFilter !== 'all'
               ? 'No activity matches the current query filters. Try adjusting your parameters or reset filters.'
               : 'Audit actions will automatically stream here as supervisors review reports, assign technicians, and close work orders.'}
@@ -257,38 +273,38 @@ export function SupervisorActivityPage() {
         </AppCard>
       ) : (
         <AppCard className="overflow-hidden p-0">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto px-4 py-3">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#E5E7E2] bg-[#F4F5F2] font-mono uppercase tracking-wider text-[#646B66]">
-                  <th className="px-4 py-3 font-medium">Timestamp</th>
-                  <th className="px-4 py-3 font-medium">Actor</th>
-                  <th className="px-4 py-3 font-medium">Action</th>
-                  <th className="px-4 py-3 font-medium">Event Dossier / Description</th>
-                  <th className="px-4 py-3 font-medium">Target Reference</th>
+                <tr className="rounded-[8px] bg-[#F7F7F8] text-[#8E8E93]">
+                  <th className="px-4 py-2.5 font-medium rounded-l-[8px]">Timestamp</th>
+                  <th className="px-4 py-2.5 font-medium">Actor</th>
+                  <th className="px-4 py-2.5 font-medium">Action</th>
+                  <th className="px-4 py-2.5 font-medium">Event Dossier / Description</th>
+                  <th className="px-4 py-2.5 font-medium rounded-r-[8px]">Target Reference</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7E2] bg-white">
+              <tbody className="divide-y divide-[#F3F3F5] bg-white">
                 {logs.map((log: ActivityLog) => {
                   const meta = ACTION_LABELS[log.action] || {
                     label: log.action.replace(/_/g, ' '),
-                    badgeClass: 'bg-[#F4F5F2] text-[#545851] border-[#E5E7E2]',
+                    badgeClass: 'bg-[#F5F5F7] text-[#525252]',
                   };
 
                   return (
                     <tr
                       key={log.id}
-                      className="transition-colors hover:bg-[#F9FAF8]"
+                      className="transition-colors hover:bg-[#FAFAFB]"
                     >
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#646B66]">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#8E8E93]">
                         {formatDateTime(log.created_at)}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col">
-                          <span className="font-semibold text-[#111613]">
+                          <span className="font-semibold text-[#1A1A1A]">
                             {log.actor_name || 'System Service'}
                           </span>
-                          <span className="font-mono text-[10px] uppercase text-[#646B66]">
+                          <span className="font-mono text-[10px] uppercase text-[#8E8E93]">
                             {log.actor_role}
                             {log.actor_email ? ` · ${log.actor_email}` : ''}
                           </span>
@@ -297,7 +313,7 @@ export function SupervisorActivityPage() {
                       <td className="whitespace-nowrap px-4 py-3">
                         <span
                           className={cn(
-                            'inline-flex items-center rounded-[3px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase',
+                            'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium',
                             meta.badgeClass
                           )}
                         >
@@ -305,7 +321,7 @@ export function SupervisorActivityPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="max-w-md text-xs text-[#111613] leading-relaxed">
+                        <p className="max-w-md text-xs text-[#262626] leading-relaxed">
                           {log.description}
                         </p>
                       </td>
@@ -313,7 +329,7 @@ export function SupervisorActivityPage() {
                         {log.target_type === 'ticket' && log.target_id ? (
                           <Link
                             to={`/tickets/${log.target_id}`}
-                            className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#1C5D43] hover:underline"
+                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#157A4B] hover:underline"
                           >
                             <span>WO #{log.target_id}</span>
                             <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -321,13 +337,21 @@ export function SupervisorActivityPage() {
                         ) : log.target_type === 'fault_report' && log.target_id ? (
                           <Link
                             to="/reports"
-                            className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#646B66] hover:text-[#111613]"
+                            className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#737373] hover:text-[#1A1A1A]"
                           >
                             <span>Report #{log.target_id}</span>
                             <ArrowRight className="h-3 w-3" aria-hidden="true" />
                           </Link>
+                        ) : log.target_type === 'technician' && log.target_id ? (
+                          <Link
+                            to="/technicians"
+                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#157A4B] hover:underline"
+                          >
+                            <span>Tech #{log.target_id}</span>
+                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                          </Link>
                         ) : (
-                          <span className="font-mono text-[11px] text-[#8A8F86]">
+                          <span className="font-mono text-[11px] text-[#8E8E93]">
                             {log.target_type ? `${log.target_type}:${log.target_id || '-'}` : '—'}
                           </span>
                         )}
@@ -341,10 +365,10 @@ export function SupervisorActivityPage() {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-[#E5E7E2] bg-[#F4F5F2] px-4 py-3 text-xs text-[#646B66]">
+            <div className="flex items-center justify-between border-t border-[#F3F3F5] bg-[#FAFAFB] px-4 py-3 text-xs text-[#737373]">
               <div>
-                Showing <span className="font-bold text-[#111613]">{logs.length}</span> of{' '}
-                <span className="font-bold text-[#111613]">{totalCount}</span> activity records
+                Showing <span className="font-semibold text-[#1A1A1A]">{logs.length}</span> of{' '}
+                <span className="font-semibold text-[#1A1A1A]">{totalCount}</span> activity records
               </div>
               <div className="flex items-center gap-2">
                 <AppButton

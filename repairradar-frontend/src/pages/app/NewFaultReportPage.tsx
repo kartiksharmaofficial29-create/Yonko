@@ -1,7 +1,15 @@
 import * as React from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Info, Sparkles, ArrowRight } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  ExternalLink,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { faultReportsService, machinesService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
@@ -15,6 +23,7 @@ import { AppInput } from '@/components/ui/AppInput';
 import { AppSelect } from '@/components/ui/AppSelect';
 import { AppTextarea } from '@/components/ui/AppTextarea';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AppBadge } from '@/components/ui/AppBadge';
 import type {
   FaultReport,
@@ -28,7 +37,7 @@ const CATEGORY_OPTIONS = [
   { value: 'electrical', label: 'Electrical' },
   { value: 'hydraulic', label: 'Hydraulic' },
   { value: 'pneumatic', label: 'Pneumatic' },
-  { value: 'unknown', label: 'Unknown / Needs Inspection' },
+  { value: 'unknown', label: 'General / Inspection Required' },
 ];
 
 const PRIORITY_OPTIONS = [
@@ -40,18 +49,18 @@ const PRIORITY_OPTIONS = [
 ];
 
 export function NewFaultReportPage() {
-  useDocumentTitle('New Fault Report & NLP Triage');
+  useDocumentTitle('New Fault Report');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const existingReportId = searchParams.get('reportId');
 
   const [machineId, setMachineId] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [files, setFiles] = React.useState<UploadedFilePreview[]>([]);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [discardDialogOpen, setDiscardDialogOpen] = React.useState(false);
 
-  // Active report + editable triage state
   const [activeReport, setActiveReport] = React.useState<FaultReport | null>(null);
   const [nlpResult, setNlpResult] = React.useState<NlpExtractionResult | null>(null);
 
@@ -81,8 +90,8 @@ export function NewFaultReportPage() {
       setEditComponent(analysis.component || '');
       setEditSymptoms((analysis.symptoms ?? []).join(', '));
       setEditImpact(analysis.production_impact || '');
-      setEditCategory(analysis.suggested_category || report.final_category || 'unknown');
-      setEditPriority(analysis.suggested_priority || report.final_priority || 'medium');
+      setEditCategory(report.final_category || analysis.suggested_category || 'unknown');
+      setEditPriority(report.final_priority || analysis.suggested_priority || 'medium');
       setEditSummary(
         analysis.component
           ? `${analysis.component}: ${(analysis.symptoms ?? []).join(', ') || (report.raw_text || report.description || '').slice(0, 80)}`
@@ -110,14 +119,33 @@ export function NewFaultReportPage() {
     };
   }, [files]);
 
+  const handleReset = () => {
+    setMachineId('');
+    setDescription('');
+    setFiles([]);
+    setFormError(null);
+    setActiveReport(null);
+    setNlpResult(null);
+    setEditComponent('');
+    setEditSymptoms('');
+    setEditImpact('');
+    setEditCategory('unknown');
+    setEditPriority('medium');
+    setEditSummary('');
+    setSupervisorConfirmed(false);
+    if (existingReportId) {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
   const analyzeMutation = useMutation({
     mutationFn: async () => {
       setFormError(null);
       if (!machineId) {
-        throw new Error('Select the affected machine asset before analyzing the fault report.');
+        throw new Error('Select a machine before submitting the fault report.');
       }
       if (description.trim().length < 8) {
-        throw new Error('Provide a plain-language fault description (at least 8 characters).');
+        throw new Error('Provide a fault description of at least 8 characters.');
       }
 
       let targetReport = activeReport;
@@ -137,7 +165,6 @@ export function NewFaultReportPage() {
         return { report: targetReport, analysis: targetReport.nlp_analysis };
       }
 
-      // Re-run analysis if needed
       const analyzedData = await faultReportsService.analyzeReport(targetReport.id);
       const updatedReport = await faultReportsService.getById(targetReport.id);
       return {
@@ -158,7 +185,7 @@ export function NewFaultReportPage() {
     onSuccess: ({ report, analysis }) => {
       hydrateExtraction(report, analysis);
       queryClient.invalidateQueries({ queryKey: ['fault-reports'] });
-      toast.success('NLP triage completed. Review and confirm suggested fields before ticket creation.');
+      toast.success('Report logged. Review suggested fields before creating a work order.');
     },
     onError: (err) => {
       setFormError(normalizeApiError(err).message);
@@ -168,13 +195,12 @@ export function NewFaultReportPage() {
   const convertMutation = useMutation({
     mutationFn: async () => {
       if (!activeReport) {
-        throw new Error('Submit and analyze the fault report before converting to a ticket.');
+        throw new Error('Submit the fault report before converting to a work order.');
       }
       if (!supervisorConfirmed) {
-        throw new Error('Supervisor review confirmation is required before creating a maintenance ticket.');
+        throw new Error('Confirm the reviewed classification fields first.');
       }
 
-      // Persist supervisor modifications
       await faultReportsService.reviewReport(activeReport.id, {
         final_category: editCategory,
         final_priority: editPriority,
@@ -183,7 +209,9 @@ export function NewFaultReportPage() {
           editComponent.trim() ? `Component: ${editComponent.trim()}` : '',
           editSymptoms.trim() ? `Symptoms: ${editSymptoms.trim()}` : '',
           editImpact.trim() ? `Impact: ${editImpact.trim()}` : '',
-        ].filter(Boolean).join(' | '),
+        ]
+          .filter(Boolean)
+          .join(' | '),
       });
 
       return faultReportsService.convertToTicket(activeReport.id);
@@ -192,7 +220,7 @@ export function NewFaultReportPage() {
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
       queryClient.invalidateQueries({ queryKey: ['fault-reports'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      toast.success(`Work Order ${createdTicket.ticket_number} created successfully.`);
+      toast.success(`Work Order ${createdTicket.ticket_number} created.`);
       navigate(`/tickets/${createdTicket.id}`);
     },
     onError: (err) => {
@@ -200,32 +228,53 @@ export function NewFaultReportPage() {
     },
   });
 
+  const discardMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeReport) return;
+      await faultReportsService.discard(activeReport.id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['fault-reports'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      setDiscardDialogOpen(false);
+      toast.success('Fault report discarded.');
+      handleReset();
+    },
+    onError: (err) => toast.error(normalizeApiError(err).message),
+  });
+
   const machines = machinesQuery.data?.results ?? [];
   const selectedMachine = machines.find((m) => String(m.id) === machineId);
-
-  const hasMissingCriticalInfo =
-    Boolean(nlpResult?.missing_fields && nlpResult.missing_fields.length > 0) ||
-    !editComponent.trim() ||
-    !editSymptoms.trim();
+  const linkedTicketId = activeReport?.ticket_id || activeReport?.converted_ticket_id;
+  const isConverted = Boolean(linkedTicketId || activeReport?.status === 'converted_to_ticket');
 
   const isLowConfidence =
     typeof nlpResult?.confidence === 'number' && nlpResult.confidence < 0.65;
+  const needsDetailCheck =
+    isLowConfidence || !editComponent.trim() || !editSymptoms.trim();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        eyebrow="02 // FAULT REPORT & NLP TRIAGE"
         title="New Fault Report"
-        description="Describe an observed machine fault in plain language. RepairRadar's NLP engine suggests category and priority for supervisor review before ticket generation."
+        description="Log a machine fault and confirm classification details to create a maintenance work order."
         breadcrumbs={[
           { label: 'Overview', to: '/dashboard' },
           { label: 'Fault Reports', to: '/reports' },
-          { label: 'New Report' },
+          { label: activeReport ? `FR-${activeReport.id}` : 'New Report' },
         ]}
         actions={
-          <AppButton asChild variant="outline" size="sm">
-            <Link to="/reports">Report Archive</Link>
-          </AppButton>
+          <div className="flex items-center gap-2">
+            {(activeReport || description || machineId) && (
+              <AppButton type="button" variant="outline" size="sm" onClick={handleReset}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
+              </AppButton>
+            )}
+            <AppButton asChild variant="outline" size="sm">
+              <Link to="/reports">View All Reports</Link>
+            </AppButton>
+          </div>
         }
       />
 
@@ -237,28 +286,41 @@ export function NewFaultReportPage() {
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left: Report Creation Form */}
-        <AppCard className="space-y-5 lg:col-span-5">
-          <div className="border-b border-[#D8D4C8] pb-3">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#545851]">
-              STEP 01 // FLOOR INTAKE
-            </span>
-            <h2 className="mt-1 font-editorial text-lg font-bold text-[#0C0D0B]">Report Creation Form</h2>
+      {existingReportQuery.isError && (
+        <ErrorState
+          title="Could not load fault report"
+          message={normalizeApiError(existingReportQuery.error).message}
+          onRetry={() => existingReportQuery.refetch()}
+        />
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+        {/* Left: Report Intake */}
+        <AppCard className="space-y-4 lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">
+            <div>
+              <h2 className="text-[15px] font-semibold text-[#1A1A1A]">1. Fault Intake</h2>
+              <p className="text-xs text-[#8E8E93]">Machine selection, symptoms, and photos</p>
+            </div>
+            {activeReport && (
+              <span className="rounded-[6px] bg-[#F7F7F8] px-2 py-1 font-mono text-[11px] font-medium text-[#525252]">
+                FR-{activeReport.id}
+              </span>
+            )}
           </div>
 
           {formError && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-[4px] border border-[#FF4D4D] border-l-[4px] bg-[#FFF5F5] p-3 text-xs text-[#B91C1C]"
+              className="flex items-start gap-2 rounded-[8px] border border-[#F3C5B6] bg-[#FCEAE4] p-3 text-xs text-[#D96B54]"
             >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D4D]" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{formError}</span>
             </div>
           )}
 
           <AppSelect
-            label="Affected Machine Asset"
+            label="Machine Asset"
             required
             value={machineId}
             onValueChange={(val) => {
@@ -268,13 +330,13 @@ export function NewFaultReportPage() {
                 setNlpResult(null);
               }
             }}
-            disabled={machinesQuery.isLoading || Boolean(activeReport?.ticket_id)}
+            disabled={machinesQuery.isLoading || isConverted}
             placeholder={
               machinesQuery.isLoading
-                ? 'Loading machine registry...'
+                ? 'Loading machines...'
                 : machines.length === 0
-                ? 'No machines registered'
-                : 'Select machine asset'
+                  ? 'No machines registered'
+                  : 'Select machine'
             }
             options={machines.map((m) => ({
               value: String(m.id),
@@ -284,7 +346,7 @@ export function NewFaultReportPage() {
           />
 
           <AppTextarea
-            label="Plain-Language Fault Description"
+            label="Fault Description"
             required
             rows={5}
             value={description}
@@ -295,137 +357,127 @@ export function NewFaultReportPage() {
                 setNlpResult(null);
               }
             }}
-            disabled={Boolean(activeReport?.ticket_id)}
-            placeholder="Describe observed machine symptoms, abnormal noises, error indicators, and line impact (e.g., CNC lathe main spindle making severe grinding noise and vibrating at high RPM. Production stopped since morning shift.)"
+            disabled={isConverted}
+            placeholder="Describe abnormal noise, temperature spike, leak, error indicator, and production impact..."
           />
 
-          <FileUpload
-            files={files}
-            onChange={setFiles}
-            maxFiles={3}
-            disabled={Boolean(activeReport)}
-          />
+          {activeReport?.images && activeReport.images.length > 0 && (
+            <div className="space-y-2">
+              <span className="block text-xs font-medium text-[#525252]">Attached Evidence</span>
+              <div className="grid grid-cols-3 gap-2">
+                {activeReport.images.map((img) => (
+                  <a
+                    key={img.id}
+                    href={img.image}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block overflow-hidden rounded-[8px] border border-[#EEEEEE] bg-[#FAFAFB]"
+                  >
+                    <img
+                      src={img.image}
+                      alt={img.original_filename || 'Fault evidence'}
+                      className="h-20 w-full object-cover"
+                    />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
-          <div className="border-t border-[#D8D4C8] pt-4">
+          {!activeReport && (
+            <FileUpload files={files} onChange={setFiles} maxFiles={3} />
+          )}
+
+          <div className="border-t border-[#F3F3F5] pt-4">
             <AppButton
               type="button"
               variant="primary"
               size="lg"
-              className="w-full bg-[#FFB000] text-[#0C0D0B] font-semibold hover:bg-[#E59E00]"
+              className="w-full"
               isLoading={analyzeMutation.isPending}
-              loadingText="Analyzing Fault Report with NLP..."
-              disabled={Boolean(activeReport?.ticket_id)}
+              loadingText="Analyzing Fault Report..."
+              disabled={isConverted || Boolean(activeReport && nlpResult)}
               onClick={() => analyzeMutation.mutate()}
             >
-              <Sparkles className="h-4 w-4 mr-1.5" aria-hidden="true" />
-              Submit &amp; Run NLP Triage
+              <ClipboardCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              {activeReport && nlpResult ? 'Report Analyzed' : 'Submit & Extract Triage'}
             </AppButton>
           </div>
         </AppCard>
 
-        {/* Right: NLP Analysis & Structured Supervisor Review */}
+        {/* Right: Structured Review & Work Order Conversion */}
         <AppCard className="space-y-5 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D4C8] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3F3F5] pb-3">
             <div>
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#545851]">
-                STEP 02 // NLP EXTRACTION &amp; SUPERVISOR CONFIRMATION
-              </span>
-              <h2 className="mt-1 font-editorial text-lg font-bold text-[#0C0D0B]">
-                Suggested Work Order Triage
+              <h2 className="text-[15px] font-semibold text-[#1A1A1A]">
+                2. Triage Review &amp; Work Order
               </h2>
+              <p className="text-xs text-[#8E8E93]">
+                {selectedMachine
+                  ? `${selectedMachine.name}${selectedMachine.location ? ` · ${selectedMachine.location}` : ''}`
+                  : 'Review extracted details before creating the ticket'}
+              </p>
             </div>
 
-            {nlpResult ? (
-              supervisorConfirmed ? (
-                <AppBadge tone="green">Supervisor Confirmed</AppBadge>
+            <div className="flex items-center gap-2">
+              {typeof nlpResult?.confidence === 'number' && (
+                <span className="rounded-[6px] bg-[#F7F7F8] px-2.5 py-1 text-[11px] font-medium text-[#525252] tabular-nums">
+                  {Math.round(nlpResult.confidence * 100)}% confidence
+                </span>
+              )}
+              {isConverted ? (
+                <AppBadge tone="green">Converted</AppBadge>
+              ) : nlpResult ? (
+                supervisorConfirmed ? (
+                  <AppBadge tone="green">Ready to Create</AppBadge>
+                ) : (
+                  <AppBadge tone="amber">Awaiting Confirmation</AppBadge>
+                )
               ) : (
-                <AppBadge tone="amber">Awaiting Human Review</AppBadge>
-              )
-            ) : (
-              <AppBadge tone="neutral">Pending Analysis</AppBadge>
-            )}
-          </div>
-
-          {/* Mandatory Product Disclaimer Banner */}
-          <div className="flex items-start gap-2.5 rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] p-3 text-xs text-[#996A00]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FFB000]" aria-hidden="true" />
-            <div>
-              <span className="font-bold uppercase tracking-wider">Suggested Triage Notice:</span>{' '}
-              NLP output is advisory only and does not prescribe repairs or auto-dispatch technicians. The supervisor must review and confirm category and priority before creating a ticket.
+                <AppBadge tone="neutral">Pending Intake</AppBadge>
+              )}
             </div>
           </div>
 
           {!nlpResult ? (
-            <div className="rounded-[4px] border border-dashed border-[#8A8F86] bg-[#F5F3EC]/50 px-6 py-14 text-center">
-              <Sparkles className="mx-auto mb-3 h-8 w-8 text-[#8A8F86]" aria-hidden="true" />
-              <h3 className="font-editorial text-base font-semibold text-[#0C0D0B]">
-                No NLP Triage Generated Yet
+            <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-[#E2E2E5] bg-[#FAFAFB] px-6 py-14 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#737373] shadow-xs">
+                <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-3 text-sm font-semibold text-[#1A1A1A]">
+                No triage fields extracted yet
               </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-xs text-[#545851]">
-                Select a machine asset and enter the plain-language fault report on the left, then click{' '}
-                <strong className="text-[#0C0D0B]">Submit &amp; Run NLP Triage</strong>.
+              <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#8E8E93]">
+                Complete step 1 on the left and submit the fault report to populate category, priority, and affected component fields for review.
               </p>
             </div>
           ) : (
-            <div className="space-y-5">
-              {/* Original Report Summary */}
-              <div className="grid gap-3 rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-3.5 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#545851]">
-                    Original Report Text
-                  </span>
-                  <p className="mt-1 text-xs italic text-[#0C0D0B]">
-                    &ldquo;{activeReport?.raw_text || activeReport?.description || description}&rdquo;
-                  </p>
-                </div>
-                <div>
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#545851]">
-                    Machine Asset
-                  </span>
-                  <p className="mt-1 text-xs font-semibold text-[#0C0D0B]">
-                    {selectedMachine?.name ?? `Asset #${machineId}`}
-                  </p>
-                  {typeof nlpResult.confidence === 'number' && (
-                    <span className="mt-1 inline-block font-mono text-[11px] font-medium text-[#545851]">
-                      NLP Confidence: {Math.round(nlpResult.confidence * 100)}%
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Confidence / Missing Data Warnings */}
-              {(hasMissingCriticalInfo || isLowConfidence) && (
+            <div className="space-y-4">
+              {needsDetailCheck && !isConverted && (
                 <div
                   role="status"
-                  className="space-y-1 rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] p-3 text-xs text-[#996A00]"
+                  className="flex items-start gap-2 rounded-[8px] border border-[#F4DF9F] bg-[#FFF5D6] px-3.5 py-2.5 text-xs text-[#9A6700]"
                 >
-                  <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
-                    <AlertTriangle className="h-4 w-4 shrink-0 text-[#FFB000]" aria-hidden="true" />
-                    <span>Supervisor Attention Recommended</span>
-                  </div>
-                  {isLowConfidence && (
-                    <p>
-                      Confidence score is below threshold ({Math.round((nlpResult.confidence ?? 0) * 100)}%). Please double check routing category and priority.
-                    </p>
-                  )}
-                  {hasMissingCriticalInfo && (
-                    <p>Please confirm the specific component and observable symptoms in the fields below.</p>
-                  )}
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Please verify the component, symptoms, category, and priority fields below before creating the work order.
+                  </span>
                 </div>
               )}
 
-              {/* Editable Structured Fields */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <AppInput
-                  label="Work Order Title / Summary"
+                  label="Work Order Title"
                   value={editSummary}
+                  disabled={isConverted}
                   onChange={(e) => setEditSummary(e.target.value)}
-                  placeholder="Concise summary for technician dossier"
+                  placeholder="Concise summary for technician queue"
                 />
 
                 <AppInput
-                  label="Affected Component (Extracted)"
+                  label="Affected Component"
                   value={editComponent}
+                  disabled={isConverted}
                   onChange={(e) => setEditComponent(e.target.value)}
                   placeholder="e.g. Spindle, Hydraulic Pump, Relay"
                 />
@@ -433,81 +485,134 @@ export function NewFaultReportPage() {
                 <AppInput
                   label="Observed Symptoms"
                   value={editSymptoms}
+                  disabled={isConverted}
                   onChange={(e) => setEditSymptoms(e.target.value)}
-                  placeholder="e.g. Grinding noise, high vibration, oil leak"
+                  placeholder="e.g. Vibration, grinding noise, oil leak"
                 />
 
                 <AppInput
                   label="Production Impact"
                   value={editImpact}
+                  disabled={isConverted}
                   onChange={(e) => setEditImpact(e.target.value)}
-                  placeholder="e.g. Line halted, output degraded"
+                  placeholder="e.g. Line stopped, reduced throughput"
                 />
 
                 <AppSelect
-                  label="Routing Category (Supervisor Confirmed)"
+                  label="Category"
                   value={editCategory}
+                  disabled={isConverted}
                   onValueChange={(val) => setEditCategory(val as MaintenanceCategory)}
                   options={CATEGORY_OPTIONS}
                 />
 
                 <AppSelect
-                  label="Priority Level (Supervisor Confirmed)"
+                  label="Priority"
                   value={editPriority}
+                  disabled={isConverted}
                   onValueChange={(val) => setEditPriority(val as TicketPriority)}
                   options={PRIORITY_OPTIONS}
                 />
               </div>
 
               {nlpResult.explanation && (
-                <div className="rounded-[4px] border border-[#D8D4C8] bg-white p-3">
-                  <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#545851]">
-                    NLP Engine Reasoning
+                <div className="rounded-[8px] border border-[#EEEEEE] bg-[#FAFAFB] px-3.5 py-3">
+                  <span className="block text-[11px] font-medium text-[#737373]">
+                    Classification Rationale
                   </span>
-                  <p className="mt-1 text-xs text-[#0C0D0B] leading-relaxed">
+                  <p className="mt-1 text-xs leading-relaxed text-[#262626]">
                     {nlpResult.explanation}
                   </p>
                 </div>
               )}
 
-              {/* Confirmation & Convert to Ticket */}
-              <div className="space-y-4 border-t border-[#D8D4C8] pt-4">
-                <Checkbox
-                  id="supervisor-confirm"
-                  checked={supervisorConfirmed}
-                  onCheckedChange={setSupervisorConfirmed}
-                  label={
-                    <span className="font-semibold text-xs text-[#0C0D0B]">
-                      I have reviewed and confirmed the extracted component, symptoms, category, and priority. I authorize generating a formal maintenance work order.
-                    </span>
-                  }
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#545851]">
-                    <CheckCircle2 className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-                    Human review gate enforced
+              {nlpResult.recommended_checklist && nlpResult.recommended_checklist.length > 0 && (
+                <div className="rounded-[8px] border border-[#EEEEEE] bg-white px-3.5 py-3">
+                  <span className="block text-[11px] font-medium text-[#737373]">
+                    Suggested Inspection Checklist
                   </span>
+                  <ul className="mt-1.5 space-y-1 text-xs text-[#262626]">
+                    {nlpResult.recommended_checklist.slice(0, 4).map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#157A4B]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-                  <AppButton
-                    type="button"
-                    variant="primary"
-                    size="lg"
-                    disabled={!supervisorConfirmed || Boolean(activeReport?.ticket_id)}
-                    isLoading={convertMutation.isPending}
-                    loadingText="Generating Work Order..."
-                    className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
-                    onClick={() => convertMutation.mutate()}
-                  >
-                    Convert to Ticket
-                    <ArrowRight className="h-4 w-4 ml-1.5" aria-hidden="true" />
+              {/* Footer Action Gate */}
+              {isConverted && linkedTicketId ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEEEEE] pt-4">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#157A4B]">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Work order {activeReport?.ticket_number || `#${linkedTicketId}`} created
+                  </span>
+                  <AppButton asChild variant="primary" size="md">
+                    <Link to={`/tickets/${linkedTicketId}`}>
+                      <span>Open Work Order</span>
+                      <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
                   </AppButton>
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-4 border-t border-[#EEEEEE] pt-4">
+                  <Checkbox
+                    id="supervisor-confirm"
+                    checked={supervisorConfirmed}
+                    onCheckedChange={setSupervisorConfirmed}
+                    label={
+                      <span className="text-xs font-medium text-[#1A1A1A]">
+                        I have verified the component, category, and priority details and approve creating this maintenance work order.
+                      </span>
+                    }
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {activeReport && activeReport.status !== 'discarded' ? (
+                      <AppButton
+                        type="button"
+                        variant="outline"
+                        size="md"
+                        onClick={() => setDiscardDialogOpen(true)}
+                      >
+                        <Trash2 className="mr-1.5 h-3.5 w-3.5 text-[#DC2626]" aria-hidden="true" />
+                        Discard Draft
+                      </AppButton>
+                    ) : (
+                      <span />
+                    )}
+
+                    <AppButton
+                      type="button"
+                      variant="primary"
+                      size="lg"
+                      disabled={!supervisorConfirmed}
+                      isLoading={convertMutation.isPending}
+                      loadingText="Creating Work Order..."
+                      onClick={() => convertMutation.mutate()}
+                    >
+                      Convert to Ticket
+                      <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+                    </AppButton>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </AppCard>
       </div>
+
+      <ConfirmDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        title={`Discard Report FR-${activeReport?.id ?? ''}?`}
+        description="This marks the fault report as discarded and clears the triage form."
+        confirmLabel="Discard Report"
+        isLoading={discardMutation.isPending}
+        onConfirm={() => discardMutation.mutate()}
+      />
     </div>
   );
 }

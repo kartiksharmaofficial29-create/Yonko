@@ -28,14 +28,14 @@ export function Drawer({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#111613]/45 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           className={cn(
-            'fixed top-0 bottom-0 z-50 flex w-full max-w-md flex-col border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl transition-transform duration-200',
+            'fixed top-0 bottom-0 z-50 flex w-full max-w-md flex-col border-[#EEEEEE] bg-white text-[#1A1A1A] shadow-2xl transition-transform duration-200',
             side === 'right' ? 'right-0 border-l' : 'left-0 border-r',
             className
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="space-y-0.5">
-              <DialogPrimitive.Title className="font-editorial text-base font-semibold tracking-tight">
+              <DialogPrimitive.Title className="text-base font-semibold tracking-tight text-[#1A1A1A]">
                 {title}
               </DialogPrimitive.Title>
               {description && (

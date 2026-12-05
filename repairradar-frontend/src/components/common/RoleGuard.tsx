@@ -31,11 +31,11 @@ export function RoleGuard({
   }
 
   return (
-    <div className="mx-auto my-12 max-w-lg rounded-[8px] border border-[#E5E7E2] border-l-[3px] border-l-[#9E3535] bg-white p-6 text-center">
-      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E6D6D6] bg-[#FCF9F9] text-[#9E3535]">
+    <div className="mx-auto my-12 max-w-lg rounded-[12px] border border-[#F3C5B6] bg-white p-6 text-center shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
+      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#FCEAE4] text-[#D96B54]">
         <ShieldAlert className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h2 className="font-editorial text-lg font-semibold text-[var(--text-primary)]">
+      <h2 className="text-lg font-semibold text-[#1A1A1A]">
         Access Restricted
       </h2>
       <p className="mt-2 text-sm text-[var(--text-muted)]">

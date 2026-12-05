@@ -20,6 +20,7 @@ class AvailabilityStatus(models.TextChoices):
     AVAILABLE = 'available', 'Available'
     ON_JOB = 'on_job', 'On Job'
     LEAVE = 'leave', 'On Leave'
+    UNAVAILABLE = 'unavailable', 'Unavailable'
     INACTIVE = 'inactive', 'Inactive'
 
 
@@ -43,6 +44,13 @@ class TechnicianProfile(models.Model):
         default=AvailabilityStatus.AVAILABLE,
         db_index=True
     )
+    status_note = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        help_text="Optional daily status reason entered by technician or admin."
+    )
+    status_updated_at = models.DateTimeField(null=True, blank=True)
     years_of_experience = models.PositiveIntegerField(default=0, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

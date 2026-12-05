@@ -3,6 +3,7 @@ from .views import (
     AdminCompanyRegisterView,
     AdminLoginView,
     AdminLogoutView,
+    AdminResumeOnboardingView,
     AdminSignupView,
     AdminTokenRefreshView,
     AdminUserDetailView,
@@ -29,6 +30,7 @@ urlpatterns = [
 
     # Admin App Onboarding & Auth (Company Admin only)
     path('admin/register-company/', AdminCompanyRegisterView.as_view(), name='admin_register_company'),
+    path('admin/resume-onboarding/', AdminResumeOnboardingView.as_view(), name='admin_resume_onboarding'),
     path('admin/signup/', AdminSignupView.as_view(), name='admin_signup'),
     path('admin/login/', AdminLoginView.as_view(), name='admin_login'),
     path('admin/token/refresh/', AdminTokenRefreshView.as_view(), name='admin_token_refresh'),

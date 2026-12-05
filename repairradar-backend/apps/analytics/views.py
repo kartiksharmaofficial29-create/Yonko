@@ -105,7 +105,11 @@ class SupervisorActivityView(APIView):
 
     def get(self, request, *args, **kwargs):
         from django.db.models import Q
-        queryset = ActivityLog.objects.filter(organization=request.user.organization).select_related('actor', 'organization')
+        queryset = (
+            ActivityLog.objects.filter(organization=request.user.organization)
+            .exclude(action='admin_registered')
+            .select_related('actor', 'organization')
+        )
 
         # Filter by action category
         action = request.query_params.get('action')

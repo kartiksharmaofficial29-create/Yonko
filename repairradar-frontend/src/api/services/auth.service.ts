@@ -39,6 +39,20 @@ export const authService = {
     });
     return {
       organization: data.organization,
+      company_id: data.company_id || data.organization?.company_code,
+      onboarding_token: data.onboarding_token,
+      message: data.message,
+    };
+  },
+
+  async resumeOnboarding(payload: { name: string; company_id: string }): Promise<CompanyRegisterResponse> {
+    const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.adminResumeOnboarding, {
+      name: payload.name.trim(),
+      company_id: payload.company_id.trim(),
+    });
+    return {
+      organization: data.organization,
+      company_id: data.company_id || data.organization?.company_code,
       onboarding_token: data.onboarding_token,
       message: data.message,
     };

@@ -42,6 +42,7 @@ export interface CompanyRegisterRequest {
 
 export interface CompanyRegisterResponse {
   organization: Organization;
+  company_id?: string;
   onboarding_token: string;
   message?: string;
 }

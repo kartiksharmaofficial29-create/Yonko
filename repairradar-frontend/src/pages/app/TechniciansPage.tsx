@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Edit3, Power, UserPlus } from 'lucide-react';
+import { Edit3, History, Power, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { techniciansService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
@@ -204,8 +204,8 @@ export function TechniciansPage() {
           <div className="flex items-center gap-3">
             <Avatar name={displayName} />
             <div>
-              <span className="block text-sm font-bold text-[#0C0D0B]">{displayName}</span>
-              <span className="font-mono text-[11px] text-[#545851]">
+              <span className="block text-sm font-semibold text-[#1A1A1A]">{displayName}</span>
+              <span className="font-mono text-[11px] text-[#737373]">
                 {t.employee_code ? `${t.employee_code} · ` : ''}
                 {t.email}
               </span>
@@ -223,8 +223,8 @@ export function TechniciansPage() {
           : '-';
         return (
           <div className="max-w-xs space-y-0.5">
-            <p className="truncate text-xs font-semibold text-[#0C0D0B]">{skillsText || 'General'}</p>
-            <p className="truncate font-mono text-[11px] text-[#545851]">
+            <p className="truncate text-xs font-semibold text-[#1A1A1A]">{skillsText || 'General'}</p>
+            <p className="truncate text-[11px] text-[#737373]">
               {t.expertise_description || t.service_area || 'Plant Floor'}
             </p>
           </div>
@@ -234,13 +234,22 @@ export function TechniciansPage() {
     {
       key: 'availability',
       header: 'Availability',
-      render: (t) => <AvailabilityBadge availability={t.availability} />,
+      render: (t) => (
+        <div className="space-y-1">
+          <AvailabilityBadge availability={t.availability} />
+          {t.status_note && (
+            <p className="max-w-[180px] truncate text-[11px] text-[#737373]" title={t.status_note}>
+              {t.status_note}
+            </p>
+          )}
+        </div>
+      ),
     },
     {
       key: 'active_tickets_count',
       header: 'Active Workload',
       render: (t) => (
-        <span className="font-mono text-xs font-bold text-[#0C0D0B]">
+        <span className="font-mono text-xs font-semibold text-[#1A1A1A]">
           {t.active_tickets_count ?? t.active_ticket_count ?? 0} active tickets
         </span>
       ),
@@ -265,7 +274,7 @@ export function TechniciansPage() {
             size="icon"
             aria-label={`Toggle active for ${t.full_name || t.name}`}
             onClick={() => setToggleTarget(t)}
-            className="text-[#8A8F86] hover:text-[#0C0D0B]"
+            className="text-[#8E8E93] hover:text-[#1A1A1A]"
           >
             <Power className="h-3.5 w-3.5" aria-hidden="true" />
           </AppButton>
@@ -277,19 +286,25 @@ export function TechniciansPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="05 // ADMIN MANAGEMENT"
         title="Technician Directory"
-        description="Internal technician accounts and profile management. Technicians cannot self-register and are provisioned directly by an authorized Plant Admin."
+        description="Internal technician accounts and profile management provisioned by an authorized Plant Admin."
         actions={
-          <AppButton
-            type="button"
-            variant="primary"
-            onClick={openCreateTech}
-            className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
-          >
-            <UserPlus className="h-4 w-4 mr-1.5" aria-hidden="true" />
-            Provision Technician
-          </AppButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton asChild variant="outline" size="sm">
+              <Link to="/supervisor-activity?action=technician_status_changed">
+                <History className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                Status Audit Log
+              </Link>
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="primary"
+              onClick={openCreateTech}
+            >
+              <UserPlus className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              Provision Technician
+            </AppButton>
+          </div>
         }
       />
 
@@ -308,6 +323,7 @@ export function TechniciansPage() {
             { value: 'all', label: 'All Availability' },
             { value: 'available', label: 'Available' },
             { value: 'on_job', label: 'On Job' },
+            { value: 'unavailable', label: 'Unavailable' },
             { value: 'leave', label: 'On Leave' },
             { value: 'inactive', label: 'Inactive' },
           ]}
@@ -331,7 +347,6 @@ export function TechniciansPage() {
             variant="primary"
             size="sm"
             onClick={openCreateTech}
-            className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
           >
             Provision First Technician
           </AppButton>
@@ -408,6 +423,7 @@ export function TechniciansPage() {
               options={[
                 { value: 'available', label: 'Available' },
                 { value: 'on_job', label: 'On Job' },
+                { value: 'unavailable', label: 'Unavailable' },
                 { value: 'leave', label: 'On Leave' },
                 { value: 'inactive', label: 'Inactive' },
               ]}
@@ -422,15 +438,15 @@ export function TechniciansPage() {
 
           {/* Skill Checkbox Selection */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[#0C0D0B]">
+            <label className="block text-xs font-semibold text-[#1A1A1A]">
               Certified Skill Specializations
             </label>
-            <div className="grid grid-cols-2 gap-2 rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] p-3 sm:grid-cols-3">
               {availableSkills.map((skill) => {
                 const selectedList = techForm.watch('selected_skills') || [];
                 const isChecked = selectedList.includes(skill.id);
                 return (
-                  <label key={skill.id} className="flex items-center gap-2 text-xs text-[#0C0D0B] cursor-pointer">
+                  <label key={skill.id} className="flex items-center gap-2 text-xs text-[#1A1A1A] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isChecked}
@@ -444,7 +460,7 @@ export function TechniciansPage() {
                           );
                         }
                       }}
-                      className="rounded border-[#8A8F86] text-[#FFB000] focus:ring-[#FFB000]"
+                      className="rounded border-[#D4D4D4] text-[#212121] focus:ring-[#212121]"
                     />
                     <span>{skill.name}</span>
                   </label>
@@ -460,7 +476,7 @@ export function TechniciansPage() {
             {...techForm.register('expertise_description')}
           />
 
-          <div className="flex justify-end gap-2 border-t border-[#D8D4C8] pt-4">
+          <div className="flex justify-end gap-2 border-t border-[#EEEEEE] pt-4">
             <AppButton
               type="button"
               variant="outline"
@@ -471,7 +487,6 @@ export function TechniciansPage() {
             <AppButton
               type="submit"
               variant="primary"
-              className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
               isLoading={saveTechMutation.isPending}
             >
               {editingTech ? 'Save Profile' : 'Provision Account'}
@@ -490,30 +505,35 @@ export function TechniciansPage() {
       >
         {selectedTech && (
           <div className="space-y-6">
-            <div className="rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-4">
+            <div className="rounded-[10px] border border-[#EEEEEE] bg-[#F7F7F8] p-4">
               <div className="flex items-center gap-3">
                 <Avatar name={selectedTech.full_name || selectedTech.name} size="lg" />
                 <div>
-                  <h3 className="font-editorial text-base font-bold text-[#0C0D0B]">
+                  <h3 className="text-base font-semibold text-[#1A1A1A]">
                     {selectedTech.full_name || selectedTech.name}
                   </h3>
-                  <p className="font-mono text-xs text-[#545851]">
+                  <p className="font-mono text-xs text-[#737373]">
                     {selectedTech.employee_code ?? 'NO-CODE'} · {selectedTech.email}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <AvailabilityBadge availability={selectedTech.availability} />
                     {selectedTech.phone_number && (
-                      <span className="font-mono text-xs text-[#545851]">
+                      <span className="font-mono text-xs text-[#737373]">
                         {selectedTech.phone_number}
                       </span>
                     )}
                   </div>
+                  {selectedTech.status_note && (
+                    <p className="mt-1.5 text-xs text-[#737373]">
+                      Status note: <span className="font-medium text-[#1A1A1A]">{selectedTech.status_note}</span>
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-editorial text-sm font-bold text-[#0C0D0B]">
+              <h4 className="text-sm font-semibold text-[#1A1A1A]">
                 Active Workload Assignments
               </h4>
               {workloadQuery.isLoading ? (
@@ -522,11 +542,11 @@ export function TechniciansPage() {
                   <LoadingSkeleton className="h-14" />
                 </div>
               ) : (workloadQuery.data?.active_tickets ?? []).length === 0 ? (
-                <p className="text-xs text-[#545851]">
+                <p className="text-xs text-[#737373]">
                   Zero active backlog. This technician is currently available for dispatch.
                 </p>
               ) : (
-                <div className="divide-y divide-[#EBE7DD] rounded-[4px] border border-[#D8D4C8]">
+                <div className="divide-y divide-[#F3F3F5] rounded-[10px] border border-[#EEEEEE]">
                   {workloadQuery.data.active_tickets.map((t: any) => (
                     <div
                       key={t.id}
@@ -535,11 +555,11 @@ export function TechniciansPage() {
                       <div>
                         <Link
                           to={`/tickets/${t.id}`}
-                          className="font-mono font-bold text-[#0C0D0B] hover:underline"
+                          className="font-mono font-semibold text-[#1A1A1A] hover:underline"
                         >
                           {t.ticket_number}
                         </Link>
-                        <p className="text-[#545851] truncate max-w-xs">{t.title}</p>
+                        <p className="text-[#737373] truncate max-w-xs">{t.title}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <PriorityBadge priority={t.priority} />

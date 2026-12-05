@@ -60,12 +60,12 @@ export function TechnicianMatchingPanel({
 
   if (!canAssign) {
     return assignedTechName ? (
-      <div className="flex items-center justify-between gap-4 rounded-[4px] border border-[#D8D4C8] bg-[#F5F3EC] p-3.5">
+      <div className="flex items-center justify-between gap-4 rounded-[8px] border border-[#EEEEEE] bg-[#F7F7F8] p-3.5">
         <div className="flex items-center gap-3">
           <Avatar name={assignedTechName} />
           <div>
-            <p className="text-sm font-semibold text-[#0C0D0B]">{assignedTechName}</p>
-            <p className="text-xs text-[#545851]">
+            <p className="text-sm font-semibold text-[#1A1A1A]">{assignedTechName}</p>
+            <p className="text-xs text-[#737373]">
               Assigned Internal Technician
             </p>
           </div>
@@ -89,14 +89,14 @@ export function TechnicianMatchingPanel({
   return (
     <div className="space-y-4">
       {assignedTechName && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[#CC8D00] bg-[#FFF8EB] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#F4DF9F] bg-[#FFF5D6] px-3.5 py-2.5">
           <div className="flex items-center gap-2.5">
             <Avatar name={assignedTechName} size="sm" />
             <div>
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#996A00]">
+              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9A6700]">
                 Currently Assigned
               </span>
-              <span className="text-xs font-bold text-[#0C0D0B]">
+              <span className="text-xs font-semibold text-[#1A1A1A]">
                 {assignedTechName}
               </span>
             </div>
@@ -140,15 +140,22 @@ export function TechnicianMatchingPanel({
               ...(match.matched_machine_expertise || match.machine_expertise || []),
             ];
             const reasonsList = match.reasons || match.explanation || [];
+            const isDeprioritized =
+              match.eligible_for_semantic_match === false ||
+              match.availability === 'inactive' ||
+              match.availability === 'unavailable' ||
+              match.availability === 'leave';
 
             return (
               <div
                 key={match.technician_id}
                 className={cn(
-                  'rounded-[4px] border p-3.5 transition-colors',
-                  match.recommended
-                    ? 'border-[#FFB000] bg-[#FFFDF9]'
-                    : 'border-[#D8D4C8] bg-white'
+                  'rounded-[8px] border p-3.5 transition-colors',
+                  isDeprioritized
+                    ? 'border-[#F3C5B6] bg-[#FCEAE4]/40 opacity-90'
+                    : match.recommended
+                    ? 'border-[#F4DF9F] bg-[#FFFDF7]'
+                    : 'border-[#EEEEEE] bg-white'
                 )}
               >
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -156,27 +163,34 @@ export function TechnicianMatchingPanel({
                     <Avatar name={displayName} size="sm" />
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-semibold text-[#545851]">
+                        <span className="font-mono text-[11px] font-semibold text-[#737373]">
                           #{match.rank}
                         </span>
-                        <h4 className="text-sm font-bold text-[#0C0D0B]">
+                        <h4 className="text-sm font-semibold text-[#1A1A1A]">
                           {displayName}
                         </h4>
-                        {match.recommended && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#FFF8EB] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#996A00] border border-[#CC8D00]">
+                        {match.recommended && !isDeprioritized && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF5D6] px-2.5 py-0.5 text-[10px] font-semibold text-[#9A6700]">
                             <Sparkles className="h-3 w-3" aria-hidden="true" />
                             Recommended Match
+                          </span>
+                        )}
+                        {isDeprioritized && (
+                          <span className="inline-flex items-center rounded-full bg-[#FCEAE4] px-2.5 py-0.5 text-[10px] font-semibold text-[#D96B54]">
+                            Excluded from NLP Search · Lowest Priority
                           </span>
                         )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
                         <AvailabilityBadge availability={(match.availability as TechnicianAvailability) || 'available'} />
-                        <span className="text-[#545851]">
+                        <span className="text-[#737373]">
                           {match.active_ticket_count ?? match.current_active_tickets ?? 0} active tickets
                         </span>
-                        <span className="font-mono font-bold text-[#0C0D0B]">
-                          Match Score: {match.match_score}
+                        <span className="font-mono font-semibold text-[#1A1A1A]">
+                          {isDeprioritized
+                            ? `Match Score: ${match.match_score} (Deprioritized)`
+                            : `Match Score: ${match.match_score}`}
                         </span>
                       </div>
                     </div>
@@ -184,8 +198,8 @@ export function TechnicianMatchingPanel({
 
                   <div className="shrink-0">
                     {isCurrentlyAssigned ? (
-                      <AppButton type="button" variant="outline" size="sm" disabled className="text-[#15803D] border-[#15803D]/40">
-                        <Check className="h-3.5 w-3.5 mr-1 text-[#15803D]" aria-hidden="true" />
+                      <AppButton type="button" variant="outline" size="sm" disabled className="text-[#157A4B] border-[#157A4B]/30">
+                        <Check className="h-3.5 w-3.5 mr-1 text-[#157A4B]" aria-hidden="true" />
                         Assigned
                       </AppButton>
                     ) : (
@@ -193,7 +207,6 @@ export function TechnicianMatchingPanel({
                         type="button"
                         variant={match.recommended ? 'primary' : 'outline'}
                         size="sm"
-                        className={match.recommended ? 'bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]' : ''}
                         isLoading={
                           assignMutation.isPending &&
                           assignMutation.variables === match.technician_id
@@ -207,10 +220,10 @@ export function TechnicianMatchingPanel({
                   </div>
                 </div>
 
-                <div className="mt-2.5 space-y-1 border-t border-[#EBE7DD] pt-2.5 text-[11px] text-[#545851]">
+                <div className="mt-2.5 space-y-1 border-t border-[#F3F3F5] pt-2.5 text-[11px] text-[#737373]">
                   {skillsList.length > 0 && (
                     <p>
-                      <span className="font-semibold text-[#0C0D0B]">Matched Competencies:</span>{' '}
+                      <span className="font-semibold text-[#1A1A1A]">Matched Competencies:</span>{' '}
                       {skillsList.join(' · ')}
                     </p>
                   )}
@@ -218,7 +231,7 @@ export function TechnicianMatchingPanel({
                     <ul className="space-y-0.5">
                       {reasonsList.map((line, idx) => (
                         <li key={idx} className="flex items-start gap-1">
-                          <span className="text-[#FFB000] font-bold">•</span>
+                          <span className="text-[#157A4B] font-bold">•</span>
                           <span>{line}</span>
                         </li>
                       ))}

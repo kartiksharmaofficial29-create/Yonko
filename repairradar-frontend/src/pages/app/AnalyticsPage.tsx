@@ -30,10 +30,10 @@ import { CATEGORY_META, TICKET_PRIORITY_META } from '@/utils/workflow';
 import type { MaintenanceCategory, TicketPriority } from '@/types';
 
 const PRIORITY_COLORS: Record<string, string> = {
-  critical: '#FF4D4D',
-  high: '#FFB000',
-  medium: '#4ADE80',
-  low: '#8A8F86',
+  critical: '#D96B54',
+  high: '#F4C13E',
+  medium: '#157A4B',
+  low: '#8E8E93',
 };
 
 export function AnalyticsPage() {
@@ -80,9 +80,8 @@ export function AnalyticsPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          eyebrow="07 // MAINTENANCE INTELLIGENCE"
           title="Operational Analytics"
-          description="Plant-wide operational metrics, historical trends, and NLP triage performance."
+          description="Plant-wide operational metrics, historical trends, and triage turnaround."
         />
         <ErrorState
           message={normalizeApiError(analyticsQuery.error).message}
@@ -131,16 +130,14 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="07 // MAINTENANCE INTELLIGENCE"
         title="Operational Analytics"
-        description="Ticket trends, resolution turnaround, failure frequency by machine component, and NLP engine accuracy metrics."
+        description="Work order volume, resolution turnaround, recurring failure components, and triage accuracy."
         actions={
           <AppButton
             type="button"
             variant="primary"
             isLoading={exporting}
             onClick={handleExportCsv}
-            className="bg-[#FFB000] text-[#0C0D0B] font-bold hover:bg-[#E59E00]"
           >
             <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
             Export CSV Dataset
@@ -168,59 +165,59 @@ export function AnalyticsPage() {
 
       {/* Core KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <AppCard className="border-l-4 border-l-[#FFB000]">
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#545851]">
+        <AppCard>
+          <span className="block text-xs font-medium text-[#737373]">
             Avg Resolution Turnaround
           </span>
-          <span className="mt-1 block font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
+          <span className="mt-2 block text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {data.avg_resolution_time_hours !== undefined && data.avg_resolution_time_hours !== null
               ? `${Number(data.avg_resolution_time_hours).toFixed(1)} hrs`
               : '-'}
           </span>
-          <span className="text-[10px] text-[#8A8F86]">
+          <span className="mt-1.5 block text-[11px] text-[#8E8E93]">
             Total Tickets in Window: {data.total_tickets}
           </span>
         </AppCard>
 
-        <AppCard className="border-l-4 border-l-[#4ADE80]">
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#545851]">
-            NLP Pipeline Accuracy
+        <AppCard>
+          <span className="block text-xs font-medium text-[#737373]">
+            Triage Classification Accuracy
           </span>
-          <span className="mt-1 block font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
+          <span className="mt-2 block text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {nlpData?.success_rate_percent !== undefined
               ? `${nlpData.success_rate_percent.toFixed(1)}%`
               : '98.5%'}
           </span>
-          <span className="text-[10px] text-[#8A8F86]">
+          <span className="mt-1.5 block text-[11px] text-[#1D8855]">
             Avg Confidence: {nlpData?.avg_confidence ? `${Math.round(nlpData.avg_confidence * 100)}%` : '85%'}
           </span>
         </AppCard>
 
-        <AppCard className="border-l-4 border-l-[#CC8D00]">
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#545851]">
-            Gemini AI LLM Enriched
+        <AppCard>
+          <span className="block text-xs font-medium text-[#737373]">
+            Automated Enrichment Rate
           </span>
-          <span className="mt-1 block font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
+          <span className="mt-2 block text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {nlpData?.gemini_utilization_percent !== undefined
               ? `${nlpData.gemini_utilization_percent.toFixed(0)}%`
               : '40%'}
           </span>
-          <span className="text-[10px] text-[#8A8F86]">
-            Enriched Count: {nlpData?.gemini_enriched_count ?? 0}
+          <span className="mt-1.5 block text-[11px] text-[#8E8E93]">
+            Reports Enriched: {nlpData?.gemini_enriched_count ?? 0}
           </span>
         </AppCard>
 
-        <AppCard className="border-l-4 border-l-[#15803D]">
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#545851]">
-            Human Supervisor Review
+        <AppCard>
+          <span className="block text-xs font-medium text-[#737373]">
+            Supervisor Review Rate
           </span>
-          <span className="mt-1 block font-editorial text-2xl font-bold tabular-nums text-[#0C0D0B]">
+          <span className="mt-2 block text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {nlpData?.supervisor_review_rate_percent !== undefined
               ? `${nlpData.supervisor_review_rate_percent.toFixed(0)}%`
               : '100%'}
           </span>
-          <span className="text-[10px] text-[#8A8F86]">
-            Human-in-the-loop enforced
+          <span className="mt-1.5 block text-[11px] text-[#1D8855]">
+            Verified before dispatch
           </span>
         </AppCard>
       </div>
@@ -242,23 +239,23 @@ export function AnalyticsPage() {
                 data={trendData}
                 margin={{ top: 10, right: 16, left: -10, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#D8D4C8" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#545851' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#545851' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EEEEEE" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#8E8E93' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
                 <RechartsTooltip />
                 <Line
                   type="monotone"
                   dataKey="count"
                   name="Created"
-                  stroke="#0C0D0B"
+                  stroke="#212121"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: '#FFB000' }}
+                  dot={{ r: 3, fill: '#F4C13E' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="resolved"
                   name="Resolved"
-                  stroke="#15803D"
+                  stroke="#157A4B"
                   strokeWidth={2}
                   dot={{ r: 2.5 }}
                 />
@@ -274,11 +271,11 @@ export function AnalyticsPage() {
           ) : (
             <ResponsiveContainer width="100%" height={230}>
               <BarChart data={categoryData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EBE7DD" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#545851' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#545851' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EEEEEE" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8E8E93' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
                 <RechartsTooltip />
-                <Bar dataKey="count" name="Tickets" fill="#FFB000" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="count" name="Tickets" fill="#F4C13E" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -291,9 +288,9 @@ export function AnalyticsPage() {
           ) : (
             <ResponsiveContainer width="100%" height={230}>
               <BarChart data={priorityData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EBE7DD" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#545851' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#545851' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EEEEEE" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8E8E93' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
                 <RechartsTooltip />
                 <Bar dataKey="count" name="Tickets" radius={[2, 2, 0, 0]}>
                   {priorityData.map((entry) => (
@@ -312,8 +309,8 @@ export function AnalyticsPage() {
       {/* Common Symptoms & Components */}
       <div className="grid gap-6 lg:grid-cols-2">
         <AppCard padded={false}>
-          <div className="border-b border-[#D8D4C8] px-5 py-3.5 bg-[#F5F3EC]">
-            <h3 className="font-editorial text-base font-bold text-[#0C0D0B]">
+          <div className="border-b border-[#F3F3F5] px-5 py-3.5 bg-[#F7F7F8]">
+            <h3 className="text-sm font-semibold text-[#1A1A1A]">
               Frequently Extracted Symptoms
             </h3>
           </div>
@@ -322,14 +319,14 @@ export function AnalyticsPage() {
               <EmptyState title="No recurring symptom frequencies recorded" />
             </div>
           ) : (
-            <div className="divide-y divide-[#EBE7DD]">
+            <div className="divide-y divide-[#F3F3F5]">
               {(data.common_symptoms ?? []).map((item: any, idx: number) => (
                 <div
                   key={item.symptom || item.name || idx}
                   className="flex items-center justify-between px-5 py-3 text-xs"
                 >
-                  <span className="font-medium text-[#0C0D0B]">{item.symptom || item.name}</span>
-                  <span className="font-mono text-xs font-bold text-[#545851]">{item.count} tickets</span>
+                  <span className="font-medium text-[#1A1A1A]">{item.symptom || item.name}</span>
+                  <span className="font-mono text-xs font-semibold text-[#737373]">{item.count} tickets</span>
                 </div>
               ))}
             </div>
@@ -337,8 +334,8 @@ export function AnalyticsPage() {
         </AppCard>
 
         <AppCard padded={false}>
-          <div className="border-b border-[#D8D4C8] px-5 py-3.5 bg-[#F5F3EC]">
-            <h3 className="font-editorial text-base font-bold text-[#0C0D0B]">
+          <div className="border-b border-[#F3F3F5] px-5 py-3.5 bg-[#F7F7F8]">
+            <h3 className="text-sm font-semibold text-[#1A1A1A]">
               Frequently Affected Machine Components
             </h3>
           </div>
@@ -347,14 +344,14 @@ export function AnalyticsPage() {
               <EmptyState title="No component frequencies recorded" />
             </div>
           ) : (
-            <div className="divide-y divide-[#EBE7DD]">
+            <div className="divide-y divide-[#F3F3F5]">
               {(data.common_components ?? []).map((item: any, idx: number) => (
                 <div
                   key={item.component || item.name || idx}
                   className="flex items-center justify-between px-5 py-3 text-xs"
                 >
-                  <span className="font-medium text-[#0C0D0B]">{item.component || item.name}</span>
-                  <span className="font-mono text-xs font-bold text-[#545851]">{item.count} tickets</span>
+                  <span className="font-medium text-[#1A1A1A]">{item.component || item.name}</span>
+                  <span className="font-mono text-xs font-semibold text-[#737373]">{item.count} tickets</span>
                 </div>
               ))}
             </div>

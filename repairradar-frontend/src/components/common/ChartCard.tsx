@@ -19,17 +19,17 @@ export function ChartCard({
 }) {
   return (
     <AppCard className={cn('flex flex-col', className)}>
-      <div className="mb-4 flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#F3F3F5] pb-3">
         <div>
           {code && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8E8E93]">
               {code}
             </span>
           )}
-          <h3 className="font-editorial text-base font-semibold text-[var(--text-primary)]">
+          <h3 className="text-[14px] font-semibold text-[#1A1A1A]">
             {title}
           </h3>
-          {subtitle && <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-[#8E8E93]">{subtitle}</p>}
         </div>
         {action}
       </div>

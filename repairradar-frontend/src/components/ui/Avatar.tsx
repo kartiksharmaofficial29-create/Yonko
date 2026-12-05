@@ -36,7 +36,7 @@ export function Avatar({
     <span
       aria-label={name ?? 'User initials'}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-[4px] border border-[#C5DDD1] bg-[#E9F3EE] font-mono font-semibold text-[#1C5D43]',
+        'inline-flex shrink-0 items-center justify-center rounded-[8px] border border-[#EAEAEA] bg-[#F5F5F7] font-sans font-semibold text-[#262626]',
         sizeClass,
         className
       )}

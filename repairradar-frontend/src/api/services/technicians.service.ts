@@ -2,7 +2,17 @@ import { apiClient } from '../client';
 import { API_ENDPOINTS } from '../endpoints';
 import { normalizeListResponse } from './machines.service';
 import type { TechnicianPayload } from '../types';
-import type { PaginatedResponse, Skill, Technician } from '@/types';
+import type { PaginatedResponse, Skill, Technician, TechnicianAvailability } from '@/types';
+
+export interface MyAvailabilityState {
+  technician_id: number;
+  name: string;
+  employee_code?: string | null;
+  availability: TechnicianAvailability;
+  status_note?: string;
+  status_updated_at?: string | null;
+  active_tickets_count?: number;
+}
 
 export const techniciansService = {
   async list(
@@ -46,6 +56,19 @@ export const techniciansService = {
 
   async update(id: string | number, payload: Partial<TechnicianPayload>): Promise<Technician> {
     const { data } = await apiClient.patch<any>(API_ENDPOINTS.technicians.detail(id), payload);
+    return data.data || data;
+  },
+
+  async getMyAvailability(signal?: AbortSignal): Promise<MyAvailabilityState> {
+    const { data } = await apiClient.get<any>(API_ENDPOINTS.technicians.myAvailability, { signal });
+    return data.data || data;
+  },
+
+  async updateMyAvailability(payload: {
+    availability: TechnicianAvailability;
+    status_note?: string;
+  }): Promise<MyAvailabilityState> {
+    const { data } = await apiClient.patch<any>(API_ENDPOINTS.technicians.myAvailability, payload);
     return data.data || data;
   },
 };

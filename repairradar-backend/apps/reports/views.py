@@ -1,4 +1,5 @@
-from rest_framework import status, viewsets
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
@@ -19,6 +20,11 @@ class FaultReportViewSet(viewsets.ModelViewSet):
     serializer_class = FaultReportDetailSerializer
     permission_classes = (IsSupervisorOrAdmin,)
     parser_classes = (MultiPartParser, FormParser, JSONParser)
+    filter_backends = (DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter)
+    filterset_fields = ('status', 'final_category', 'final_priority', 'machine')
+    search_fields = ('raw_text', 'normalized_text', 'machine__name', 'machine__location', 'ticket__ticket_number')
+    ordering_fields = ('created_at', 'updated_at', 'status', 'final_priority')
+    ordering = ('-created_at',)
 
     def get_queryset(self):
         user = self.request.user
@@ -26,8 +32,9 @@ class FaultReportViewSet(viewsets.ModelViewSet):
             return FaultReport.objects.none()
         return (
             FaultReport.objects.filter(organization_id=user.organization_id)
-            .select_related('machine', 'reported_by', 'organization')
+            .select_related('machine', 'reported_by', 'organization', 'ticket')
             .prefetch_related('images')
+            .order_by('-created_at')
         )
 
     def create(self, request, *args, **kwargs):

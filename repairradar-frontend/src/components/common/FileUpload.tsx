@@ -101,8 +101,8 @@ export function FileUpload({
           handleSelect(e.dataTransfer.files);
         }}
         className={cn(
-          'flex flex-col items-center justify-center rounded-[6px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-muted)]/40 px-4 py-6 text-center transition-colors',
-          !disabled && 'hover:border-[#1C5D43] cursor-pointer',
+          'flex flex-col items-center justify-center rounded-[8px] border border-dashed border-[#E2E2E5] bg-[#FAFAFB] px-4 py-6 text-center transition-colors',
+          !disabled && 'hover:border-[#212121] cursor-pointer',
           disabled && 'opacity-50 cursor-not-allowed'
         )}
         onClick={() => !disabled && files.length < maxFiles && inputRef.current?.click()}
