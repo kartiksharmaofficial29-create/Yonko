@@ -29,6 +29,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!repairradar-frontend/src/lib/
 lib64/
 parts/
 sdist/

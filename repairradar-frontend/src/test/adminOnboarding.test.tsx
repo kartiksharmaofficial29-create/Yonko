@@ -71,7 +71,8 @@ describe('AdminOnboardingPage (Register Company -> Admin Signup)', () => {
 
     renderOnboarding();
 
-    expect(screen.getByText('W.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /WAPOL Home/i })).toBeInTheDocument();
+    expect(screen.getAllByText('WAPOL').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('heading', { name: 'Register Company' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '< Back' })).toBeDisabled();
 
@@ -96,6 +97,18 @@ describe('AdminOnboardingPage (Register Company -> Admin Signup)', () => {
     expect(screen.getByText('Company Tenant Registered')).toBeInTheDocument();
     expect(screen.getByText('Mustafa Pattiwala')).toBeInTheDocument();
     expect(screen.getByText('Company ID: CMP-7K9M-2P4X')).toBeInTheDocument();
+
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Copy company name and ID/i }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        'Company Name: Mustafa Pattiwala\nCompany ID: CMP-7K9M-2P4X'
+      );
+    });
     expect(screen.queryByText('8+ characters')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Admin Full Name/i), {
@@ -219,5 +232,53 @@ describe('AdminOnboardingPage (Register Company -> Admin Signup)', () => {
     expect(await screen.findByText('Company Tenant Registered')).toBeInTheDocument();
     expect(screen.getByText('Pending Corp')).toBeInTheDocument();
     expect(screen.getByText('Company ID: CMP-9X4A-8M2Q')).toBeInTheDocument();
+  });
+
+  it('prevents copying password and pasting into confirm password on Admin Signup', async () => {
+    registerCompanyMock.mockResolvedValueOnce({
+      organization: {
+        id: 77,
+        name: 'Secure Co',
+        slug: 'secure-co',
+        company_code: 'CMP-1111-2222',
+      },
+      company_id: 'CMP-1111-2222',
+      onboarding_token: 'tok-sec-77',
+      message: 'Company created',
+    });
+
+    renderOnboarding();
+
+    fireEvent.change(screen.getByLabelText(/Company \/ Plant Name/i), {
+      target: { value: 'Secure Co' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Admin Signup/i }));
+
+    const passwordInput = await screen.findByLabelText(/^Password \*/i);
+    const confirmInput = screen.getByLabelText(/Confirm Password \*/i);
+
+    fireEvent.change(passwordInput, { target: { value: 'StrongPass1!' } });
+
+    const copyEvent = new Event('copy', { bubbles: true, cancelable: true });
+    passwordInput.dispatchEvent(copyEvent);
+    expect(copyEvent.defaultPrevented).toBe(true);
+
+    const cutEvent = new Event('cut', { bubbles: true, cancelable: true });
+    passwordInput.dispatchEvent(cutEvent);
+    expect(cutEvent.defaultPrevented).toBe(true);
+
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true });
+    confirmInput.dispatchEvent(pasteEvent);
+    expect(pasteEvent.defaultPrevented).toBe(true);
+    expect(
+      await screen.findByText(/Pasting is disabled\. Please type your confirmation password manually\./i)
+    ).toBeInTheDocument();
+
+    fireEvent.change(confirmInput, { target: { value: 'S' } });
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Pasting is disabled\. Please type your confirmation password manually\./i)
+      ).not.toBeInTheDocument();
+    });
   });
 });

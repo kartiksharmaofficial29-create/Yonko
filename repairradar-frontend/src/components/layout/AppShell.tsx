@@ -1,12 +1,9 @@
 import * as React from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
-  Bell,
   BookOpen,
-  CheckCheck,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -22,11 +19,11 @@ import {
   UserCog,
   Users,
 } from 'lucide-react';
-import { analyticsService } from '@/api/services';
-import { cn, formatDateTime, getInitials } from '@/lib/utils';
+import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/store/authStore';
-import type { NotificationItem, UserRole } from '@/types';
+import type { UserRole } from '@/types';
 import { Drawer } from '@/components/ui/Drawer';
+import { NotificationPanel } from '@/components/layout/NotificationPanel';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -128,110 +125,10 @@ function SidebarBrandLogo({ collapsed }: { collapsed: boolean }) {
 export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [quickSearch, setQuickSearch] = React.useState('');
-  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
-  const [justSeenIds, setJustSeenIds] = React.useState<number[]>([]);
-
-  const notificationsQuery = useQuery({
-    queryKey: ['notifications', user?.id],
-    enabled: Boolean(user?.id),
-    refetchInterval: 15000,
-    staleTime: 5000,
-    queryFn: ({ signal }) =>
-      analyticsService?.getNotifications
-        ? analyticsService.getNotifications(signal)
-        : Promise.resolve({ unread_count: 0, results: [] }),
-  });
-
-  const markReadMutation = useMutation({
-    mutationFn: (payload: { notification_id?: number; mark_all?: boolean }) =>
-      analyticsService?.markNotificationsRead
-        ? analyticsService.markNotificationsRead(payload)
-        : Promise.resolve({ unread_count: 0 }),
-    onSuccess: (res, variables) => {
-      queryClient.setQueryData(['notifications', user?.id], (prev: any) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          unread_count: res?.unread_count ?? 0,
-          results: Array.isArray(prev.results)
-            ? prev.results.map((item: NotificationItem) =>
-                variables.mark_all || item.id === variables.notification_id
-                  ? { ...item, is_read: true }
-                  : item
-              )
-            : prev.results,
-        };
-      });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    },
-  });
-
-  const unreadCount = notificationsQuery.data?.unread_count ?? 0;
-  const notificationItems = notificationsQuery.data?.results ?? [];
-
-  const markAllNotificationsSeenSimultaneously = React.useCallback(() => {
-    const unreadIds = notificationItems.filter((item) => !item.is_read).map((item) => item.id);
-    if (unreadCount === 0 && unreadIds.length === 0) return;
-
-    queryClient.setQueryData(['notifications', user?.id], (prev: any) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        unread_count: 0,
-        results: Array.isArray(prev.results)
-          ? prev.results.map((item: NotificationItem) => ({ ...item, is_read: true }))
-          : prev.results,
-      };
-    });
-    markReadMutation.mutate({ mark_all: true });
-  }, [markReadMutation, notificationItems, queryClient, unreadCount, user?.id]);
-
-  const handleNotificationsOpenChange = (nextOpen: boolean) => {
-    setNotificationsOpen(nextOpen);
-    if (nextOpen) {
-      const unreadIds = notificationItems.filter((item) => !item.is_read).map((item) => item.id);
-      if (unreadIds.length > 0) {
-        setJustSeenIds(unreadIds);
-      }
-      if (unreadCount > 0 || unreadIds.length > 0) {
-        markAllNotificationsSeenSimultaneously();
-      }
-    } else {
-      setJustSeenIds([]);
-      if (unreadCount > 0) {
-        markAllNotificationsSeenSimultaneously();
-      }
-    }
-  };
-
-  const handleNotificationClick = (item: NotificationItem) => {
-    if (!item.is_read) {
-      queryClient.setQueryData(['notifications', user?.id], (prev: any) => {
-        if (!prev) return prev;
-        const nextCount = Math.max(0, (prev.unread_count ?? 1) - 1);
-        return {
-          ...prev,
-          unread_count: nextCount,
-          results: Array.isArray(prev.results)
-            ? prev.results.map((n: NotificationItem) =>
-                n.id === item.id ? { ...n, is_read: true } : n
-              )
-            : prev.results,
-        };
-      });
-      markReadMutation.mutate({ notification_id: item.id });
-    }
-    setNotificationsOpen(false);
-    setJustSeenIds([]);
-    if (item.link_url) {
-      navigate(item.link_url);
-    }
-  };
 
   const allowedEntries = React.useMemo(() => {
     if (!user) return [];
@@ -475,145 +372,7 @@ export function AppShell() {
               />
             </form>
 
-            <DropdownMenu open={notificationsOpen} onOpenChange={handleNotificationsOpenChange}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Operational notifications"
-                  className={cn(
-                    'relative inline-flex h-9 w-9 items-center justify-center rounded-[8px] border bg-white text-[#52525B] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#F5F5F7] hover:text-[#1D1D1F]',
-                    notificationsOpen ? 'border-[#1D1D1F] text-[#1D1D1F]' : 'border-[#E5E7EB]'
-                  )}
-                >
-                  <Bell className="h-4 w-4" aria-hidden="true" />
-                  {unreadCount > 0 && (
-                    <span
-                      data-testid="notification-unread-badge"
-                      className="absolute -right-1 -top-1 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#0071E3] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white tabular-nums"
-                    >
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-[340px] rounded-[12px] border border-[#E5E7EB] bg-white p-0 shadow-[0_12px_32px_rgba(0,0,0,0.08)] sm:w-[390px]"
-              >
-                <div className="flex items-center justify-between border-b border-[#F1F5F9] px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-[#1D1D1F]">
-                      Notifications
-                    </span>
-                    {(unreadCount > 0 || justSeenIds.length > 0) && (
-                      <span className="rounded-full bg-[#EEF5FC] px-2 py-0.5 text-[10.5px] font-semibold text-[#0071E3] tabular-nums">
-                        {unreadCount > 0 ? `${unreadCount} unread` : `${justSeenIds.length} new`}
-                      </span>
-                    )}
-                  </div>
-                  {notificationItems.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setJustSeenIds([]);
-                        markAllNotificationsSeenSimultaneously();
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0071E3] transition-colors hover:text-[#005BB5]"
-                    >
-                      <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                      Mark all read
-                    </button>
-                  )}
-                </div>
-
-                {notificationItems.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center px-5 py-8 text-center">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#F5F5F7] text-[#6E6E73]">
-                      <Bell className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <p className="mt-2.5 text-xs font-semibold text-[#1D1D1F]">
-                      You&apos;re all caught up
-                    </p>
-                    <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[#6E6E73]">
-                      Updates on work orders, supervisor notes, fault reports, and technician availability appear here.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="max-h-80 divide-y divide-[#F1F5F9] overflow-y-auto">
-                    {notificationItems.map((item) => {
-                      const isHighlighted = !item.is_read || justSeenIds.includes(item.id);
-                      const CategoryIcon =
-                        item.category === 'fault_report'
-                          ? FilePlus2
-                          : item.category === 'technician'
-                          ? Users
-                          : item.category === 'ticket'
-                          ? ClipboardList
-                          : Bell;
-                      const roleLabel = item.actor_role
-                        ? item.actor_role.charAt(0).toUpperCase() + item.actor_role.slice(1)
-                        : 'System';
-
-                      return (
-                        <DropdownMenuItem
-                          key={item.id}
-                          onSelect={() => handleNotificationClick(item)}
-                          className={cn(
-                            'flex cursor-pointer items-start gap-3 rounded-none px-4 py-3 focus:bg-[#F8FAFC]',
-                            isHighlighted ? 'bg-[#F8FAFC]/80' : 'bg-white'
-                          )}
-                        >
-                          <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[#F5F5F7] text-[#1D1D1F]">
-                            <CategoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1D1D1F]">
-                                {isHighlighted && (
-                                  <span
-                                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071E3]"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span className="line-clamp-1">{item.title}</span>
-                              </span>
-                              <span className="shrink-0 rounded bg-[#F3F4F6] px-1.5 py-0.5 text-[10px] font-medium text-[#52525B]">
-                                {roleLabel}
-                              </span>
-                            </div>
-
-                            <p className="line-clamp-2 text-[11.5px] leading-snug text-[#52525B]">
-                              {item.message}
-                            </p>
-
-                            <div className="flex items-center justify-between pt-0.5 text-[10.5px] text-[#8E8E93]">
-                              <span className="truncate">{item.actor_name || roleLabel}</span>
-                              <span className="shrink-0 tabular-nums">
-                                {formatDateTime(item.created_at)}
-                              </span>
-                            </div>
-                          </div>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between border-t border-[#F1F5F9] bg-[#FAFAFB] px-4 py-2.5">
-                  <span className="text-[11px] text-[#6E6E73]">
-                    {notificationItems.length} recent update{notificationItems.length === 1 ? '' : 's'}
-                  </span>
-                  <Link
-                    to="/tickets"
-                    onClick={() => setNotificationsOpen(false)}
-                    className="text-[11.5px] font-medium text-[#1D1D1F] hover:text-[#0071E3]"
-                  >
-                    View all work orders &rarr;
-                  </Link>
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationPanel />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

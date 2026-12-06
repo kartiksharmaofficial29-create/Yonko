@@ -9,13 +9,15 @@ function normalizeFaultReport(item: any): FaultReport {
     item.nlp_analysis = {
       component: item.nlp_result.extracted?.component || '',
       symptoms: item.nlp_result.extracted?.symptoms || [],
-      production_impact: item.nlp_result.extracted?.production_impact || '',
+      production_impact: item.nlp_result.extracted?.impact || item.nlp_result.extracted?.production_impact || '',
       suggested_category: item.nlp_result.suggested_category || item.final_category || 'unknown',
       suggested_priority: item.nlp_result.suggested_priority || item.final_priority || 'medium',
       confidence: item.extraction_confidence ?? item.nlp_result.confidence,
       explanation: item.nlp_result.explanation,
       recommended_checklist: item.nlp_result.recommended_checklist || [],
       requires_supervisor_review: true,
+      normalized_text: item.normalized_text || item.nlp_result.normalized_text || '',
+      spelling_corrections: item.nlp_result.spelling_corrections || [],
     };
   }
   return item;

@@ -46,6 +46,7 @@ vi.mock('@/api/services', () => ({
   },
   analyticsService: {
     getOverview: (...args: any[]) => getAnalyticsOverviewMock(...args),
+    exportPdf: vi.fn().mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' })),
     exportCsv: (...args: any[]) => exportCsvMock(...args),
     getReportBundle: (...args: any[]) => getReportBundleMock(...args),
     getNotifications: (...args: any[]) => getNotificationsMock(...args),
@@ -110,24 +111,43 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
       common_components: [],
     });
     listMachinesMock.mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
-    getNotificationsMock.mockResolvedValue({
-      unread_count: 1,
-      results: [
-        {
-          id: 99,
-          actor: 22,
-          actor_name: 'Maya Sup',
-          actor_role: 'supervisor',
-          title: 'Work Order Assigned: TK-2026-001',
-          message: 'TK-2026-001 (CNC Mill) was assigned to Hasan Tech.',
-          category: 'ticket',
-          link_url: '/tickets/1',
-          is_read: false,
-          created_at: '2026-12-05T10:00:00Z',
-        },
-      ],
+    let mockNotifications = [
+      {
+        id: 99,
+        actor: 22,
+        actor_name: 'Maya Sup',
+        actor_role: 'supervisor',
+        title: 'Work Order Assigned: TK-2026-001',
+        message: 'TK-2026-001 (CNC Mill) was assigned to Hasan Tech.',
+        category: 'ticket',
+        link_url: '/tickets/1',
+        is_read: false,
+        created_at: '2026-12-05T10:00:00Z',
+      },
+    ];
+    getNotificationsMock.mockImplementation(async (params?: { status?: 'all' | 'unread' }) => {
+      const unreadCount = mockNotifications.filter((n) => !n.is_read).length;
+      const results =
+        params?.status === 'unread'
+          ? mockNotifications.filter((n) => !n.is_read)
+          : mockNotifications;
+      return {
+        unread_count: unreadCount,
+        results,
+      };
     });
-    markNotificationsReadMock.mockResolvedValue({ unread_count: 0 });
+    markNotificationsReadMock.mockImplementation(
+      async (payload: { notification_id?: number; mark_all?: boolean }) => {
+        if (payload.mark_all) {
+          mockNotifications = mockNotifications.map((n) => ({ ...n, is_read: true }));
+        } else if (payload.notification_id) {
+          mockNotifications = mockNotifications.map((n) =>
+            n.id === payload.notification_id ? { ...n, is_read: true } : n
+          );
+        }
+        return { unread_count: mockNotifications.filter((n) => !n.is_read).length };
+      }
+    );
     exportCsvMock.mockResolvedValue(new Blob(['WAPOL'], { type: 'text/csv' }));
     getReportBundleMock.mockResolvedValue({
       organization_name: 'blomer',
@@ -256,15 +276,20 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
     expect(screen.getByText('Workload Overview')).toBeInTheDocument();
   });
 
-  it('simultaneously clears unread notification badge when opening and reading the notification bar', async () => {
+  it('marks individual notification or all notifications read without auto-clearing on open', async () => {
     renderOverviewWithShell();
 
     const badge = await screen.findByTestId('notification-unread-badge');
     expect(badge).toHaveTextContent('1');
 
-    const bellButton = screen.getByRole('button', { name: 'Operational notifications' });
-    fireEvent.pointerDown(bellButton, { button: 0, ctrlKey: false });
+    const bellButton = screen.getByRole('button', { name: /Operational notifications/i });
     fireEvent.click(bellButton);
+
+    // Opening the panel preserves unread state until user interacts
+    expect(markNotificationsReadMock).not.toHaveBeenCalled();
+    expect(await screen.findByRole('dialog', { name: /Notifications panel/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Mark all as read/i }));
 
     await waitFor(() => {
       expect(markNotificationsReadMock).toHaveBeenCalledWith({ mark_all: true });

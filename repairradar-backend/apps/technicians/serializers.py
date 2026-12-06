@@ -51,7 +51,7 @@ class SkillSerializer(serializers.ModelSerializer):
         attrs['slug'] = slug
 
         conflict_qs = Skill.objects.filter(
-            Q(slug=slug) & (Q(organization=org) | Q(organization__isnull=True))
+            (Q(name__iexact=name) | Q(slug=slug)) & (Q(organization=org) | Q(organization__isnull=True))
         )
         if self.instance is not None:
             conflict_qs = conflict_qs.exclude(pk=self.instance.pk)
@@ -124,12 +124,6 @@ class TechnicianProfileSerializer(serializers.ModelSerializer):
                 f"Invalid availability status. Allowed values: {', '.join(AvailabilityStatus.values)}."
             )
         return normalized
-
-    def validate_skill_ids(self, value):
-        request = self.context.get('request')
-        if request:
-            return _filter_allowed_skills_for_user(value, request)
-        return value
 
     def validate_email(self, value):
         email = (value or '').lower().strip()
@@ -209,6 +203,17 @@ class CreateTechnicianSerializer(serializers.Serializer):
     expertise_description = serializers.CharField(required=False, allow_blank=True)
     service_area = serializers.CharField(max_length=150, required=False, allow_blank=True)
     years_of_experience = serializers.IntegerField(default=0, required=False)
+    availability = serializers.CharField(required=False, default=AvailabilityStatus.AVAILABLE)
+
+    def validate_availability(self, value):
+        normalized = (value or AvailabilityStatus.AVAILABLE).strip().lower()
+        if normalized == 'active':
+            normalized = AvailabilityStatus.AVAILABLE
+        if normalized not in AvailabilityStatus.values:
+            raise serializers.ValidationError(
+                f"Invalid availability status. Allowed values: {', '.join(AvailabilityStatus.values)}."
+            )
+        return normalized
 
     def validate_skill_ids(self, value):
         request = self.context.get('request')
@@ -229,6 +234,7 @@ class CreateTechnicianSerializer(serializers.Serializer):
         expertise_description = validated_data.pop('expertise_description', '')
         service_area = validated_data.pop('service_area', '')
         years_of_experience = validated_data.pop('years_of_experience', 0)
+        availability = validated_data.pop('availability', AvailabilityStatus.AVAILABLE)
 
         request = self.context.get('request')
         org = getattr(request.user, 'organization', None) if request and request.user else None
@@ -254,7 +260,7 @@ class CreateTechnicianSerializer(serializers.Serializer):
                 employee_code=employee_code or f"TECH-{user.id:04d}",
                 expertise_description=expertise_description,
                 service_area=service_area,
-                availability=AvailabilityStatus.AVAILABLE,
+                availability=availability,
                 years_of_experience=years_of_experience,
             )
             if skills:

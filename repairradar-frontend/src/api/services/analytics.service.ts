@@ -46,6 +46,15 @@ export const analyticsService = {
     return data;
   },
 
+  async exportPdf(days = 30): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>(API_ENDPOINTS.analytics.export, {
+      params: { export_format: 'pdf', days },
+      headers: { Accept: 'application/pdf, */*' },
+      responseType: 'blob',
+    });
+    return data;
+  },
+
   async exportExcel(days = 30): Promise<Blob> {
     const { data } = await apiClient.get<Blob>(API_ENDPOINTS.analytics.export, {
       params: { export_format: 'xlsx', days },
@@ -64,8 +73,12 @@ export const analyticsService = {
     return data.data || data;
   },
 
-  async getNotifications(signal?: AbortSignal): Promise<NotificationListResponse> {
+  async getNotifications(
+    params?: { status?: 'all' | 'unread' },
+    signal?: AbortSignal
+  ): Promise<NotificationListResponse> {
     const { data } = await apiClient.get<any>(API_ENDPOINTS.analytics.notifications, {
+      params,
       signal,
     });
     return {
@@ -94,5 +107,24 @@ export const analyticsService = {
       signal,
     });
     return normalizeListResponse(data);
+  },
+
+  async exportSupervisorActivity(
+    format: 'pdf' | 'csv',
+    params?: Omit<ActivityLogParams, 'page' | 'page_size'>
+  ): Promise<Blob> {
+    const cleanParams = Object.fromEntries(
+      Object.entries({ ...(params ?? {}), export_format: format }).filter(
+        ([, v]) => v !== undefined && v !== '' && v !== 'all'
+      )
+    );
+    const { data } = await apiClient.get<Blob>(API_ENDPOINTS.analytics.supervisorActivityExport, {
+      params: cleanParams,
+      headers: {
+        Accept: format === 'pdf' ? 'application/pdf, */*' : 'text/csv, */*',
+      },
+      responseType: 'blob',
+    });
+    return data;
   },
 };

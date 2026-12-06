@@ -4,6 +4,7 @@ Cleans raw report text while preserving critical negations and technical termino
 """
 import re
 from typing import Dict, Any, List
+from .spellcheck import MaintenanceSpellChecker
 
 MAX_PREPROCESS_TEXT_LENGTH = 4000
 
@@ -16,6 +17,7 @@ class TextPreprocessor:
             re.compile(r'\bnot\s+([a-z]+(?:\s+[a-z]+){0,6})', re.IGNORECASE),
             re.compile(r'\bwithout\s+([a-z]+(?:\s+[a-z]+){0,6})', re.IGNORECASE),
         ]
+        self.spellchecker = MaintenanceSpellChecker.get_instance()
 
     def preprocess(self, raw_text: str) -> Dict[str, Any]:
         """
@@ -32,6 +34,7 @@ class TextPreprocessor:
             return {
                 "raw_text": "",
                 "normalized_text": "",
+                "spelling_corrections": [],
                 "detected_language": "en",
                 "negated_clauses": [],
             }
@@ -44,15 +47,19 @@ class TextPreprocessor:
         text = re.sub(r'[ ]+', ' ', text)
         text = re.sub(r'\n{3,}', '\n\n', text).strip()
 
-        # 3. Detect approximate language
+        # 3. Auto-correct spelling mistakes cleanly while preserving technical identifiers
+        text, spelling_corrections = self.spellchecker.correct_text(text)
+
+        # 4. Detect approximate language
         detected_language = self._approximate_language(text)
 
-        # 4. Extract explicit negated clauses for downstream safety checks
+        # 5. Extract explicit negated clauses for downstream safety checks
         negated_clauses = self._extract_negations(text)
 
         return {
             "raw_text": raw_text.strip(),
             "normalized_text": text,
+            "spelling_corrections": spelling_corrections,
             "detected_language": detected_language,
             "negated_clauses": negated_clauses,
         }

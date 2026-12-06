@@ -1,6 +1,9 @@
 import csv
 import io
+from datetime import datetime
+from django.db.models import Q
 from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -14,6 +17,7 @@ from apps.common.excel_export import (
     sanitize_csv_cell,
 )
 from .models import ActivityLog, Notification
+from .pdf_export import build_audit_report_pdf, build_operations_report_pdf
 from .services import AnalyticsService
 from .serializers import (
     DashboardSummarySerializer,
@@ -77,8 +81,10 @@ class AnalyticsExportView(APIView):
     permission_classes = (IsSupervisorOrAdmin,)
 
     def perform_content_negotiation(self, request, force=False):
-        # Allow direct HttpResponse CSV/XLSX downloads regardless of Axios Accept: application/json header
+        # Allow direct HttpResponse PDF/CSV/XLSX downloads regardless of Axios Accept: application/json header
         fmt = (request.query_params.get('export_format') or request.query_params.get('format') or 'json').lower()
+        if fmt == 'pdf':
+            return (self.get_renderers()[0], 'application/pdf')
         if fmt == 'csv':
             return (self.get_renderers()[0], 'text/csv')
         if fmt == 'xlsx':
@@ -97,6 +103,12 @@ class AnalyticsExportView(APIView):
         summary = bundle['summary']
 
         safe_org = ''.join(c if c.isalnum() else '_' for c in bundle['organization_name'].lower()).strip('_') or 'wapol'
+
+        if export_format == 'pdf':
+            pdf_bytes = build_operations_report_pdf(bundle)
+            response = HttpResponse(pdf_bytes, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{safe_org}_operations_report.pdf"'
+            return response
 
         if export_format == 'xlsx':
             xlsx_bytes = build_operations_xlsx(bundle)
@@ -182,9 +194,73 @@ class AnalyticsExportView(APIView):
         }, status=status.HTTP_200_OK)
 
 
+def _parse_iso_date(raw_value: str):
+    cleaned = (raw_value or '').strip()
+    if not cleaned:
+        return None
+    try:
+        return datetime.strptime(cleaned, '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def _filter_supervisor_activity_queryset(request):
+    queryset = (
+        ActivityLog.objects.filter(organization=request.user.organization)
+        .exclude(action='admin_registered')
+        .select_related('actor', 'organization')
+    )
+
+    action = (request.query_params.get('action') or '').strip()
+    if action and action != 'all':
+        queryset = queryset.filter(action=action)
+
+    actor_role = (request.query_params.get('actor_role') or '').strip()
+    if actor_role and actor_role != 'all':
+        queryset = queryset.filter(actor_role=actor_role)
+
+    search = (request.query_params.get('search') or '').strip()
+    if search:
+        queryset = queryset.filter(
+            Q(actor_name__icontains=search) |
+            Q(description__icontains=search) |
+            Q(target_id__icontains=search) |
+            Q(action__icontains=search)
+        )
+
+    date_from = _parse_iso_date(request.query_params.get('date_from', ''))
+    if date_from:
+        queryset = queryset.filter(created_at__date__gte=date_from)
+
+    date_to = _parse_iso_date(request.query_params.get('date_to', ''))
+    if date_to:
+        queryset = queryset.filter(created_at__date__lte=date_to)
+
+    return queryset, {
+        'action': action if action and action != 'all' else 'All',
+        'role': actor_role if actor_role and actor_role != 'all' else 'All',
+        'search': search or 'None',
+        'date_from': date_from.isoformat() if date_from else '',
+        'date_to': date_to.isoformat() if date_to else '',
+    }
+
+
+def _format_audit_reference(log: ActivityLog) -> str:
+    if not log.target_type and not log.target_id:
+        return '-'
+    if log.target_type == 'ticket' and log.target_id:
+        return f"WO #{log.target_id}"
+    if log.target_type == 'fault_report' and log.target_id:
+        return f"Report #{log.target_id}"
+    if log.target_type == 'technician' and log.target_id:
+        return f"Tech #{log.target_id}"
+    return f"{log.target_type or 'record'}:{log.target_id or '-'}"
+
+
 class NotificationListView(APIView):
     """
     Returns role-scoped notifications for the authenticated user (Admin, Supervisor, or Technician).
+    Supports ?status=all|unread while always returning accurate per-user unread_count.
     """
     permission_classes = (IsAuthenticated,)
 
@@ -193,13 +269,16 @@ class NotificationListView(APIView):
         if not getattr(user, 'organization_id', None):
             return Response({'success': True, 'unread_count': 0, 'results': []}, status=status.HTTP_200_OK)
 
-        qs = Notification.objects.filter(
+        base_qs = Notification.objects.filter(
             organization_id=user.organization_id,
             recipient=user,
         ).order_by('-created_at')
 
-        unread_count = qs.filter(is_read=False).count()
-        items = list(qs[:25])
+        unread_count = base_qs.filter(is_read=False).count()
+        status_filter = (request.query_params.get('status') or 'all').strip().lower()
+        qs = base_qs.filter(is_read=False) if status_filter == 'unread' else base_qs
+
+        items = list(qs[:50])
         serializer = NotificationSerializer(items, many=True)
         return Response({
             'success': True,
@@ -210,7 +289,8 @@ class NotificationListView(APIView):
 
 class NotificationMarkReadView(APIView):
     """
-    Marks one notification (?id or body notification_id) or all notifications for the current user as read.
+    Marks one notification (notification_id) or all notifications for the current user as read.
+    Strictly scoped to (organization, recipient=request.user).
     """
     permission_classes = (IsAuthenticated,)
 
@@ -226,7 +306,20 @@ class NotificationMarkReadView(APIView):
         if mark_all:
             qs.filter(is_read=False).update(is_read=True)
         elif notification_id is not None:
-            qs.filter(id=notification_id).update(is_read=True)
+            notif = qs.filter(id=notification_id).first()
+            if not notif:
+                return Response(
+                    {'success': False, 'message': 'Notification not found.'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            if not notif.is_read:
+                notif.is_read = True
+                notif.save(update_fields=['is_read'])
+        else:
+            return Response(
+                {'success': False, 'message': 'Provide notification_id or mark_all=true.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         unread_count = qs.filter(is_read=False).count()
         return Response({'success': True, 'unread_count': unread_count}, status=status.HTTP_200_OK)
@@ -241,34 +334,111 @@ class SupervisorActivityView(APIView):
     permission_classes = (IsAdmin,)
 
     def get(self, request, *args, **kwargs):
-        from django.db.models import Q
-        queryset = (
-            ActivityLog.objects.filter(organization=request.user.organization)
-            .exclude(action='admin_registered')
-            .select_related('actor', 'organization')
-        )
-
-        # Filter by action category
-        action = request.query_params.get('action')
-        if action and action != 'all':
-            queryset = queryset.filter(action=action)
-
-        # Filter by actor role
-        actor_role = request.query_params.get('actor_role')
-        if actor_role and actor_role != 'all':
-            queryset = queryset.filter(actor_role=actor_role)
-
-        # Search term
-        search = request.query_params.get('search')
-        if search:
-            queryset = queryset.filter(
-                Q(actor_name__icontains=search) |
-                Q(description__icontains=search) |
-                Q(target_id__icontains=search) |
-                Q(action__icontains=search)
-            )
-
+        queryset, _ = _filter_supervisor_activity_queryset(request)
         paginator = StandardResultsSetPagination()
         page = paginator.paginate_queryset(queryset, request)
         serializer = ActivityLogSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
+
+
+class SupervisorActivityExportView(APIView):
+    """
+    Exports ALL matching Supervisor Activity Audit Trail records across pages as PDF or CSV.
+    Strictly restricted to users authorized to view the audit log (Company Admins).
+    """
+    permission_classes = (IsAdmin,)
+
+    def perform_content_negotiation(self, request, force=False):
+        fmt = (request.query_params.get('export_format') or request.query_params.get('format') or 'pdf').strip().lower()
+        if fmt == 'csv':
+            return (self.get_renderers()[0], 'text/csv')
+        if fmt == 'pdf':
+            return (self.get_renderers()[0], 'application/pdf')
+        return super().perform_content_negotiation(request, force=force)
+
+    def get(self, request, *args, **kwargs):
+        export_format = (
+            request.query_params.get('export_format')
+            or request.query_params.get('format')
+            or 'pdf'
+        ).strip().lower()
+
+        if export_format not in ('pdf', 'csv'):
+            return Response(
+                {'success': False, 'message': 'Unsupported export format. Use pdf or csv.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        queryset, filter_meta = _filter_supervisor_activity_queryset(request)
+        logs = list(queryset)
+
+        org_name = getattr(request.user.organization, 'name', 'WAPOL Plant')
+        date_stamp = timezone.now().strftime('%Y-%m-%d')
+
+        if export_format == 'csv':
+            buffer = io.StringIO()
+            buffer.write('\ufeff')
+            writer = csv.writer(buffer)
+            writer.writerow([
+                'Timestamp (UTC)',
+                'Actor Name',
+                'Actor Role',
+                'Actor Email',
+                'Action',
+                'Description',
+                'Related Record',
+            ])
+            for log in logs:
+                writer.writerow([
+                    log.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+                    sanitize_csv_cell(log.actor_name or 'System'),
+                    sanitize_csv_cell(log.actor_role or ''),
+                    sanitize_csv_cell(getattr(log.actor, 'email', '') or ''),
+                    sanitize_csv_cell(format_report_label(log.action)),
+                    sanitize_csv_cell(log.description),
+                    sanitize_csv_cell(_format_audit_reference(log)),
+                ])
+
+            response = HttpResponse(buffer.getvalue(), content_type='text/csv; charset=utf-8')
+            response['Content-Disposition'] = f'attachment; filename="wapol_audit_report_{date_stamp}.csv"'
+            return response
+
+        date_from = filter_meta['date_from']
+        date_to = filter_meta['date_to']
+        if date_from and date_to:
+            date_range = f"{date_from} to {date_to}"
+        elif date_from:
+            date_range = f"From {date_from}"
+        elif date_to:
+            date_range = f"Up to {date_to}"
+        else:
+            date_range = 'All dates'
+
+        records = [
+            {
+                'timestamp': log.created_at.strftime('%Y-%m-%d %H:%M'),
+                'actor': log.actor_name or 'System',
+                'role': (log.actor_role or '').upper(),
+                'action_label': format_report_label(log.action),
+                'description': log.description,
+                'reference': _format_audit_reference(log),
+            }
+            for log in logs
+        ]
+
+        pdf_bytes = build_audit_report_pdf(
+            organization_name=org_name,
+            generated_by=f"{request.user.full_name} ({request.user.email})",
+            generated_at=timezone.now().strftime('%Y-%m-%d %H:%M UTC'),
+            filters_summary={
+                'action': filter_meta['action'],
+                'role': filter_meta['role'],
+                'search': filter_meta['search'],
+                'date_range': date_range,
+            },
+            records=records,
+        )
+
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="wapol_audit_report_{date_stamp}.pdf"'
+        return response

@@ -9,6 +9,7 @@ import { MachinesPage } from '@/pages/app/MachinesPage';
 const listReportsMock = vi.fn();
 const discardReportMock = vi.fn();
 const createReportMock = vi.fn();
+const getReportByIdMock = vi.fn();
 const listMachinesMock = vi.fn();
 const createMachineMock = vi.fn();
 
@@ -31,7 +32,7 @@ vi.mock('@/api/services', () => ({
     list: (...args: any[]) => listReportsMock(...args),
     discard: (...args: any[]) => discardReportMock(...args),
     create: (...args: any[]) => createReportMock(...args),
-    getById: vi.fn(),
+    getById: (...args: any[]) => getReportByIdMock(...args),
     reviewReport: vi.fn(),
     analyzeReport: vi.fn(),
     convertToTicket: vi.fn(),
@@ -163,5 +164,46 @@ describe('Standardized Fault Reports & Machines Connectivity', () => {
         })
       );
     });
+  });
+
+  it('auto-corrects spelling mistakes in description and summary after NLP analysis', async () => {
+    getReportByIdMock.mockResolvedValueOnce({
+      id: 99,
+      machine: 7,
+      machine_name: 'Haas VF-4 CNC',
+      raw_text: 'CNC spindl makng grnding noice and viberation',
+      normalized_text: 'CNC spindle making grinding noise and vibration',
+      status: 'analyzed',
+      final_category: 'mechanical',
+      final_priority: 'high',
+      nlp_analysis: {
+        component: 'spindle',
+        symptoms: ['grinding noise', 'vibration'],
+        production_impact: 'slowdown',
+        suggested_category: 'mechanical',
+        suggested_priority: 'high',
+        confidence: 0.91,
+        explanation: 'Category suggested as MECHANICAL.',
+        normalized_text: 'CNC spindle making grinding noise and vibration',
+        spelling_corrections: [
+          { from: 'spindl', to: 'spindle' },
+          { from: 'makng', to: 'making' },
+          { from: 'grnding', to: 'grinding' },
+          { from: 'noice', to: 'noise' },
+          { from: 'viberation', to: 'vibration' },
+        ],
+      },
+      created_at: '2026-12-06T10:00:00Z',
+    });
+
+    renderPage(<NewFaultReportPage />, '/reports/new?reportId=99');
+
+    expect(await screen.findByTestId('corrected-fault-summary')).toHaveTextContent(
+      'CNC spindle making grinding noise and vibration'
+    );
+    expect(screen.getByTestId('nlp-spelling-corrections')).toHaveTextContent('spindl -> spindle');
+    expect(screen.getByLabelText(/Fault Description/i)).toHaveValue(
+      'CNC spindle making grinding noise and vibration'
+    );
   });
 });

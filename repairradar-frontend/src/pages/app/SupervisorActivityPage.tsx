@@ -6,12 +6,16 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Download,
+  FileSpreadsheet,
   RefreshCw,
   Search,
   Shield,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { analyticsService } from '@/api/services/analytics.service';
 import { normalizeApiError } from '@/api/client';
+import { triggerBlobDownload } from '@/utils/exportReport';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
@@ -88,8 +92,12 @@ export function SupervisorActivityPage() {
   const [page, setPage] = React.useState(1);
   const [actionFilter, setActionFilter] = React.useState(() => searchParams.get('action') || 'all');
   const [roleFilter, setRoleFilter] = React.useState('all');
+  const [dateFrom, setDateFrom] = React.useState('');
+  const [dateTo, setDateTo] = React.useState('');
   const [searchQuery, setSearchQuery] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
+  const [downloadingFormat, setDownloadingFormat] = React.useState<'pdf' | 'csv' | null>(null);
+  const [exportError, setExportError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const handler = setTimeout(() => {
@@ -100,7 +108,15 @@ export function SupervisorActivityPage() {
   }, [searchQuery]);
 
   const activityQuery = useQuery({
-    queryKey: ['supervisor-activity', page, actionFilter, roleFilter, debouncedSearch],
+    queryKey: [
+      'supervisor-activity',
+      page,
+      actionFilter,
+      roleFilter,
+      dateFrom,
+      dateTo,
+      debouncedSearch,
+    ],
     queryFn: ({ signal }) =>
       analyticsService.getSupervisorActivity(
         {
@@ -108,6 +124,8 @@ export function SupervisorActivityPage() {
           page_size: 20,
           action: actionFilter !== 'all' ? actionFilter : undefined,
           actor_role: roleFilter !== 'all' ? roleFilter : undefined,
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
           search: debouncedSearch || undefined,
         },
         signal
@@ -123,10 +141,43 @@ export function SupervisorActivityPage() {
   const handleResetFilters = () => {
     setActionFilter('all');
     setRoleFilter('all');
+    setDateFrom('');
+    setDateTo('');
     setSearchQuery('');
+    setExportError(null);
     setPage(1);
     if (searchParams.has('action')) {
       setSearchParams({});
+    }
+  };
+
+  const handleDownload = async (format: 'pdf' | 'csv') => {
+    if (downloadingFormat) return;
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      const msg = 'Start date cannot be after end date.';
+      setExportError(msg);
+      toast.error(msg);
+      return;
+    }
+    setExportError(null);
+    setDownloadingFormat(format);
+    try {
+      const blob = await analyticsService.exportSupervisorActivity(format, {
+        action: actionFilter !== 'all' ? actionFilter : undefined,
+        actor_role: roleFilter !== 'all' ? roleFilter : undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        search: debouncedSearch || undefined,
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerBlobDownload(blob, `wapol-audit-report-${stamp}.${format}`);
+      toast.success(`Audit report downloaded (${format.toUpperCase()}).`);
+    } catch (err) {
+      const msg = normalizeApiError(err).message || 'Failed to download audit report.';
+      setExportError(msg);
+      toast.error(msg);
+    } finally {
+      setDownloadingFormat(null);
     }
   };
 
@@ -148,7 +199,7 @@ export function SupervisorActivityPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <AppButton
             type="button"
             variant="outline"
@@ -159,13 +210,55 @@ export function SupervisorActivityPage() {
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Refresh Log
           </AppButton>
+
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleDownload('csv')}
+            isLoading={downloadingFormat === 'csv'}
+            loadingText="Downloading CSV..."
+            disabled={Boolean(downloadingFormat)}
+          >
+            <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Download CSV
+          </AppButton>
+
+          <AppButton
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => handleDownload('pdf')}
+            isLoading={downloadingFormat === 'pdf'}
+            loadingText="Downloading PDF..."
+            disabled={Boolean(downloadingFormat)}
+          >
+            <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Download PDF
+          </AppButton>
         </div>
       </div>
+
+      {exportError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#B91C1C]"
+        >
+          <span>{exportError}</span>
+          <button
+            type="button"
+            onClick={() => setExportError(null)}
+            className="font-medium underline underline-offset-2"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filter Toolbar */}
       <AppCard className="p-4">
         <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-          <div className="sm:col-span-5">
+          <div className="sm:col-span-4">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#646B66]"
@@ -228,18 +321,47 @@ export function SupervisorActivityPage() {
             />
           </div>
 
-          <div className="sm:col-span-2 flex justify-end">
+          <div className="sm:col-span-3 grid grid-cols-2 gap-2">
+            <AppInput
+              type="date"
+              aria-label="Filter start date"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(1);
+              }}
+              className="text-xs"
+            />
+            <AppInput
+              type="date"
+              aria-label="Filter end date"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(1);
+              }}
+              className="text-xs"
+            />
+          </div>
+        </div>
+
+        {(debouncedSearch || actionFilter !== 'all' || roleFilter !== 'all' || dateFrom || dateTo) && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F3F3F5] pt-2.5 text-xs text-[#737373]">
+            <span>
+              Downloads include all matching records for your active filters
+              {dateFrom || dateTo ? ` (${dateFrom || 'start'} to ${dateTo || 'today'})` : ''}.
+            </span>
             <AppButton
               type="button"
               variant="outline"
               size="sm"
               onClick={handleResetFilters}
-              className="w-full text-xs"
+              className="text-xs"
             >
               Reset Filters
             </AppButton>
           </div>
-        </div>
+        )}
       </AppCard>
 
       {/* Activity Log Data Table */}
@@ -259,11 +381,11 @@ export function SupervisorActivityPage() {
             No activity records found
           </h3>
           <p className="mt-1 max-w-sm text-xs text-[#8E8E93]">
-            {debouncedSearch || actionFilter !== 'all' || roleFilter !== 'all'
+            {debouncedSearch || actionFilter !== 'all' || roleFilter !== 'all' || dateFrom || dateTo
               ? 'No activity matches the current query filters. Try adjusting your parameters or reset filters.'
               : 'Audit actions will automatically stream here as supervisors review reports, assign technicians, and close work orders.'}
           </p>
-          {(debouncedSearch || actionFilter !== 'all' || roleFilter !== 'all') && (
+          {(debouncedSearch || actionFilter !== 'all' || roleFilter !== 'all' || dateFrom || dateTo) && (
             <AppButton
               type="button"
               variant="outline"

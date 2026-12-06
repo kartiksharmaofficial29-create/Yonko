@@ -58,6 +58,7 @@ class FinalAnalysisResponse(BaseModel):
     analysis_id: str
     raw_text: str
     normalized_text: str
+    spelling_corrections: List[dict] = Field(default_factory=list)
     extracted: ExtractedEntities
     suggested_category: str
     suggested_priority: str

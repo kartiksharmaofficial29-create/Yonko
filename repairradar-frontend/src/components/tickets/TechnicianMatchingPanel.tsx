@@ -185,13 +185,13 @@ export function TechnicianMatchingPanel({
 
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
                         <AvailabilityBadge availability={(match.availability as TechnicianAvailability) || 'available'} />
+                        {typeof match.years_of_experience === 'number' && match.years_of_experience > 0 && (
+                          <span className="font-medium text-[#525252]">
+                            {match.years_of_experience} yr{match.years_of_experience === 1 ? '' : 's'} exp
+                          </span>
+                        )}
                         <span className="text-[#737373]">
                           {match.active_ticket_count ?? match.current_active_tickets ?? 0} active tickets
-                        </span>
-                        <span className="font-mono font-semibold text-[#1A1A1A]">
-                          {isDeprioritized
-                            ? `Match Score: ${match.match_score} (Deprioritized)`
-                            : `Match Score: ${match.match_score}`}
                         </span>
                       </div>
                     </div>

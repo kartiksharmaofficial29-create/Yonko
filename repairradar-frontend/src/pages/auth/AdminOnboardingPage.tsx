@@ -3,11 +3,13 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { authService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
 import { useAuth } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { BrandWordmark } from '@/components/landing/LandingNavbar';
 import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
 
@@ -99,6 +101,8 @@ export function AdminOnboardingPage() {
     () => initialDraft?.onboardingToken ?? ''
   );
   const [showPassword, setShowPassword] = React.useState(false);
+  const [confirmPasteBlocked, setConfirmPasteBlocked] = React.useState(false);
+  const [copiedTenantInfo, setCopiedTenantInfo] = React.useState(false);
   const [resumeMode, setResumeMode] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
 
@@ -139,6 +143,33 @@ export function AdminOnboardingPage() {
     const firstMessage = Object.values(fieldErrors).find((item) => item?.message)?.message;
     if (firstMessage) {
       setServerError(firstMessage);
+    }
+  };
+
+  const handleCopyTenantInfo = async () => {
+    if (!registeredCompany) return;
+    const text = registeredCompany.company_code
+      ? `Company Name: ${registeredCompany.name}\nCompany ID: ${registeredCompany.company_code}`
+      : `Company Name: ${registeredCompany.name}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const el = document.createElement('textarea');
+        el.value = text;
+        el.setAttribute('readonly', '');
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      setCopiedTenantInfo(true);
+      toast.success('Company name and ID copied.');
+      window.setTimeout(() => setCopiedTenantInfo(false), 2000);
+    } catch {
+      toast.error('Could not copy company details.');
     }
   };
 
@@ -343,15 +374,14 @@ export function AdminOnboardingPage() {
         {/* Sidebar Nav */}
         <aside className="w-full md:w-[260px] shrink-0 bg-[#FAF9F9] p-7 md:p-8 border-b md:border-b-0 md:border-r border-[#E5E7EB] flex flex-col justify-between">
           <div>
-            {/* Brand Serif Logo */}
+            {/* Official WAPOL Brand Wordmark */}
             <div className="mb-10">
               <Link
                 to="/"
                 aria-label="WAPOL Home"
-                className="italic text-[#C9252B] font-bold text-4xl select-none inline-block"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                className="inline-flex items-center select-none transition-opacity hover:opacity-85"
               >
-                W.
+                <BrandWordmark />
               </Link>
             </div>
 
@@ -735,18 +765,39 @@ export function AdminOnboardingPage() {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                   <h3 className="text-2xl font-bold text-gray-900">Admin Signup</h3>
                   {registeredCompany && (
-                    <div className="bg-[#FAF9F9] border border-gray-200 border-l-2 border-l-[#27272A] rounded-r px-3 py-1.5 text-left flex flex-col gap-0.5">
-                      <span className="text-[9px] font-medium text-gray-500 uppercase leading-none tracking-wider">
-                        Company Tenant Registered
-                      </span>
-                      <span className="text-xs font-semibold text-gray-900 leading-tight">
-                        {registeredCompany.name}
-                      </span>
-                      {registeredCompany.company_code && (
-                        <span className="font-mono text-[10px] font-semibold text-gray-600 leading-tight">
-                          Company ID: {registeredCompany.company_code}
+                    <div className="bg-[#FAF9F9] border border-gray-200 border-l-2 border-l-[#27272A] rounded-r px-3 py-1.5 text-left flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[9px] font-medium text-gray-500 uppercase leading-none tracking-wider">
+                          Company Tenant Registered
                         </span>
-                      )}
+                        <span className="text-xs font-semibold text-gray-900 leading-tight">
+                          {registeredCompany.name}
+                        </span>
+                        {registeredCompany.company_code && (
+                          <span className="font-mono text-[10px] font-semibold text-gray-600 leading-tight">
+                            Company ID: {registeredCompany.company_code}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyTenantInfo}
+                        aria-label="Copy company name and ID"
+                        title="Copy company name and ID"
+                        className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded border border-gray-200 bg-white px-2 py-1 text-[10px] font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition cursor-pointer"
+                      >
+                        {copiedTenantInfo ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#0F766E]" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -847,6 +898,9 @@ export function AdminOnboardingPage() {
                         autoComplete="new-password"
                         placeholder="Create strong password"
                         aria-invalid={Boolean(adminForm.formState.errors.password)}
+                        onCopy={(e) => e.preventDefault()}
+                        onCut={(e) => e.preventDefault()}
+                        onDragStart={(e) => e.preventDefault()}
                         className="w-full bg-white border border-gray-300 focus:outline-none focus:border-[#9CA3AF] transition rounded-md px-4 py-2 text-sm text-gray-900 placeholder-gray-400 pr-10"
                         {...adminForm.register('password')}
                       />
@@ -908,9 +962,26 @@ export function AdminOnboardingPage() {
                       autoComplete="new-password"
                       placeholder="Re-enter password"
                       aria-invalid={Boolean(adminForm.formState.errors.password_confirm)}
+                      onPaste={(e) => {
+                        e.preventDefault();
+                        setConfirmPasteBlocked(true);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setConfirmPasteBlocked(true);
+                      }}
                       className="w-full bg-white border border-gray-300 focus:outline-none focus:border-[#9CA3AF] transition rounded-md px-4 py-2 text-sm text-gray-900 placeholder-gray-400"
-                      {...adminForm.register('password_confirm')}
+                      {...adminForm.register('password_confirm', {
+                        onChange: () => {
+                          if (confirmPasteBlocked) setConfirmPasteBlocked(false);
+                        },
+                      })}
                     />
+                    {confirmPasteBlocked && (
+                      <p role="status" className="text-[11px] text-[#9A6700]">
+                        Pasting is disabled. Please type your confirmation password manually.
+                      </p>
+                    )}
                     {adminForm.formState.errors.password_confirm?.message && (
                       <p role="alert" className="text-[11px] text-[#C9252B]">
                         {adminForm.formState.errors.password_confirm.message}

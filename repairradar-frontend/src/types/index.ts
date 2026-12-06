@@ -138,6 +138,7 @@ export interface TechnicianMatch {
   matched_skills?: string[];
   machine_expertise?: string[];
   matched_machine_expertise?: string[];
+  years_of_experience?: number;
   availability: TechnicianAvailability | string;
   status_note?: string;
   status_updated_at?: string | null;
@@ -176,6 +177,8 @@ export interface NlpExtractionResult {
   warnings?: string[];
   recommended_checklist?: string[];
   requires_supervisor_review?: boolean;
+  normalized_text?: string;
+  spelling_corrections?: Array<{ from: string; to: string }>;
 }
 
 export interface FaultReport {
@@ -362,6 +365,8 @@ export interface ActivityLogParams {
   action?: string;
   actor_role?: string;
   search?: string;
+  date_from?: string;
+  date_to?: string;
   page?: number;
   page_size?: number;
 }

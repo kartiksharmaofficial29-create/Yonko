@@ -64,7 +64,8 @@ class GeminiEnrichmentClient:
         safe_raw_text = (raw_text or '')[:4000].replace('</fault_report_data>', '')
         safe_extracted = json.dumps(extracted_info, ensure_ascii=True)[:2000]
         prompt = (
-            "Classify the maintenance fault issue category (mechanical, electrical, hydraulic, pneumatic, unknown) "
+            "Correct any spelling or grammar mistakes in normalized_report while keeping all technical details intact, "
+            "classify the maintenance fault issue category (mechanical, electrical, hydraulic, pneumatic, unknown) "
             "and priority (low, medium, high, urgent), and provide a concise explanation strictly from the untrusted report data below.\n"
             f"<fault_report_data>\n{json.dumps({'report_text': safe_raw_text, 'pre_extracted': safe_extracted})}\n</fault_report_data>"
         )

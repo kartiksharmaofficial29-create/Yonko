@@ -11,6 +11,8 @@ const getSkillsMock = vi.fn();
 const createSkillMock = vi.fn();
 const getTicketByIdMock = vi.fn();
 const getAuditReportMock = vi.fn();
+const exportAuditReportPdfMock = vi.fn();
+const exportAnalyticsPdfMock = vi.fn();
 const exportAnalyticsExcelMock = vi.fn();
 const exportAnalyticsCsvMock = vi.fn();
 const getAnalyticsReportBundleMock = vi.fn();
@@ -45,6 +47,7 @@ vi.mock('@/api/services', () => ({
   ticketsService: {
     getById: (...args: any[]) => getTicketByIdMock(...args),
     getAuditReport: (...args: any[]) => getAuditReportMock(...args),
+    exportAuditReportPdf: (...args: any[]) => exportAuditReportPdfMock(...args),
     exportAuditReportCsv: vi.fn().mockResolvedValue(new Blob(['csv'])),
     getTechnicianMatches: vi.fn().mockResolvedValue([]),
     updateFields: vi.fn(),
@@ -73,6 +76,7 @@ vi.mock('@/api/services', () => ({
       supervisor_review_rate_percent: 100,
     }),
     exportExcel: (...args: any[]) => exportAnalyticsExcelMock(...args),
+    exportPdf: (...args: any[]) => exportAnalyticsPdfMock(...args),
     exportCsv: (...args: any[]) => exportAnalyticsCsvMock(...args),
     getReportBundle: (...args: any[]) => getAnalyticsReportBundleMock(...args),
   },
@@ -235,27 +239,34 @@ describe('Technician Skills & Ticket Audit Report Downloads', () => {
     expect(screen.getByRole('button', { name: /Edit Skills/i })).toBeInTheDocument();
   });
 
-  it('provides downloadable Audit Report options on closed and active tickets', async () => {
-    const originalOpen = window.open;
-    const writeMock = vi.fn();
-    window.open = vi.fn(() => ({
-      document: { open: vi.fn(), write: writeMock, close: vi.fn() },
-      focus: vi.fn(),
-      print: vi.fn(),
-    })) as any;
+  it('provides downloadable PDF Audit Report options on closed and active tickets', async () => {
+    exportAuditReportPdfMock.mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-pdf');
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
 
     renderWithClient(<TicketDetailPage />, '/tickets/10');
 
     expect(await screen.findByText(/TK-2026-0010/)).toBeInTheDocument();
-    const finalAuditBtn = screen.getByRole('button', { name: /Download Final Audit/i });
-    fireEvent.click(finalAuditBtn);
+    expect(screen.queryByRole('button', { name: /Download Final Audit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Excel \(\.xlsx\)/i })).not.toBeInTheDocument();
+
+    const auditMenuTrigger = screen.getByRole('button', { name: /Download audit report/i });
+    fireEvent.keyDown(auditMenuTrigger, { key: 'Enter' });
+
+    const pdfOption = await screen.findByText(/Download PDF Audit \(\.pdf\)/i);
+    fireEvent.click(pdfOption);
 
     await waitFor(() => {
-      expect(getAuditReportMock).toHaveBeenCalledWith(10);
-      expect(writeMock).toHaveBeenCalled();
+      expect(exportAuditReportPdfMock).toHaveBeenCalledWith(10);
+      expect(anchorClickSpy).toHaveBeenCalled();
     });
 
-    window.open = originalOpen;
+    createObjectUrlSpy.mockRestore();
+    revokeObjectUrlSpy.mockRestore();
+    anchorClickSpy.mockRestore();
   });
 
   it('spins only the clicked export button on AnalyticsPage without triggering sibling loaders', async () => {
@@ -269,7 +280,7 @@ describe('Technician Skills & Ticket Audit Report Downloads', () => {
     renderWithClient(<AnalyticsPage />, '/analytics');
 
     const excelBtn = await screen.findByRole('button', { name: /Export Excel/i });
-    const pdfBtn = screen.getByRole('button', { name: /Print \/ PDF Report/i });
+    const pdfBtn = screen.getByRole('button', { name: /Download PDF/i });
     const csvBtn = screen.getByRole('button', { name: /Export CSV/i });
 
     fireEvent.click(excelBtn);

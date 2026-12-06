@@ -77,7 +77,7 @@ export function FaultReportsListPage() {
       header: 'Fault Description',
       render: (r) => (
         <p className="max-w-sm truncate text-xs text-[#525252]">
-          {r.raw_text || r.description}
+          {r.normalized_text || r.raw_text || r.description}
         </p>
       ),
     },

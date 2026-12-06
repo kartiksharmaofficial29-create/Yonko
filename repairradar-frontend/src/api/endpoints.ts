@@ -68,6 +68,7 @@ export const API_ENDPOINTS = {
     nlpPerformance: '/api/v1/analytics/nlp-performance/',
     export: '/api/v1/analytics/export/',
     supervisorActivity: '/api/v1/analytics/supervisor-activity/',
+    supervisorActivityExport: '/api/v1/analytics/supervisor-activity/export/',
     notifications: '/api/v1/analytics/notifications/',
     notificationsRead: '/api/v1/analytics/notifications/read/',
   },

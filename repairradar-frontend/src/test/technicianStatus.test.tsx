@@ -146,6 +146,6 @@ describe('Technician Daily Availability & NLP Deprioritization', () => {
     expect(screen.getByText('Recommended Match')).toBeInTheDocument();
     expect(screen.getByText('Hasan Tech')).toBeInTheDocument();
     expect(screen.getByText(/Excluded from NLP Search · Lowest Priority/i)).toBeInTheDocument();
-    expect(screen.getByText('Match Score: 0 (Deprioritized)')).toBeInTheDocument();
+    expect(screen.queryByText(/Match Score/i)).not.toBeInTheDocument();
   });
 });

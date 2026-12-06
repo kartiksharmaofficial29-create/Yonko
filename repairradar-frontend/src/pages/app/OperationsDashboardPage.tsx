@@ -42,7 +42,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
 import { TechnicianAvailabilityCard } from '@/components/technicians/TechnicianAvailabilityCard';
-import { openPrintableOperationsReport, triggerBlobDownload } from '@/utils/exportReport';
+import { triggerBlobDownload } from '@/utils/exportReport';
 import { cn, getInitials } from '@/lib/utils';
 
 const CARD_SHELL =
@@ -432,9 +432,17 @@ export function OperationsDashboardPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const bundle = await analyticsService.getReportBundle(trendDays);
-      openPrintableOperationsReport(bundle);
-      toast.success('Operations summary report generated.');
+      const blob = await analyticsService.exportPdf(trendDays);
+      const slug =
+        (user?.organization_name || 'wapol')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '') || 'wapol';
+      triggerBlobDownload(
+        blob,
+        `${slug}_operations_report_${new Date().toISOString().slice(0, 10)}.pdf`
+      );
+      toast.success('PDF operations report downloaded.');
     } catch (err) {
       toast.error(normalizeApiError(err).message);
     } finally {
@@ -737,7 +745,7 @@ export function OperationsDashboardPage() {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuItem onSelect={handleExportPrintableReport}>
                 <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
-                <span>Print / Save PDF Report</span>
+                <span>Download PDF Report</span>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={handleExportExcel}>
                 <FileSpreadsheet className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />

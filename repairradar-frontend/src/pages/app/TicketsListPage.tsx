@@ -24,7 +24,7 @@ import {
 import { CategoryBadge, PriorityBadge, StatusBadge } from '@/components/ui/AppBadge';
 import { Avatar } from '@/components/ui/Avatar';
 import { formatDateShort } from '@/lib/utils';
-import { openPrintableTicketAuditReport, triggerBlobDownload } from '@/utils/exportReport';
+import { triggerBlobDownload } from '@/utils/exportReport';
 import { canCreateFaultReport } from '@/utils/workflow';
 import type { MaintenanceCategory, Ticket, TicketPriority, TicketStatus } from '@/types';
 
@@ -112,9 +112,9 @@ export function TicketsListPage() {
     try {
       const safeNum = ticket.ticket_number.replace(/[^a-zA-Z0-9_-]+/g, '_') || `ticket_${ticket.id}`;
       if (format === 'pdf') {
-        const bundle = await ticketsService.getAuditReport(ticket.id);
-        openPrintableTicketAuditReport(bundle);
-        toast.success(`Audit dossier generated for ${ticket.ticket_number}.`);
+        const blob = await ticketsService.exportAuditReportPdf(ticket.id);
+        triggerBlobDownload(blob, `${safeNum}_audit_report.pdf`);
+        toast.success(`PDF audit report downloaded for ${ticket.ticket_number}.`);
       } else if (format === 'xlsx') {
         const blob = await ticketsService.exportAuditReportExcel(ticket.id);
         triggerBlobDownload(blob, `${safeNum}_audit_report.xlsx`);
@@ -240,7 +240,7 @@ export function TicketsListPage() {
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'pdf')}>
                 <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
-                <span>Print / Save PDF</span>
+                <span>Download PDF (.pdf)</span>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'csv')}>
                 <Download className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />

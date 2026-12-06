@@ -51,3 +51,21 @@ class NLPPipelineTests(unittest.TestCase):
             assert result["gemini_used"] is False
             assert "analysis_id" in result
             assert "suggested_category" in result
+
+    def test_spelling_auto_correction_before_extraction_and_normalized_text(self):
+        pipe = NLPPipeline()
+        noisy = "CNC #3 spindl makng grnding noice and excesive viberation, hydralic pump leek."
+        result = pipe.analyze(noisy)
+
+        corrected = result["normalized_text"]
+        assert "spindle" in corrected
+        assert "making" in corrected
+        assert "grinding" in corrected
+        assert "noise" in corrected
+        assert "excessive" in corrected
+        assert "vibration" in corrected
+        assert "hydraulic" in corrected
+        assert "leak" in corrected
+        assert "CNC" in corrected and "#3" in corrected
+        assert result["extracted"]["component"] in ("spindle", "pump")
+        assert len(result["spelling_corrections"]) >= 5

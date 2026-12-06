@@ -12,6 +12,7 @@ from apps.common.excel_export import (
     format_report_timestamp,
     sanitize_csv_cell,
 )
+from apps.analytics.pdf_export import build_ticket_audit_pdf
 from apps.common.permissions import (
     IsSupervisorOrAdmin,
     IsAssignedTechnicianOrSupervisorOrAdmin,
@@ -226,6 +227,8 @@ class TicketViewSet(viewsets.ModelViewSet):
     def perform_content_negotiation(self, request, force=False):
         fmt = (request.query_params.get('export_format') or '').lower()
         if self.action == 'audit_report':
+            if fmt == 'pdf':
+                return (self.get_renderers()[0], 'application/pdf')
             if fmt == 'csv':
                 return (self.get_renderers()[0], 'text/csv')
             if fmt == 'xlsx':
@@ -235,7 +238,7 @@ class TicketViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='audit-report')
     def audit_report(self, request, pk=None):
         """
-        Exports the full chronological audit report for a work order (JSON, XLSX Excel workbook, or CSV download).
+        Exports the full chronological audit report for a work order (JSON, PDF, XLSX Excel workbook, or CSV download).
         Scoped strictly by company & technician assignment permissions.
         """
         ticket = self.get_object()
@@ -243,6 +246,12 @@ class TicketViewSet(viewsets.ModelViewSet):
         export_format = (request.query_params.get('export_format') or 'json').lower()
         t = bundle['ticket']
         safe_num = ''.join(c if c.isalnum() or c in '-_' else '_' for c in t['ticket_number'])
+
+        if export_format == 'pdf':
+            pdf_bytes = build_ticket_audit_pdf(bundle)
+            response = HttpResponse(pdf_bytes, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{safe_num}_audit_report.pdf"'
+            return response
 
         if export_format == 'xlsx':
             xlsx_bytes = build_ticket_audit_xlsx(bundle)

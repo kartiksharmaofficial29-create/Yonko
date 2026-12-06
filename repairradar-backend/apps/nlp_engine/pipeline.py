@@ -117,6 +117,8 @@ class NLPPipeline:
             if gemini_out:
                 gemini_used = True
                 gemini_result_payload = gemini_out.model_dump()
+                if gemini_out.normalized_report and gemini_out.normalized_report.strip():
+                    normalized_text = gemini_out.normalized_report.strip()
                 
                 # Adopt enriched attributes if rule-based was weak/missing
                 if suggested_cat == "unknown" or confidence < threshold:
@@ -150,6 +152,7 @@ class NLPPipeline:
             analysis_id=analysis_id,
             raw_text=raw_text,
             normalized_text=normalized_text,
+            spelling_corrections=prep.get("spelling_corrections", []),
             extracted=ExtractedEntities(
                 machine_type=extracted.get("machine_type"),
                 component=extracted.get("component"),

@@ -155,12 +155,16 @@ class TicketService:
         """
         Computes explainable technician ranking for this ticket within the same company.
         """
+        component = None
+        if ticket.fault_report_id and isinstance(ticket.fault_report.nlp_result, dict):
+            component = (ticket.fault_report.nlp_result.get("extracted") or {}).get("component")
         matcher = TechnicianMatchingService()
         return matcher.match_technicians(
             category=ticket.category,
             machine_type=ticket.machine.machine_type,
-            report_text=ticket.description,
-            top_k=5,
+            component=component,
+            report_text=f"{ticket.title} {ticket.description}".strip(),
+            top_k=10,
             organization=ticket.organization,
         )
 

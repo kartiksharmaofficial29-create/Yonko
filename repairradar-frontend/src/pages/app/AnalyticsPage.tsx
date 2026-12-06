@@ -26,7 +26,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppSelect } from '@/components/ui/AppSelect';
-import { openPrintableOperationsReport, triggerBlobDownload } from '@/utils/exportReport';
+import { triggerBlobDownload } from '@/utils/exportReport';
 import { CATEGORY_META, TICKET_PRIORITY_META } from '@/utils/workflow';
 import type { MaintenanceCategory, TicketPriority } from '@/types';
 
@@ -91,9 +91,12 @@ export function AnalyticsPage() {
     if (exportMode) return;
     setExportMode('pdf');
     try {
-      const bundle = await analyticsService.getReportBundle(days);
-      openPrintableOperationsReport(bundle);
-      toast.success('Operations summary report generated.');
+      const blob = await analyticsService.exportPdf(days);
+      triggerBlobDownload(
+        blob,
+        `wapol-operations-report-${new Date().toISOString().slice(0, 10)}.pdf`
+      );
+      toast.success('Analytics PDF report downloaded.');
     } catch (err) {
       toast.error(normalizeApiError(err).message);
     } finally {
@@ -172,7 +175,7 @@ export function AnalyticsPage() {
               onClick={handleExportPrintableReport}
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>Print / PDF Report</span>
+              <span>Download PDF (.pdf)</span>
             </AppButton>
             <AppButton
               type="button"

@@ -639,7 +639,7 @@ export function buildTicketAuditReportHtml(bundle: TicketAuditReportBundle): str
 
     <h2>Reported Issue &amp; Resolution Summary</h2>
     <div class="desc-block">
-      <strong>Fault Description:</strong> ${escapeHtml(ticket.description || fault_report?.raw_text || '-')}
+      <strong>Fault Description:</strong> ${escapeHtml(ticket.description || fault_report?.normalized_text || fault_report?.raw_text || '-')}
       ${
         ticket.resolution_note
           ? `<br /><br /><strong>Resolution / Verification Summary:</strong> ${escapeHtml(ticket.resolution_note)}`

@@ -63,6 +63,10 @@ export function NewFaultReportPage() {
 
   const [activeReport, setActiveReport] = React.useState<FaultReport | null>(null);
   const [nlpResult, setNlpResult] = React.useState<NlpExtractionResult | null>(null);
+  const [spellingCorrections, setSpellingCorrections] = React.useState<
+    Array<{ from: string; to: string }>
+  >([]);
+  const [originalRawText, setOriginalRawText] = React.useState('');
 
   const [editComponent, setEditComponent] = React.useState('');
   const [editSymptoms, setEditSymptoms] = React.useState('');
@@ -85,8 +89,24 @@ export function NewFaultReportPage() {
 
   const hydrateExtraction = React.useCallback(
     (report: FaultReport, analysis: NlpExtractionResult) => {
+      const correctedText = (
+        report.normalized_text ||
+        analysis.normalized_text ||
+        report.raw_text ||
+        report.description ||
+        ''
+      ).trim();
+      const rawInput = (report.raw_text || report.description || '').trim();
+      const corrections =
+        analysis.spelling_corrections ?? report.nlp_result?.spelling_corrections ?? [];
+
       setActiveReport(report);
       setNlpResult(analysis);
+      setOriginalRawText(rawInput);
+      setSpellingCorrections(corrections);
+      if (correctedText) {
+        setDescription(correctedText);
+      }
       setEditComponent(analysis.component || '');
       setEditSymptoms((analysis.symptoms ?? []).join(', '));
       setEditImpact(analysis.production_impact || '');
@@ -94,8 +114,8 @@ export function NewFaultReportPage() {
       setEditPriority(report.final_priority || analysis.suggested_priority || 'medium');
       setEditSummary(
         analysis.component
-          ? `${analysis.component}: ${(analysis.symptoms ?? []).join(', ') || (report.raw_text || report.description || '').slice(0, 80)}`
-          : (report.raw_text || report.description || '').slice(0, 100)
+          ? `${analysis.component}: ${(analysis.symptoms ?? []).join(', ') || correctedText.slice(0, 80)}`
+          : correctedText.slice(0, 100)
       );
       setSupervisorConfirmed(false);
     },
@@ -126,6 +146,8 @@ export function NewFaultReportPage() {
     setFormError(null);
     setActiveReport(null);
     setNlpResult(null);
+    setSpellingCorrections([]);
+    setOriginalRawText('');
     setEditComponent('');
     setEditSymptoms('');
     setEditImpact('');
@@ -167,20 +189,23 @@ export function NewFaultReportPage() {
 
       const analyzedData = await faultReportsService.analyzeReport(targetReport.id);
       const updatedReport = await faultReportsService.getById(targetReport.id);
-      return {
-        report: updatedReport,
-        analysis: updatedReport.nlp_analysis || {
-          component: analyzedData.extracted?.component || '',
-          symptoms: analyzedData.extracted?.symptoms || [],
-          production_impact: analyzedData.extracted?.production_impact || '',
-          suggested_category: analyzedData.suggested_category || 'unknown',
-          suggested_priority: analyzedData.suggested_priority || 'medium',
-          confidence: analyzedData.confidence,
-          explanation: analyzedData.explanation,
-          recommended_checklist: analyzedData.recommended_checklist || [],
-          requires_supervisor_review: true,
-        },
-      };
+        return {
+          report: updatedReport,
+          analysis: updatedReport.nlp_analysis || {
+            component: analyzedData.extracted?.component || '',
+            symptoms: analyzedData.extracted?.symptoms || [],
+            production_impact:
+              analyzedData.extracted?.production_impact || analyzedData.extracted?.impact || '',
+            suggested_category: analyzedData.suggested_category || 'unknown',
+            suggested_priority: analyzedData.suggested_priority || 'medium',
+            confidence: analyzedData.confidence,
+            explanation: analyzedData.explanation,
+            recommended_checklist: analyzedData.recommended_checklist || [],
+            requires_supervisor_review: true,
+            normalized_text: analyzedData.normalized_text || updatedReport.normalized_text || '',
+            spelling_corrections: analyzedData.spelling_corrections || [],
+          },
+        };
     },
     onSuccess: ({ report, analysis }) => {
       hydrateExtraction(report, analysis);
@@ -355,11 +380,36 @@ export function NewFaultReportPage() {
               if (activeReport) {
                 setActiveReport(null);
                 setNlpResult(null);
+                setSpellingCorrections([]);
+                setOriginalRawText('');
               }
             }}
             disabled={isConverted}
             placeholder="Describe abnormal noise, temperature spike, leak, error indicator, and production impact..."
           />
+
+          {nlpResult &&
+            (spellingCorrections.length > 0 ||
+              (originalRawText && description && originalRawText !== description)) && (
+              <div
+                data-testid="nlp-spelling-corrections"
+                className="rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#334155]"
+              >
+                <span className="font-semibold text-[#1A1A1A]">
+                  Spelling auto-corrected after NLP analysis
+                </span>
+                {spellingCorrections.length > 0 && (
+                  <span className="ml-1.5 text-[#525252]">
+                    (
+                    {spellingCorrections
+                      .slice(0, 6)
+                      .map((c) => `${c.from} -> ${c.to}`)
+                      .join(', ')}
+                    {spellingCorrections.length > 6 ? ', ...' : ''})
+                  </span>
+                )}
+              </div>
+            )}
 
           {activeReport?.images && activeReport.images.length > 0 && (
             <div className="space-y-2">
@@ -513,6 +563,26 @@ export function NewFaultReportPage() {
                   onValueChange={(val) => setEditPriority(val as TicketPriority)}
                   options={PRIORITY_OPTIONS}
                 />
+              </div>
+
+              <div className="rounded-[8px] border border-[#EEEEEE] bg-[#FAFAFB] px-3.5 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="block text-[11px] font-medium text-[#737373]">
+                    Fault Summary (Auto-Corrected)
+                  </span>
+                  {(spellingCorrections.length > 0 ||
+                    (originalRawText && description && originalRawText !== description)) && (
+                    <span className="rounded bg-[#EEF5FC] px-2 py-0.5 text-[10px] font-medium text-[#1D4ED8]">
+                      Spelling corrected
+                    </span>
+                  )}
+                </div>
+                <p
+                  data-testid="corrected-fault-summary"
+                  className="mt-1 text-xs leading-relaxed text-[#1A1A1A]"
+                >
+                  {activeReport?.normalized_text || nlpResult.normalized_text || description}
+                </p>
               </div>
 
               {nlpResult.explanation && (

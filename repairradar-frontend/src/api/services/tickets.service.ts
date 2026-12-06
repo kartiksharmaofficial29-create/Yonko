@@ -129,6 +129,15 @@ export const ticketsService = {
     return data.data || data;
   },
 
+  async exportAuditReportPdf(id: string | number): Promise<Blob> {
+    const { data } = await apiClient.get(API_ENDPOINTS.tickets.auditReport(id), {
+      params: { export_format: 'pdf' },
+      headers: { Accept: 'application/pdf, */*' },
+      responseType: 'blob',
+    });
+    return data as Blob;
+  },
+
   async exportAuditReportCsv(id: string | number): Promise<Blob> {
     const { data } = await apiClient.get(API_ENDPOINTS.tickets.auditReport(id), {
       params: { export_format: 'csv' },

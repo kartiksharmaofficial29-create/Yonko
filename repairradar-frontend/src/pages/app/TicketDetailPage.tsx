@@ -39,7 +39,7 @@ import { AppSelect } from '@/components/ui/AppSelect';
 import { AppTextarea } from '@/components/ui/AppTextarea';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '@/components/ui/AppBadge';
 import { cn, formatDateTime } from '@/lib/utils';
-import { openPrintableTicketAuditReport, triggerBlobDownload } from '@/utils/exportReport';
+import { triggerBlobDownload } from '@/utils/exportReport';
 import {
   canAssignTechnician,
   getAllowedTransitions,
@@ -214,9 +214,10 @@ export function TicketDetailPage() {
     if (!ticket || auditDownloadMode) return;
     setAuditDownloadMode('pdf');
     try {
-      const bundle = await ticketsService.getAuditReport(ticket.id);
-      openPrintableTicketAuditReport(bundle);
-      toast.success(`Audit dossier generated for ${ticket.ticket_number}.`);
+      const blob = await ticketsService.exportAuditReportPdf(ticket.id);
+      const safeNum = ticket.ticket_number.replace(/[^a-zA-Z0-9_-]+/g, '_') || `ticket_${ticket.id}`;
+      triggerBlobDownload(blob, `${safeNum}_audit_report.pdf`);
+      toast.success(`PDF audit report downloaded for ${ticket.ticket_number}.`);
     } catch (err) {
       toast.error(normalizeApiError(err).message);
     } finally {
@@ -301,7 +302,7 @@ export function TicketDetailPage() {
               <DropdownMenuContent align="end" className="w-60">
                 <DropdownMenuItem onSelect={handleDownloadAuditPdf}>
                   <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
-                  <span>Print / Save PDF Audit</span>
+                  <span>Download PDF Audit (.pdf)</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={handleDownloadAuditExcel}>
                   <FileSpreadsheet className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
@@ -344,18 +345,6 @@ export function TicketDetailPage() {
                 </p>
               </div>
             </div>
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={auditDownloadMode !== null}
-              isLoading={auditDownloadMode === 'pdf'}
-              loadingText="Preparing..."
-              onClick={handleDownloadAuditPdf}
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Download Final Audit</span>
-            </AppButton>
           </div>
         )}
       </header>
@@ -702,26 +691,6 @@ export function TicketDetailPage() {
               <h2 className="text-sm font-semibold text-[#1A1A1A]">
                 Audit Trail &amp; Events
               </h2>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={auditDownloadMode !== null}
-                  onClick={handleDownloadAuditExcel}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0071E3] hover:underline disabled:opacity-50"
-                >
-                  <FileSpreadsheet className="h-3 w-3" aria-hidden="true" />
-                  {auditDownloadMode === 'xlsx' ? 'Exporting...' : 'Excel (.xlsx)'}
-                </button>
-                <button
-                  type="button"
-                  disabled={auditDownloadMode !== null}
-                  onClick={handleDownloadAuditCsv}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#52525B] hover:underline disabled:opacity-50"
-                >
-                  <Download className="h-3 w-3" aria-hidden="true" />
-                  {auditDownloadMode === 'csv' ? 'Exporting...' : 'CSV'}
-                </button>
-              </div>
             </div>
             <Timeline items={ticket.events || ticket.timeline} />
           </AppCard>
