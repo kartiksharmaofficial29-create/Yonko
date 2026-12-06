@@ -456,9 +456,9 @@ export function NewFaultReportPage() {
               {needsDetailCheck && !isConverted && (
                 <div
                   role="status"
-                  className="flex items-start gap-2 rounded-[8px] border border-[#F4DF9F] bg-[#FFF5D6] px-3.5 py-2.5 text-xs text-[#9A6700]"
+                  className="flex items-start gap-2 rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#334155]"
                 >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
                   <span>
                     Please verify the component, symptoms, category, and priority fields below before creating the work order.
                   </span>
@@ -534,7 +534,7 @@ export function NewFaultReportPage() {
                   <ul className="mt-1.5 space-y-1 text-xs text-[#262626]">
                     {nlpResult.recommended_checklist.slice(0, 4).map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#157A4B]" />
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071E3]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -545,7 +545,7 @@ export function NewFaultReportPage() {
               {/* Footer Action Gate */}
               {isConverted && linkedTicketId ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEEEEE] pt-4">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#157A4B]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F766E]">
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     Work order {activeReport?.ticket_number || `#${linkedTicketId}`} created
                   </span>

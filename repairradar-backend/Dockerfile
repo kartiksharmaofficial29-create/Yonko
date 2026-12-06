@@ -22,8 +22,13 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy project source code
 COPY . /app/
 
-# Collect static files
-RUN DJANGO_SETTINGS_MODULE=config.settings.test python manage.py collectstatic --noinput
+# Collect static files and drop root privileges
+RUN useradd --create-home --shell /bin/bash appuser && \
+    mkdir -p /app/media /app/staticfiles && \
+    DJANGO_SETTINGS_MODULE=config.settings.test python manage.py collectstatic --noinput && \
+    chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8000
 

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/layout/AppShell';
@@ -11,6 +11,10 @@ const listTechsMock = vi.fn();
 const getAnalyticsOverviewMock = vi.fn();
 const listMachinesMock = vi.fn();
 const getMyAvailabilityMock = vi.fn();
+const getNotificationsMock = vi.fn();
+const markNotificationsReadMock = vi.fn();
+const exportCsvMock = vi.fn();
+const getReportBundleMock = vi.fn();
 
 let mockAuthUser: any = {
   id: 15,
@@ -42,7 +46,10 @@ vi.mock('@/api/services', () => ({
   },
   analyticsService: {
     getOverview: (...args: any[]) => getAnalyticsOverviewMock(...args),
-    exportCsv: vi.fn(),
+    exportCsv: (...args: any[]) => exportCsvMock(...args),
+    getReportBundle: (...args: any[]) => getReportBundleMock(...args),
+    getNotifications: (...args: any[]) => getNotificationsMock(...args),
+    markNotificationsRead: (...args: any[]) => markNotificationsReadMock(...args),
   },
   machinesService: {
     list: (...args: any[]) => listMachinesMock(...args),
@@ -103,6 +110,54 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
       common_components: [],
     });
     listMachinesMock.mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
+    getNotificationsMock.mockResolvedValue({
+      unread_count: 1,
+      results: [
+        {
+          id: 99,
+          actor: 22,
+          actor_name: 'Maya Sup',
+          actor_role: 'supervisor',
+          title: 'Work Order Assigned: TK-2026-001',
+          message: 'TK-2026-001 (CNC Mill) was assigned to Hasan Tech.',
+          category: 'ticket',
+          link_url: '/tickets/1',
+          is_read: false,
+          created_at: '2026-12-05T10:00:00Z',
+        },
+      ],
+    });
+    markNotificationsReadMock.mockResolvedValue({ unread_count: 0 });
+    exportCsvMock.mockResolvedValue(new Blob(['WAPOL'], { type: 'text/csv' }));
+    getReportBundleMock.mockResolvedValue({
+      organization_name: 'blomer',
+      generated_at: '2026-12-05T10:00:00Z',
+      time_window_days: 7,
+      summary: {
+        total_tickets: 0,
+        open_tickets: 0,
+        assigned_tickets: 0,
+        in_progress_tickets: 0,
+        resolved_tickets: 0,
+        overdue_tickets: 0,
+        active_technicians_count: 0,
+        operational_machines_count: 0,
+        pending_reports_count: 0,
+      },
+      overview: {
+        time_window_days: 7,
+        total_tickets: 0,
+        tickets_by_status: {},
+        tickets_by_category: {},
+        tickets_by_priority: {},
+        tickets_trend_daily: [],
+        avg_resolution_time_hours: 0,
+        common_symptoms: [],
+        common_components: [],
+      },
+      tickets: [],
+      technicians: [],
+    });
     getMyAvailabilityMock.mockResolvedValue({
       technician_id: 9,
       name: 'Hasan Tech',
@@ -136,6 +191,10 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
     expect(screen.getByText('Open Work Orders')).toBeInTheDocument();
     expect(screen.getByText('In Progress Work')).toBeInTheDocument();
     expect(screen.getByText('Overdue (>48h Backlog)')).toBeInTheDocument();
+
+    // Unread notification badge renders in top bar for cross-role alerts
+    expect(await screen.findByTestId('notification-unread-badge')).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Export report' })).toBeInTheDocument();
 
     expect(screen.getByText('Active Maintenance Work Orders')).toBeInTheDocument();
     expect(screen.getByText('Internal Technicians')).toBeInTheDocument();
@@ -195,5 +254,21 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
     expect(screen.getByText('Work Distribution')).toBeInTheDocument();
     expect(screen.getByText('Work Queue Trend')).toBeInTheDocument();
     expect(screen.getByText('Workload Overview')).toBeInTheDocument();
+  });
+
+  it('simultaneously clears unread notification badge when opening and reading the notification bar', async () => {
+    renderOverviewWithShell();
+
+    const badge = await screen.findByTestId('notification-unread-badge');
+    expect(badge).toHaveTextContent('1');
+
+    const bellButton = screen.getByRole('button', { name: 'Operational notifications' });
+    fireEvent.pointerDown(bellButton, { button: 0, ctrlKey: false });
+    fireEvent.click(bellButton);
+
+    await waitFor(() => {
+      expect(markNotificationsReadMock).toHaveBeenCalledWith({ mark_all: true });
+      expect(screen.queryByTestId('notification-unread-badge')).not.toBeInTheDocument();
+    });
   });
 });

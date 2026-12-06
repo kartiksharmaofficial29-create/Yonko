@@ -1,15 +1,63 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
+from django.utils.text import slugify
 from rest_framework import serializers
 from apps.accounts.models import UserRole
 from .models import TechnicianProfile, Skill, AvailabilityStatus
 
 User = get_user_model()
 
+
+def _filter_allowed_skills_for_user(skills, request):
+    user = getattr(request, 'user', None) if request else None
+    org_id = getattr(user, 'organization_id', None)
+    if not org_id:
+        raise serializers.ValidationError("Authenticated user must belong to an active company workspace.")
+    for skill in skills:
+        if skill.organization_id is not None and skill.organization_id != org_id:
+            raise serializers.ValidationError(f"Skill '{skill.name}' does not belong to your company.")
+    return skills
+
+
 class SkillSerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=False, allow_blank=True, max_length=120)
+    is_custom = serializers.SerializerMethodField()
+
     class Meta:
         model = Skill
-        fields = ('id', 'name', 'slug', 'category')
+        fields = ('id', 'name', 'slug', 'category', 'organization', 'is_custom')
+        read_only_fields = ('id', 'organization', 'is_custom')
+        validators = []
+
+    def get_is_custom(self, obj):
+        return obj.organization_id is not None
+
+    def validate_name(self, value):
+        cleaned = (value or '').strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Skill name must be at least 2 characters.")
+        return cleaned
+
+    def validate(self, attrs):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        org = getattr(user, 'organization', None)
+        name = attrs.get('name', getattr(self.instance, 'name', '')).strip()
+        raw_slug = attrs.get('slug') or name
+        slug = slugify(raw_slug)[:120]
+        if not slug:
+            raise serializers.ValidationError({'name': 'Enter a valid skill name with alphanumeric characters.'})
+        attrs['slug'] = slug
+
+        conflict_qs = Skill.objects.filter(
+            Q(slug=slug) & (Q(organization=org) | Q(organization__isnull=True))
+        )
+        if self.instance is not None:
+            conflict_qs = conflict_qs.exclude(pk=self.instance.pk)
+        if conflict_qs.exists():
+            raise serializers.ValidationError({'name': f'Skill "{name}" already exists for your workspace.'})
+        return attrs
 
 
 class TechnicianProfileSerializer(serializers.ModelSerializer):
@@ -61,6 +109,12 @@ class TechnicianProfileSerializer(serializers.ModelSerializer):
             'updated_at',
         )
 
+    def validate_skill_ids(self, value):
+        request = self.context.get('request')
+        if request:
+            return _filter_allowed_skills_for_user(value, request)
+        return value
+
     def validate_availability(self, value):
         normalized = (value or '').strip().lower()
         if normalized == 'active':
@@ -70,6 +124,12 @@ class TechnicianProfileSerializer(serializers.ModelSerializer):
                 f"Invalid availability status. Allowed values: {', '.join(AvailabilityStatus.values)}."
             )
         return normalized
+
+    def validate_skill_ids(self, value):
+        request = self.context.get('request')
+        if request:
+            return _filter_allowed_skills_for_user(value, request)
+        return value
 
     def validate_email(self, value):
         email = (value or '').lower().strip()
@@ -115,6 +175,12 @@ class TechnicianSelfAvailabilitySerializer(serializers.Serializer):
     availability = serializers.CharField(required=True)
     status_note = serializers.CharField(max_length=255, required=False, allow_blank=True, default='')
 
+    def validate_skill_ids(self, value):
+        request = self.context.get('request')
+        if request:
+            return _filter_allowed_skills_for_user(value, request)
+        return value
+
     def validate_availability(self, value):
         normalized = (value or '').strip().lower()
         if normalized == 'active':
@@ -143,6 +209,12 @@ class CreateTechnicianSerializer(serializers.Serializer):
     expertise_description = serializers.CharField(required=False, allow_blank=True)
     service_area = serializers.CharField(max_length=150, required=False, allow_blank=True)
     years_of_experience = serializers.IntegerField(default=0, required=False)
+
+    def validate_skill_ids(self, value):
+        request = self.context.get('request')
+        if request:
+            return _filter_allowed_skills_for_user(value, request)
+        return value
 
     def validate_email(self, value):
         email = value.lower().strip()
@@ -189,6 +261,21 @@ class CreateTechnicianSerializer(serializers.Serializer):
                 profile.skills.set(skills)
 
         return profile
+
+
+class TechnicianSkillsUpdateSerializer(serializers.Serializer):
+    skill_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Skill.objects.all(),
+        many=True,
+        required=True,
+    )
+    expertise_description = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_skill_ids(self, value):
+        request = self.context.get('request')
+        if request:
+            return _filter_allowed_skills_for_user(value, request)
+        return value
 
 
 class TechnicianWorkloadSerializer(serializers.Serializer):

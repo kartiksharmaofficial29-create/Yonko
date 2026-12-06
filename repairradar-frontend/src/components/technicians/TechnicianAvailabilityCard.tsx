@@ -25,21 +25,21 @@ const DAILY_STATUS_OPTIONS: StatusOption[] = [
     label: 'Active',
     hint: 'Available for NLP dispatch & semantic matching',
     icon: CheckCircle2,
-    activeClass: 'border-[#B7E1CA] bg-[#E3F5EB] text-[#1D8855]',
+    activeClass: 'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]',
   },
   {
     value: 'unavailable',
     label: 'Unavailable',
     hint: 'Excluded from NLP search · Lowest dispatch priority',
     icon: Clock,
-    activeClass: 'border-[#F4DF9F] bg-[#FFF5D6] text-[#9A6700]',
+    activeClass: 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]',
   },
   {
     value: 'inactive',
     label: 'Inactive',
     hint: 'Off shift · Excluded from NLP search & dispatch',
     icon: Slash,
-    activeClass: 'border-[#F3C5B6] bg-[#FCEAE4] text-[#D96B54]',
+    activeClass: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
   },
 ];
 
@@ -87,6 +87,7 @@ export function TechnicianAvailabilityCard({
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['ticket'] });
       queryClient.invalidateQueries({ queryKey: ['supervisor-activity'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       await refreshUser();
       const label =
         DAILY_STATUS_OPTIONS.find((opt) => opt.value === updated.availability)?.label ??
@@ -180,7 +181,7 @@ export function TechnicianAvailabilityCard({
         </div>
 
         {currentAvailability !== 'available' && currentAvailability !== 'on_job' && (
-          <div className="flex items-center gap-2 rounded-[8px] bg-[#FCEAE4] px-3 py-2 text-[11px] text-[#D96B54]">
+          <div className="flex items-center gap-2 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[11px] text-[#B91C1C]">
             <PauseCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               Currently marked <strong>{currentAvailability}</strong> — excluded from automated NLP job matching until set back to Active.

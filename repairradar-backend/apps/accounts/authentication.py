@@ -4,9 +4,11 @@ App-scoped JWT authentication and cookie helpers for RepairRadar's two-app split
 - Field App (`field`): operational staff (`role in {'supervisor', 'technician'}`)
 """
 from django.conf import settings
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.authentication import CSRFCheck
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
+from apps.common.rls import set_postgres_tenant_context
 
 APP_ADMIN = 'admin'
 APP_FIELD = 'field'
@@ -103,6 +105,17 @@ def clear_auth_cookies(response, app_scope: str) -> None:
     response.delete_cookie(cookies['refresh'], path='/api/')
 
 
+def enforce_cookie_csrf(request) -> None:
+    """Enforces Django CSRF validation when credentials are read from HTTP cookies on unsafe methods."""
+    if request.method in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
+        return
+    check = CSRFCheck(lambda req: None)
+    check.process_request(request)
+    reason = check.process_view(request, None, (), {})
+    if reason:
+        raise PermissionDenied(f'CSRF Failed: {reason}')
+
+
 class AppScopedJWTAuthentication(JWTAuthentication):
     """
     Validates Bearer JWT tokens or app-specific HTTP-only cookies while enforcing:
@@ -120,14 +133,19 @@ class AppScopedJWTAuthentication(JWTAuthentication):
         if raw_token in (b'', b'null', b'undefined', b'None'):
             raw_token = None
 
+        used_cookie_auth = False
         if raw_token is None and app_header in VALID_APPS:
             cookie_name = APP_COOKIES[app_header]['access']
             cookie_val = (request.COOKIES.get(cookie_name) or '').strip()
             if cookie_val and cookie_val not in ('null', 'undefined', 'None'):
                 raw_token = cookie_val.encode('utf-8')
+                used_cookie_auth = True
 
         if raw_token is None:
             return None
+
+        if used_cookie_auth:
+            enforce_cookie_csrf(request)
 
         try:
             validated_token = self.get_validated_token(raw_token)
@@ -159,4 +177,5 @@ class AppScopedJWTAuthentication(JWTAuthentication):
         if token_org_id is not None and token_org_id != user.organization_id:
             raise AuthenticationFailed('Token company tenant does not match active user company.')
 
+        set_postgres_tenant_context(user.organization_id)
         return (user, validated_token)

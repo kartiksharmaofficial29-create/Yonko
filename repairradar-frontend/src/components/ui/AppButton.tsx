@@ -83,8 +83,10 @@ export const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
       >
         {isLoading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>{loadingText ?? children}</span>
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              {loadingText ?? children}
+            </span>
           </>
         ) : (
           children

@@ -20,3 +20,13 @@ PASSWORD_HASHERS = [
 ]
 
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+
+# High limits during general automated test suite; throttle tests override explicitly via @override_settings
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
+    'anon': '10000/min',
+    'user': '10000/min',
+    'auth_login': '10000/min',
+    'auth_onboarding': '10000/min',
+    'auth_password_reset': '10000/min',
+    'nlp_analyze': '10000/min',
+}

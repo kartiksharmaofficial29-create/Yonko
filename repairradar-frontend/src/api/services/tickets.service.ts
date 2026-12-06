@@ -7,7 +7,13 @@ import type {
   TicketListParams,
   TransitionTicketRequest,
 } from '../types';
-import type { PaginatedResponse, TechnicianMatch, Ticket, TicketActivity } from '@/types';
+import type {
+  PaginatedResponse,
+  TechnicianMatch,
+  Ticket,
+  TicketActivity,
+  TicketAuditReportBundle,
+} from '@/types';
 
 export const ticketsService = {
   async list(params?: TicketListParams, signal?: AbortSignal): Promise<PaginatedResponse<Ticket>> {
@@ -116,5 +122,30 @@ export const ticketsService = {
   async getSimilar(id: string | number, signal?: AbortSignal): Promise<any[]> {
     const { data } = await apiClient.get<any>(API_ENDPOINTS.tickets.similar(id), { signal });
     return data.data || (Array.isArray(data) ? data : []);
+  },
+
+  async getAuditReport(id: string | number, signal?: AbortSignal): Promise<TicketAuditReportBundle> {
+    const { data } = await apiClient.get<any>(API_ENDPOINTS.tickets.auditReport(id), { signal });
+    return data.data || data;
+  },
+
+  async exportAuditReportCsv(id: string | number): Promise<Blob> {
+    const { data } = await apiClient.get(API_ENDPOINTS.tickets.auditReport(id), {
+      params: { export_format: 'csv' },
+      headers: { Accept: 'text/csv, */*' },
+      responseType: 'blob',
+    });
+    return data as Blob;
+  },
+
+  async exportAuditReportExcel(id: string | number): Promise<Blob> {
+    const { data } = await apiClient.get(API_ENDPOINTS.tickets.auditReport(id), {
+      params: { export_format: 'xlsx' },
+      headers: {
+        Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*',
+      },
+      responseType: 'blob',
+    });
+    return data as Blob;
   },
 };

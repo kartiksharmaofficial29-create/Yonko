@@ -30,7 +30,7 @@ export function Timeline({ items }: { items?: TicketActivity[] }) {
         <li key={item.id} className="relative">
           <span
             aria-hidden="true"
-            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#F4C13E]"
+            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#0071E3]"
           />
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-xs font-semibold text-[#1A1A1A]">{formatActionTitle(item)}</p>

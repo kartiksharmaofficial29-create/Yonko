@@ -164,7 +164,7 @@ export function KnowledgeBasePage() {
         role="note"
         className="flex items-center gap-3 rounded-[10px] border border-[#EEEEEE] bg-white px-4 py-3 text-xs font-medium text-[#1A1A1A] shadow-[0_1px_4px_rgba(0,0,0,0.02)]"
       >
-        <ShieldAlert className="h-4 w-4 shrink-0 text-[#157A4B]" aria-hidden="true" />
+        <ShieldAlert className="h-4 w-4 shrink-0 text-[#0071E3]" aria-hidden="true" />
         <span className="font-mono uppercase tracking-wider text-[#525252]">
           For use by authorized maintenance personnel only.
         </span>

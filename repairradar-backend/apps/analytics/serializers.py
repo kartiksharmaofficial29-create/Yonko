@@ -56,3 +56,22 @@ class ActivityLogSerializer(serializers.ModelSerializer):
             'created_at',
         )
         read_only_fields = fields
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import Notification
+        model = Notification
+        fields = (
+            'id',
+            'actor',
+            'actor_name',
+            'actor_role',
+            'title',
+            'message',
+            'category',
+            'link_url',
+            'is_read',
+            'created_at',
+        )
+        read_only_fields = fields

@@ -1,9 +1,14 @@
+import os
 import sys
 import io
 import requests
 from PIL import Image
 
-BASE_URL = "http://localhost:8000/api/v1"
+BASE_URL = os.environ.get("WAPOL_API_BASE_URL", "http://localhost:8000/api/v1")
+E2E_ADMIN_EMAIL = os.environ.get("WAPOL_E2E_ADMIN_EMAIL", "admin@repairradar.com")
+E2E_ADMIN_PASSWORD = os.environ.get("WAPOL_E2E_ADMIN_PASSWORD", "")
+E2E_SUP_PASSWORD = os.environ.get("WAPOL_E2E_SUP_PASSWORD", "")
+E2E_TECH_PASSWORD = os.environ.get("WAPOL_E2E_TECH_PASSWORD", "")
 
 def create_test_image():
     img_byte_arr = io.BytesIO()
@@ -18,10 +23,14 @@ def run_e2e_verification():
     print("=" * 65)
 
     # 1. Admin Authentication
+    if not E2E_ADMIN_PASSWORD or not E2E_SUP_PASSWORD or not E2E_TECH_PASSWORD:
+        raise RuntimeError(
+            "Set WAPOL_E2E_ADMIN_PASSWORD, WAPOL_E2E_SUP_PASSWORD, and WAPOL_E2E_TECH_PASSWORD env vars before running E2E script."
+        )
     print("\n[Step 1] Admin Authentication & Verification...")
     admin_login_res = requests.post(f"{BASE_URL}/auth/login/", json={
-        "email": "admin@repairradar.com",
-        "password": "Admin123!"
+        "email": E2E_ADMIN_EMAIL,
+        "password": E2E_ADMIN_PASSWORD
     })
     assert admin_login_res.status_code == 200, f"Admin login failed: {admin_login_res.text}"
     admin_data = admin_login_res.json()
@@ -41,7 +50,7 @@ def run_e2e_verification():
     tech_create_payload = {
         "email": tech_email,
         "full_name": "Marcus Vance",
-        "password": "TechPassword123!",
+        "password": E2E_TECH_PASSWORD,
         "phone_number": "+15550199",
         "service_area": "Sector 4B",
         "years_of_experience": 6,
@@ -67,8 +76,8 @@ def run_e2e_verification():
         "email": sup_email,
         "full_name": "Elena Rostova",
         "phone_number": "+15550144",
-        "password": "SupervisorPassword123!",
-        "password_confirm": "SupervisorPassword123!"
+        "password": E2E_SUP_PASSWORD,
+        "password_confirm": E2E_SUP_PASSWORD
     }
     reg_res = requests.post(f"{BASE_URL}/auth/register/", json=sup_register_payload)
     if reg_res.status_code == 201:
@@ -79,7 +88,7 @@ def run_e2e_verification():
     # Log in as Supervisor
     sup_login_res = requests.post(f"{BASE_URL}/auth/login/", json={
         "email": sup_email,
-        "password": "SupervisorPassword123!"
+        "password": E2E_SUP_PASSWORD
     })
     assert sup_login_res.status_code == 200, f"Supervisor login failed: {sup_login_res.text}"
     sup_token = sup_login_res.json()["tokens"]["access"]
@@ -180,7 +189,7 @@ def run_e2e_verification():
     print("\n[Step 9] Technician Workflow & IDOR Verification...")
     tech_login_res = requests.post(f"{BASE_URL}/auth/login/", json={
         "email": tech_email,
-        "password": "TechPassword123!"
+        "password": E2E_TECH_PASSWORD
     })
     assert tech_login_res.status_code == 200, f"Tech login failed: {tech_login_res.text}"
     tech_token = tech_login_res.json()["tokens"]["access"]

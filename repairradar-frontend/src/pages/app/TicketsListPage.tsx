@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FilePlus2, RotateCcw } from 'lucide-react';
+import { ChevronDown, Download, FilePlus2, FileSpreadsheet, FileText, RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import { techniciansService, ticketsService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
 import { useAuth } from '@/store/authStore';
@@ -14,9 +15,16 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { Pagination } from '@/components/common/Pagination';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppSelect } from '@/components/ui/AppSelect';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '@/components/ui/AppBadge';
 import { Avatar } from '@/components/ui/Avatar';
 import { formatDateShort } from '@/lib/utils';
+import { openPrintableTicketAuditReport, triggerBlobDownload } from '@/utils/exportReport';
 import { canCreateFaultReport } from '@/utils/workflow';
 import type { MaintenanceCategory, Ticket, TicketPriority, TicketStatus } from '@/types';
 
@@ -39,8 +47,9 @@ export function TicketsListPage() {
   const [technicianId, setTechnicianId] = React.useState<string>(
     searchParams.get('technician_id') ?? 'all'
   );
-  const ordering = '-created_at';
+  const [ordering, setOrdering] = React.useState<string>('-created_at');
   const [page, setPage] = React.useState(1);
+  const [exportingId, setExportingId] = React.useState<string | number | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -93,8 +102,33 @@ export function TicketsListPage() {
     setCategory('all');
     setPriority('all');
     setTechnicianId('all');
+    setOrdering('-created_at');
     setPage(1);
     setSearchParams({});
+  };
+
+  const handleRowAuditDownload = async (ticket: Ticket, format: 'pdf' | 'xlsx' | 'csv') => {
+    setExportingId(ticket.id);
+    try {
+      const safeNum = ticket.ticket_number.replace(/[^a-zA-Z0-9_-]+/g, '_') || `ticket_${ticket.id}`;
+      if (format === 'pdf') {
+        const bundle = await ticketsService.getAuditReport(ticket.id);
+        openPrintableTicketAuditReport(bundle);
+        toast.success(`Audit dossier generated for ${ticket.ticket_number}.`);
+      } else if (format === 'xlsx') {
+        const blob = await ticketsService.exportAuditReportExcel(ticket.id);
+        triggerBlobDownload(blob, `${safeNum}_audit_report.xlsx`);
+        toast.success(`Excel audit report (.xlsx) downloaded for ${ticket.ticket_number}.`);
+      } else {
+        const blob = await ticketsService.exportAuditReportCsv(ticket.id);
+        triggerBlobDownload(blob, `${safeNum}_audit_report.csv`);
+        toast.success(`CSV audit log downloaded for ${ticket.ticket_number}.`);
+      }
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setExportingId(null);
+    }
   };
 
   const columns: DataTableColumn<Ticket>[] = [
@@ -176,6 +210,45 @@ export function TicketsListPage() {
         <span className="font-mono text-xs text-[#737373]">
           {formatDateShort(t.created_at)}
         </span>
+      ),
+    },
+    {
+      key: 'audit',
+      header: 'Audit',
+      render: (t) => (
+        <div onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={`Download audit report for ${t.ticket_number}`}
+                isLoading={exportingId === t.id}
+                loadingText="Exporting..."
+                className="h-7 px-2.5 text-xs text-[#1D1D1F]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Audit</span>
+                <ChevronDown className="h-3 w-3 text-[#8E8E93]" aria-hidden="true" />
+              </AppButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'xlsx')}>
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                <span>Excel Audit (.xlsx)</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'pdf')}>
+                <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
+                <span>Print / Save PDF</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'csv')}>
+                <Download className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
+                <span>CSV Audit Log</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       ),
     },
   ];
@@ -306,6 +379,11 @@ export function TicketsListPage() {
         error={ticketsQuery.isError ? normalizeApiError(ticketsQuery.error).message : null}
         onRetry={() => ticketsQuery.refetch()}
         onRowClick={(ticket) => navigate(`/tickets/${ticket.id}`)}
+        sortValue={ordering}
+        onSortChange={(next) => {
+          setOrdering(next);
+          setPage(1);
+        }}
         emptyTitle={
           user?.role === 'technician'
             ? 'No tickets currently assigned to you'

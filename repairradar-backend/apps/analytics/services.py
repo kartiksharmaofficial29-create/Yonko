@@ -200,3 +200,240 @@ class AnalyticsService:
             )
         except Exception:
             return None
+
+    @classmethod
+    def get_export_report_bundle(cls, days: int = 30, organization=None) -> dict:
+        """
+        Builds a rich structured operations report bundle for CSV and formatted HTML/PDF exports.
+        """
+        summary = cls.get_dashboard_summary(organization=organization)
+        overview = cls.get_analytics_overview(days=days, organization=organization)
+
+        tickets_qs = (
+            Ticket.objects.filter(organization=organization)
+            .select_related('machine', 'assigned_technician__user')
+            .order_by('-created_at')[:50]
+            if organization
+            else Ticket.objects.select_related('machine', 'assigned_technician__user').order_by('-created_at')[:50]
+        )
+        techs_qs = (
+            TechnicianProfile.objects.filter(user__organization=organization)
+            .select_related('user')
+            .order_by('user__full_name')
+            if organization
+            else TechnicianProfile.objects.select_related('user').order_by('user__full_name')
+        )
+
+        tickets_rows = [
+            {
+                "ticket_number": t.ticket_number,
+                "title": t.title,
+                "machine": t.machine.name if t.machine else "-",
+                "category": t.category,
+                "priority": t.priority,
+                "status": t.status,
+                "assignee": t.assigned_technician.user.full_name if t.assigned_technician else "Unassigned",
+                "created_at": t.created_at.isoformat() if t.created_at else "",
+            }
+            for t in tickets_qs
+        ]
+        technician_rows = [
+            {
+                "name": p.user.full_name,
+                "employee_code": p.employee_code or f"TECH-{p.id:04d}",
+                "availability": p.availability,
+                "service_area": p.service_area or "-",
+                "active_tickets": p.active_tickets_count,
+                "status_note": p.status_note or "",
+            }
+            for p in techs_qs
+        ]
+
+        return {
+            "organization_name": organization.name if organization else "WAPOL Operations",
+            "generated_at": timezone.now().isoformat(),
+            "time_window_days": days,
+            "summary": summary,
+            "overview": overview,
+            "tickets": tickets_rows,
+            "technicians": technician_rows,
+        }
+
+
+class NotificationService:
+    """
+    Creates targeted, role-scoped notifications whenever requests, tickets, notes,
+    or technician availability updates circulate between Admin, Supervisor, and Technician roles.
+    """
+
+    @classmethod
+    def send(
+        cls,
+        *,
+        organization,
+        recipients,
+        actor=None,
+        title: str,
+        message: str,
+        category: str = 'ticket',
+        link_url: str = '/tickets',
+    ):
+        try:
+            from .models import Notification
+
+            if not organization:
+                return []
+
+            actor_id = getattr(actor, 'id', None) if actor and getattr(actor, 'is_authenticated', False) else None
+            actor_name = (
+                getattr(actor, 'full_name', None)
+                or getattr(actor, 'email', None)
+                or 'System'
+            ) if actor_id else 'System'
+            actor_role = getattr(actor, 'role', 'system') if actor_id else 'system'
+
+            seen_ids = set()
+            objects = []
+            for user in recipients:
+                if not user or not getattr(user, 'id', None):
+                    continue
+                if not getattr(user, 'is_active', True):
+                    continue
+                if actor_id and user.id == actor_id:
+                    continue
+                if user.id in seen_ids:
+                    continue
+                seen_ids.add(user.id)
+                objects.append(
+                    Notification(
+                        organization=organization,
+                        recipient=user,
+                        actor_id=actor_id,
+                        actor_name=actor_name,
+                        actor_role=actor_role,
+                        title=title[:200],
+                        message=message,
+                        category=category,
+                        link_url=link_url[:255],
+                    )
+                )
+            if not objects:
+                return []
+            return Notification.objects.bulk_create(objects)
+        except Exception:
+            return []
+
+    @classmethod
+    def _supervisors_and_admins(cls, organization):
+        from django.contrib.auth import get_user_model
+        from apps.accounts.models import UserRole
+
+        User = get_user_model()
+        return list(
+            User.objects.filter(
+                organization=organization,
+                is_active=True,
+                role__in=[UserRole.ADMIN, UserRole.SUPERVISOR],
+            )
+        )
+
+    @classmethod
+    def notify_ticket_assigned(cls, ticket, technician_profile, actor, is_reassignment: bool = False):
+        recipients = [technician_profile.user] + cls._supervisors_and_admins(ticket.organization)
+        verb = "Reassigned" if is_reassignment else "Assigned"
+        cls.send(
+            organization=ticket.organization,
+            recipients=recipients,
+            actor=actor,
+            title=f"Work Order {verb}: {ticket.ticket_number}",
+            message=f"{ticket.ticket_number} ({ticket.machine.name}) was {verb.lower()} to {technician_profile.user.full_name}.",
+            category='ticket',
+            link_url=f"/tickets/{ticket.id}",
+        )
+
+    @classmethod
+    def notify_ticket_transition(cls, ticket, from_status: str, to_status: str, actor, note: str = None):
+        recipients = cls._supervisors_and_admins(ticket.organization)
+        if ticket.assigned_technician_id:
+            recipients.append(ticket.assigned_technician.user)
+        if ticket.created_by_id:
+            recipients.append(ticket.created_by)
+
+        status_label = to_status.replace('_', ' ').title()
+        msg = f"{ticket.ticket_number} ({ticket.machine.name}) moved from {from_status.replace('_', ' ')} to {status_label}."
+        if note:
+            msg += f" Note: {note[:120]}"
+
+        cls.send(
+            organization=ticket.organization,
+            recipients=recipients,
+            actor=actor,
+            title=f"{ticket.ticket_number} Marked {status_label}",
+            message=msg,
+            category='ticket',
+            link_url=f"/tickets/{ticket.id}",
+        )
+
+    @classmethod
+    def notify_ticket_note(cls, ticket, actor, note: str):
+        recipients = cls._supervisors_and_admins(ticket.organization)
+        if ticket.assigned_technician_id:
+            recipients.append(ticket.assigned_technician.user)
+        if ticket.created_by_id:
+            recipients.append(ticket.created_by)
+
+        actor_label = getattr(actor, 'full_name', 'Team member')
+        cls.send(
+            organization=ticket.organization,
+            recipients=recipients,
+            actor=actor,
+            title=f"New Note on {ticket.ticket_number}",
+            message=f"{actor_label} commented: {note[:140]}",
+            category='ticket',
+            link_url=f"/tickets/{ticket.id}",
+        )
+
+    @classmethod
+    def notify_fault_report_created(cls, report, actor):
+        recipients = cls._supervisors_and_admins(report.organization)
+        cls.send(
+            organization=report.organization,
+            recipients=recipients,
+            actor=actor,
+            title=f"New Fault Report FR-{report.id}",
+            message=f"Fault logged for {report.machine.name}: {report.raw_text[:120]}",
+            category='fault_report',
+            link_url=f"/reports/new?reportId={report.id}",
+        )
+
+    @classmethod
+    def notify_ticket_converted(cls, report, ticket, actor):
+        recipients = cls._supervisors_and_admins(ticket.organization)
+        cls.send(
+            organization=ticket.organization,
+            recipients=recipients,
+            actor=actor,
+            title=f"Work Order Created: {ticket.ticket_number}",
+            message=f"Fault report FR-{report.id} ({report.machine.name}) converted to {ticket.ticket_number}.",
+            category='ticket',
+            link_url=f"/tickets/{ticket.id}",
+        )
+
+    @classmethod
+    def notify_technician_availability(cls, profile, actor, previous_status: str, new_status: str, status_note: str = ''):
+        org = getattr(profile.user, 'organization', None)
+        if not org:
+            return
+        recipients = cls._supervisors_and_admins(org) + [profile.user]
+        msg = f"{profile.user.full_name} changed availability from {previous_status.replace('_', ' ')} to {new_status.replace('_', ' ')}."
+        if status_note:
+            msg += f" Note: {status_note[:100]}"
+        cls.send(
+            organization=org,
+            recipients=recipients,
+            actor=actor,
+            title=f"Technician Availability: {profile.user.full_name}",
+            message=msg,
+            category='technician',
+            link_url="/technicians",
+        )

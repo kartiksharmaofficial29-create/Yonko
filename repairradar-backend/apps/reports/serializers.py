@@ -13,6 +13,7 @@ class EvidenceImageSerializer(serializers.ModelSerializer):
 
 
 class FaultReportCreateSerializer(serializers.ModelSerializer):
+    raw_text = serializers.CharField(max_length=4000)
     images = serializers.ListField(
         child=serializers.ImageField(),
         required=False,
@@ -102,6 +103,23 @@ class FaultReportReviewSerializer(serializers.ModelSerializer):
             data['status'] = FaultReportStatus.UNDER_REVIEW
 
         return super().to_internal_value(data)
+
+    def validate_machine(self, machine):
+        request = self.context.get('request')
+        user = request.user if request and request.user.is_authenticated else None
+        user_org_id = getattr(user, 'organization_id', None) if user else None
+        instance_org_id = getattr(self.instance, 'organization_id', None) if self.instance else None
+        expected_org_id = user_org_id or instance_org_id
+
+        if expected_org_id and machine.organization_id != expected_org_id:
+            raise serializers.ValidationError("Selected machine does not belong to your company.")
+        if (
+            self.instance is not None
+            and self.instance.status == FaultReportStatus.CONVERTED_TO_TICKET
+            and machine.id != self.instance.machine_id
+        ):
+            raise serializers.ValidationError("Cannot reassign machine after work order conversion.")
+        return machine
 
 
 class FaultReportDetailSerializer(serializers.ModelSerializer):

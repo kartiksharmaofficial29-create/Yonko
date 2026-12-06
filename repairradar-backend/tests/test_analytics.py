@@ -55,8 +55,19 @@ class AnalyticsTests(APITestCase):
         # CSV export
         resp_csv = self.client.get('/api/v1/analytics/export/?format=csv')
         assert resp_csv.status_code == status.HTTP_200_OK
-        assert resp_csv['Content-Type'] == 'text/csv'
-        assert b'Total Tickets' in resp_csv.content
+        assert resp_csv['Content-Type'].startswith('text/csv')
+        assert b'Total Work Orders' in resp_csv.content
+
+        # Formatted Excel (.xlsx) export
+        import io
+        from openpyxl import load_workbook
+        resp_xlsx = self.client.get('/api/v1/analytics/export/?export_format=xlsx')
+        assert resp_xlsx.status_code == status.HTTP_200_OK
+        assert resp_xlsx['Content-Type'] == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        wb = load_workbook(io.BytesIO(resp_xlsx.content))
+        assert 'Executive Summary' in wb.sheetnames
+        assert 'Work Orders' in wb.sheetnames
+        assert 'Technician Roster' in wb.sheetnames
 
     def test_supervisor_activity_log_permissions_and_listing(self):
         from apps.analytics.models import ActivityLog

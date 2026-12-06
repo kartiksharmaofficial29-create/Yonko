@@ -29,10 +29,10 @@ import {
 type BadgeTone = 'neutral' | 'amber' | 'green' | 'red';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'border-transparent bg-[#F5F5F7] text-[#525252]',
-  amber: 'border-transparent bg-[#FFF5D6] text-[#9A6700]',
-  green: 'border-transparent bg-[#E3F5EB] text-[#1D8855]',
-  red: 'border-transparent bg-[#FCEAE4] text-[#D96B54]',
+  neutral: 'border-[#E5E7EB] bg-[#F8FAFC] text-[#475569]',
+  amber: 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]',
+  green: 'border-[#CCFBF1] bg-[#F0FDFA] text-[#0F766E]',
+  red: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
 };
 
 const DARK_SURFACE_TONE_CLASSES: Record<BadgeTone, string> = {

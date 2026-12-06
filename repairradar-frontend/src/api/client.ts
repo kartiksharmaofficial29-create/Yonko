@@ -41,7 +41,7 @@ export const tokenStorage = {
   getAccessToken(): string | null {
     if (isValidStoredToken(memoryAccessToken)) return memoryAccessToken;
     try {
-      const stored = localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY);
+      const stored = sessionStorage.getItem(ACCESS_TOKEN_KEY);
       if (!isValidStoredToken(stored)) return null;
       memoryAccessToken = stored;
       return stored;
@@ -52,7 +52,7 @@ export const tokenStorage = {
 
   getRefreshToken(): string | null {
     try {
-      const stored = localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
+      const stored = sessionStorage.getItem(REFRESH_TOKEN_KEY);
       return isValidStoredToken(stored) ? stored : null;
     } catch {
       return null;
@@ -62,11 +62,12 @@ export const tokenStorage = {
   setTokens(access: string, refresh?: string): void {
     memoryAccessToken = access;
     try {
-      localStorage.setItem(ACCESS_TOKEN_KEY, access);
+      // Keep session credentials scoped to sessionStorage (never persisted in localStorage across restarts)
       sessionStorage.setItem(ACCESS_TOKEN_KEY, access);
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
       if (refresh) {
-        localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
         sessionStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+        localStorage.removeItem(REFRESH_TOKEN_KEY);
       }
     } catch {
       // Storage unavailable or quota exceeded
@@ -75,7 +76,7 @@ export const tokenStorage = {
 
   getCachedUser<T>(): T | null {
     try {
-      const raw = localStorage.getItem(USER_CACHE_KEY) || sessionStorage.getItem(USER_CACHE_KEY);
+      const raw = sessionStorage.getItem(USER_CACHE_KEY);
       return raw ? (JSON.parse(raw) as T) : null;
     } catch {
       return null;
@@ -85,8 +86,8 @@ export const tokenStorage = {
   setCachedUser(user: unknown): void {
     try {
       const serialized = JSON.stringify(user);
-      localStorage.setItem(USER_CACHE_KEY, serialized);
       sessionStorage.setItem(USER_CACHE_KEY, serialized);
+      localStorage.removeItem(USER_CACHE_KEY);
     } catch {
       // Storage unavailable
     }
@@ -301,7 +302,7 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
         };
       }
       return {
-        message: `Unable to reach the authentication server at ${API_BASE_URL}. Ensure the backend server is running and accessible.`,
+        message: 'Unable to reach the operations server. Ensure the backend service is running and accessible.',
         isNetworkError: true,
       };
     }

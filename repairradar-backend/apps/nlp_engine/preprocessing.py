@@ -5,12 +5,16 @@ Cleans raw report text while preserving critical negations and technical termino
 import re
 from typing import Dict, Any, List
 
+MAX_PREPROCESS_TEXT_LENGTH = 4000
+
+
 class TextPreprocessor:
     def __init__(self):
+        # Bounded non-overlapping negation patterns prevent ReDoS backtracking on arbitrary text
         self.negation_patterns = [
-            re.compile(r'\bno\s+([a-z\s]+)', re.IGNORECASE),
-            re.compile(r'\bnot\s+([a-z\s]+)', re.IGNORECASE),
-            re.compile(r'\bwithout\s+([a-z\s]+)', re.IGNORECASE),
+            re.compile(r'\bno\s+([a-z]+(?:\s+[a-z]+){0,6})', re.IGNORECASE),
+            re.compile(r'\bnot\s+([a-z]+(?:\s+[a-z]+){0,6})', re.IGNORECASE),
+            re.compile(r'\bwithout\s+([a-z]+(?:\s+[a-z]+){0,6})', re.IGNORECASE),
         ]
 
     def preprocess(self, raw_text: str) -> Dict[str, Any]:
@@ -32,6 +36,7 @@ class TextPreprocessor:
                 "negated_clauses": [],
             }
 
+        raw_text = raw_text[:MAX_PREPROCESS_TEXT_LENGTH]
         # 1. Normalize line breaks and tabs
         text = raw_text.replace('\r\n', '\n').replace('\r', '\n').replace('\t', ' ')
 

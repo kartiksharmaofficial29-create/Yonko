@@ -4,6 +4,8 @@ from .views import (
     NLPPerformanceView,
     AnalyticsExportView,
     SupervisorActivityView,
+    NotificationListView,
+    NotificationMarkReadView,
 )
 
 app_name = 'analytics'
@@ -13,4 +15,6 @@ urlpatterns = [
     path('nlp-performance/', NLPPerformanceView.as_view(), name='nlp_performance'),
     path('export/', AnalyticsExportView.as_view(), name='export'),
     path('supervisor-activity/', SupervisorActivityView.as_view(), name='supervisor_activity'),
+    path('notifications/', NotificationListView.as_view(), name='notifications'),
+    path('notifications/read/', NotificationMarkReadView.as_view(), name='notifications_read'),
 ]

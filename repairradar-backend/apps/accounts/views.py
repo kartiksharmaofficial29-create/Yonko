@@ -16,6 +16,7 @@ from .authentication import (
     APP_COOKIES,
     APP_FIELD,
     clear_auth_cookies,
+    enforce_cookie_csrf,
     issue_scoped_tokens,
     set_auth_cookies,
 )
@@ -60,6 +61,7 @@ class AdminCompanyRegisterView(APIView):
     """Step 1 of Admin App onboarding: creates a new company tenant."""
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_onboarding'
 
     @extend_schema(
         summary="Step 1: Register Company (Admin App)",
@@ -87,6 +89,7 @@ class AdminResumeOnboardingView(APIView):
     """Resume Step 2 Admin signup for an existing company without an Admin account."""
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_onboarding'
 
     @extend_schema(
         summary="Resume Admin Signup by Company Name (Admin App)",
@@ -114,6 +117,7 @@ class AdminSignupView(APIView):
     """Step 2 of Admin App onboarding: creates Company Admin linked to newly created company."""
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_onboarding'
 
     @extend_schema(
         summary="Step 2: Admin Account Signup (Admin App)",
@@ -140,6 +144,7 @@ class AdminSignupView(APIView):
 class BaseScopedLoginView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_login'
     app_scope = None
 
     def post(self, request, *args, **kwargs):
@@ -205,6 +210,7 @@ class LoginView(BaseScopedLoginView):
 class ScopedTokenRefreshView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_login'
     app_scope = None
 
     def post(self, request, *args, **kwargs):
@@ -216,6 +222,8 @@ class ScopedTokenRefreshView(APIView):
         raw_refresh = request.data.get('refresh')
         if not raw_refresh and scope:
             raw_refresh = request.COOKIES.get(APP_COOKIES[scope]['refresh'])
+            if raw_refresh:
+                enforce_cookie_csrf(request)
 
         if not raw_refresh:
             return Response(
@@ -367,6 +375,7 @@ class ChangePasswordView(APIView):
 class PasswordResetRequestView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_password_reset'
 
     @extend_schema(
         summary="Request Password Reset",
@@ -390,6 +399,7 @@ class PasswordResetRequestView(APIView):
 class PasswordResetConfirmView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_scope = 'auth_password_reset'
 
     @extend_schema(
         summary="Confirm Password Reset",

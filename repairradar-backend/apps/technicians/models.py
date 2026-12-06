@@ -2,8 +2,16 @@ from django.db import models
 from django.conf import settings
 
 class Skill(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-    slug = models.SlugField(max_length=120, unique=True)
+    organization = models.ForeignKey(
+        'organizations.Organization',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='custom_skills',
+        help_text="Null for shared plant-standard skills; set for organization-specific manual skills."
+    )
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=120)
     category = models.CharField(max_length=100, blank=True, null=True, help_text="e.g. Mechanical, Electrical, Automation")
 
     class Meta:
@@ -11,6 +19,18 @@ class Skill(models.Model):
         verbose_name = 'Skill'
         verbose_name_plural = 'Skills'
         ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['organization', 'slug'],
+                condition=models.Q(organization__isnull=False),
+                name='uniq_org_skill_slug',
+            ),
+            models.UniqueConstraint(
+                fields=['slug'],
+                condition=models.Q(organization__isnull=True),
+                name='uniq_global_skill_slug',
+            ),
+        ]
 
     def __str__(self):
         return self.name

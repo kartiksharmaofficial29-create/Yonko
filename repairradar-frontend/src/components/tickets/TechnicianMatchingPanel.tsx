@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Sparkles, UserCheck } from 'lucide-react';
+import { Award, Check, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { ticketsService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
@@ -42,6 +42,7 @@ export function TechnicianMatchingPanel({
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
       queryClient.invalidateQueries({ queryKey: ['ticket', ticket.id, 'matches'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       const techName =
         updatedTicket.assigned_technician_name ||
         updatedTicket.assigned_technician?.full_name ||
@@ -89,14 +90,14 @@ export function TechnicianMatchingPanel({
   return (
     <div className="space-y-4">
       {assignedTechName && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#F4DF9F] bg-[#FFF5D6] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5">
           <div className="flex items-center gap-2.5">
             <Avatar name={assignedTechName} size="sm" />
             <div>
-              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9A6700]">
+              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0071E3]">
                 Currently Assigned
               </span>
-              <span className="text-xs font-semibold text-[#1A1A1A]">
+              <span className="text-xs font-semibold text-[#1D1D1F]">
                 {assignedTechName}
               </span>
             </div>
@@ -152,10 +153,10 @@ export function TechnicianMatchingPanel({
                 className={cn(
                   'rounded-[8px] border p-3.5 transition-colors',
                   isDeprioritized
-                    ? 'border-[#F3C5B6] bg-[#FCEAE4]/40 opacity-90'
+                    ? 'border-[#FECACA] bg-[#FEF2F2]/50 opacity-90'
                     : match.recommended
-                    ? 'border-[#F4DF9F] bg-[#FFFDF7]'
-                    : 'border-[#EEEEEE] bg-white'
+                    ? 'border-[#BFDBFE] bg-[#F8FAFC]'
+                    : 'border-[#E5E7EB] bg-white'
                 )}
               >
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -166,17 +167,17 @@ export function TechnicianMatchingPanel({
                         <span className="font-mono text-[11px] font-semibold text-[#737373]">
                           #{match.rank}
                         </span>
-                        <h4 className="text-sm font-semibold text-[#1A1A1A]">
+                        <h4 className="text-sm font-semibold text-[#1D1D1F]">
                           {displayName}
                         </h4>
                         {match.recommended && !isDeprioritized && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF5D6] px-2.5 py-0.5 text-[10px] font-semibold text-[#9A6700]">
-                            <Sparkles className="h-3 w-3" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5FC] px-2.5 py-0.5 text-[10px] font-semibold text-[#0071E3]">
+                            <Award className="h-3 w-3" aria-hidden="true" />
                             Recommended Match
                           </span>
                         )}
                         {isDeprioritized && (
-                          <span className="inline-flex items-center rounded-full bg-[#FCEAE4] px-2.5 py-0.5 text-[10px] font-semibold text-[#D96B54]">
+                          <span className="inline-flex items-center rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[10px] font-semibold text-[#B91C1C]">
                             Excluded from NLP Search · Lowest Priority
                           </span>
                         )}
@@ -198,8 +199,8 @@ export function TechnicianMatchingPanel({
 
                   <div className="shrink-0">
                     {isCurrentlyAssigned ? (
-                      <AppButton type="button" variant="outline" size="sm" disabled className="text-[#157A4B] border-[#157A4B]/30">
-                        <Check className="h-3.5 w-3.5 mr-1 text-[#157A4B]" aria-hidden="true" />
+                      <AppButton type="button" variant="outline" size="sm" disabled className="text-[#0F766E] border-[#0F766E]/30">
+                        <Check className="h-3.5 w-3.5 mr-1 text-[#0F766E]" aria-hidden="true" />
                         Assigned
                       </AppButton>
                     ) : (
@@ -231,7 +232,7 @@ export function TechnicianMatchingPanel({
                     <ul className="space-y-0.5">
                       {reasonsList.map((line, idx) => (
                         <li key={idx} className="flex items-start gap-1">
-                          <span className="text-[#157A4B] font-bold">•</span>
+                          <span className="text-[#0071E3] font-bold">•</span>
                           <span>{line}</span>
                         </li>
                       ))}

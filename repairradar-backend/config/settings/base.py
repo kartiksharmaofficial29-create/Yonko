@@ -12,7 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # Include vendor directory in sys.path
 VENDOR_DIR = BASE_DIR / 'apps' / 'common' / 'vendor'
 if str(VENDOR_DIR) not in sys.path:
-    sys.path.insert(0, str(VENDOR_DIR))
+    sys.path.append(str(VENDOR_DIR))
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
@@ -26,7 +26,7 @@ SECRET_KEY = env('SECRET_KEY', default='django-insecure-repairradar-secret-key-p
 
 DEBUG = env.bool('DEBUG', default=False)
 
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['*'])
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
 
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'
@@ -43,6 +43,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'django_filters',
     'drf_spectacular',
@@ -73,6 +74,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.common.middleware.SecurityHeadersAndTenantRLSMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -164,9 +166,25 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PAGINATION_CLASS': 'apps.common.pagination.StandardResultsSetPagination',
     'PAGE_SIZE': 20,
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': env('THROTTLE_ANON_RATE', default='60/min'),
+        'user': env('THROTTLE_USER_RATE', default='300/min'),
+        'auth_login': env('THROTTLE_AUTH_LOGIN_RATE', default='12/min'),
+        'auth_onboarding': env('THROTTLE_AUTH_ONBOARDING_RATE', default='10/min'),
+        'auth_password_reset': env('THROTTLE_PASSWORD_RESET_RATE', default='5/min'),
+        'nlp_analyze': env('THROTTLE_NLP_ANALYZE_RATE', default='30/min'),
+    },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'EXCEPTION_HANDLER': 'apps.common.exceptions.custom_exception_handler',
 }
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 
 # SimpleJWT Settings
 SIMPLE_JWT = {

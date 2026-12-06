@@ -238,12 +238,16 @@ class TicketDetailSerializer(serializers.ModelSerializer):
 
 class TechnicianTicketDetailSerializer(serializers.ModelSerializer):
     """
-    Limited operational view for Technicians to prevent exposure of sensitive organizational data.
+    Operational work order view for assigned Technicians (excludes admin internal analytics).
+    Includes ticket timeline events and assignment metadata so work notes display immediately.
     """
     machine_name = serializers.CharField(source='machine.name', read_only=True)
     machine_type = serializers.CharField(source='machine.machine_type', read_only=True)
     machine_location = serializers.CharField(source='machine.location', read_only=True)
+    assigned_technician_name = serializers.CharField(source='assigned_technician.user.full_name', read_only=True)
+    created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
     evidence_images = EvidenceImageSerializer(source='fault_report.images', many=True, read_only=True)
+    events = TicketEventSerializer(many=True, read_only=True)
     recommended_checklist = serializers.SerializerMethodField()
 
     class Meta:
@@ -259,12 +263,16 @@ class TechnicianTicketDetailSerializer(serializers.ModelSerializer):
             'machine_name',
             'machine_type',
             'machine_location',
+            'assigned_technician_name',
+            'created_by_name',
             'assigned_at',
             'started_at',
             'resolved_at',
+            'closed_at',
             'resolution_note',
             'evidence_images',
             'recommended_checklist',
+            'events',
             'created_at',
         )
         read_only_fields = fields

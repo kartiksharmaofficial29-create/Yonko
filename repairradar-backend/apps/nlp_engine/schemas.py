@@ -10,17 +10,17 @@ class GeminiAnalysisOutput(BaseModel):
     """
     Schema required for Gemini structured response.
     """
-    normalized_report: str = Field(description="Normalized and cleaned free-text report")
-    machine_type: Optional[str] = Field(default=None, description="Suggested machine type if identified")
-    component: Optional[str] = Field(default=None, description="Suggested damaged or suspect component")
-    symptoms: List[str] = Field(default_factory=list, description="List of observed symptoms")
-    production_impact: str = Field(default="none", description="none | slowdown | stopped | safety_concern")
-    suggested_category: str = Field(default="unknown", description="mechanical | electrical | hydraulic | pneumatic | unknown")
-    suggested_priority: str = Field(default="medium", description="low | medium | high | urgent")
+    normalized_report: str = Field(max_length=4500, description="Normalized and cleaned free-text report")
+    machine_type: Optional[str] = Field(default=None, max_length=120, description="Suggested machine type if identified")
+    component: Optional[str] = Field(default=None, max_length=120, description="Suggested damaged or suspect component")
+    symptoms: List[str] = Field(default_factory=list, max_length=15, description="List of observed symptoms")
+    production_impact: str = Field(default="none", max_length=40, description="none | slowdown | stopped | safety_concern")
+    suggested_category: str = Field(default="unknown", max_length=40, description="mechanical | electrical | hydraulic | pneumatic | unknown")
+    suggested_priority: str = Field(default="medium", max_length=40, description="low | medium | high | urgent")
     confidence: float = Field(default=0.5, ge=0.0, le=1.0, description="Confidence score 0.0 to 1.0")
-    explanation: str = Field(description="Transparent explanation of the suggestion")
+    explanation: str = Field(max_length=1200, description="Transparent explanation of the suggestion")
     needs_review: bool = Field(default=True, description="Always true for human supervisor review")
-    clarifying_question: Optional[str] = Field(default=None, description="Optional question for missing details")
+    clarifying_question: Optional[str] = Field(default=None, max_length=300, description="Optional question for missing details")
 
     @field_validator('production_impact')
     @classmethod

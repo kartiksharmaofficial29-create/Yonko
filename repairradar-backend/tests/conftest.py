@@ -8,7 +8,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 vendor_dir = BASE_DIR / 'apps' / 'common' / 'vendor'
 if str(vendor_dir) not in sys.path:
-    sys.path.insert(0, str(vendor_dir))
+    sys.path.append(str(vendor_dir))
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.test')
 import django

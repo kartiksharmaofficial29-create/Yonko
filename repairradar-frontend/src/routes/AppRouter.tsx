@@ -130,6 +130,7 @@ export function AppRouter() {
               ) : (
                 /* Field App Routes (Supervisor & Technician Only) */
                 <Route element={<ProtectedRoute allowedRoles={['supervisor']} />}>
+                  <Route path="/technicians" element={<TechniciansPage />} />
                   <Route path="/reports" element={<FaultReportsListPage />} />
                   <Route path="/reports/new" element={<NewFaultReportPage />} />
                   <Route path="/machines" element={<MachinesPage />} />

@@ -7,6 +7,8 @@ import type {
   AnalyticsOverview,
   DashboardSummary,
   NLPPerformanceData,
+  NotificationListResponse,
+  OperationsReportBundle,
   PaginatedResponse,
 } from '@/types';
 
@@ -35,12 +37,49 @@ export const analyticsService = {
     return data.data || data;
   },
 
-  async exportCsv(): Promise<Blob> {
+  async exportCsv(days = 30): Promise<Blob> {
     const { data } = await apiClient.get<Blob>(API_ENDPOINTS.analytics.export, {
-      params: { format: 'csv' },
+      params: { export_format: 'csv', days },
+      headers: { Accept: 'text/csv, */*' },
       responseType: 'blob',
     });
     return data;
+  },
+
+  async exportExcel(days = 30): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>(API_ENDPOINTS.analytics.export, {
+      params: { export_format: 'xlsx', days },
+      headers: {
+        Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*',
+      },
+      responseType: 'blob',
+    });
+    return data;
+  },
+
+  async getReportBundle(days = 30): Promise<OperationsReportBundle> {
+    const { data } = await apiClient.get<any>(API_ENDPOINTS.analytics.export, {
+      params: { export_format: 'json', days },
+    });
+    return data.data || data;
+  },
+
+  async getNotifications(signal?: AbortSignal): Promise<NotificationListResponse> {
+    const { data } = await apiClient.get<any>(API_ENDPOINTS.analytics.notifications, {
+      signal,
+    });
+    return {
+      unread_count: data.unread_count ?? 0,
+      results: Array.isArray(data.results) ? data.results : [],
+    };
+  },
+
+  async markNotificationsRead(payload: {
+    notification_id?: number;
+    mark_all?: boolean;
+  }): Promise<{ unread_count: number }> {
+    const { data } = await apiClient.post<any>(API_ENDPOINTS.analytics.notificationsRead, payload);
+    return { unread_count: data.unread_count ?? 0 };
   },
 
   async getSupervisorActivity(

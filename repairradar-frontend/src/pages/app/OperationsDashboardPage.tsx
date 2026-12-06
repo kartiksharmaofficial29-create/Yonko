@@ -2,16 +2,19 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AlertCircle,
   Calendar,
+  CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Clock3,
   Download,
+  FileSpreadsheet,
+  FileText,
   Inbox,
   Plus,
   RefreshCw,
   SlidersHorizontal,
-  TrendingDown,
-  TrendingUp,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -32,7 +35,14 @@ import {
   PriorityBadge,
   StatusBadge,
 } from '@/components/ui/AppBadge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu';
 import { TechnicianAvailabilityCard } from '@/components/technicians/TechnicianAvailabilityCard';
+import { openPrintableOperationsReport, triggerBlobDownload } from '@/utils/exportReport';
 import { cn, getInitials } from '@/lib/utils';
 
 const CARD_SHELL =
@@ -40,38 +50,65 @@ const CARD_SHELL =
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function KpiSparkline({
-  variant,
-  value,
-}: {
-  variant: 'open' | 'progress' | 'overdue' | 'techs';
+interface KpiCardProps {
+  title: string;
   value: number;
-}) {
-  const isWarning = variant === 'overdue';
-  const stroke = isWarning ? '#D96B54' : '#1D8855';
+  sublabel: string;
+  ratioPct?: number;
+  accentColor: string;
+  trackColor: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
 
-  const paths: Record<'open' | 'progress' | 'overdue' | 'techs', { d: string; cx: number; cy: number }> = {
-    open: { d: 'M4 26 C 14 25, 22 14, 34 18 C 46 22, 54 12, 68 15', cx: 36, cy: 18 },
-    progress: { d: 'M4 22 C 16 14, 24 24, 36 17 C 48 10, 56 15, 68 11', cx: 40, cy: 15 },
-    overdue: { d: 'M4 12 C 16 21, 24 14, 36 20 C 48 26, 56 21, 68 25', cx: 45, cy: 23 },
-    techs: { d: 'M4 26 C 16 24, 22 14, 34 17 C 46 20, 54 10, 68 9', cx: 43, cy: 17 },
-  };
-  const cfg = paths[variant];
+function MetricKpiCard({
+  title,
+  value,
+  sublabel,
+  ratioPct,
+  accentColor,
+  trackColor,
+  icon: Icon,
+}: KpiCardProps) {
+  const clampedPct =
+    typeof ratioPct === 'number' && Number.isFinite(ratioPct)
+      ? Math.max(0, Math.min(100, Math.round(ratioPct)))
+      : null;
 
   return (
-    <div className="flex shrink-0 flex-col items-end">
-      <span
-        className={cn(
-          'mb-1 inline-flex items-center gap-0.5 rounded-[5px] border border-[#EFEFEF] bg-white px-1.5 py-0.5 text-[10px] font-medium shadow-[0_1px_3px_rgba(0,0,0,0.05)]',
-          isWarning ? 'text-[#D96B54]' : 'text-[#1D8855]'
+    <div className={cn(CARD_SHELL, 'flex flex-col justify-between p-4')}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[12.5px] font-medium text-[#525252]">{title}</span>
+        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[#F7F7F8] text-[#525252]">
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+      </div>
+
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <span className="text-[28px] font-bold leading-none text-[#1A1A1A] tabular-nums">
+          {value}
+        </span>
+        {clampedPct !== null && (
+          <span className="text-[11px] font-medium text-[#737373] tabular-nums">
+            {clampedPct}% of queue
+          </span>
         )}
-      >
-        {isWarning ? '↘' : '↗'} {value}
-      </span>
-      <svg width="72" height="32" viewBox="0 0 72 34" fill="none" aria-hidden="true">
-        <path d={cfg.d} stroke={stroke} strokeWidth="1.75" strokeLinecap="round" />
-        <circle cx={cfg.cx} cy={cfg.cy} r="3" fill={stroke} stroke="#FFFFFF" strokeWidth="1.5" />
-      </svg>
+      </div>
+
+      <div className="mt-3 space-y-1.5">
+        <div
+          className="h-1.5 w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: trackColor }}
+        >
+          <div
+            className="h-full rounded-full transition-[width] duration-300"
+            style={{
+              width: `${clampedPct !== null ? clampedPct : value > 0 ? 100 : 0}%`,
+              backgroundColor: accentColor,
+            }}
+          />
+        </div>
+        <p className="truncate text-[11px] text-[#737373]">{sublabel}</p>
+      </div>
     </div>
   );
 }
@@ -80,25 +117,24 @@ interface DistributionItem {
   key: string;
   label: string;
   count: number;
+  color?: string;
 }
 
 function DistributionCard({
   title,
   seeAllTo,
   total,
-  subtitleText,
-  highlightTop,
-  highlightBottom,
+  summaryLine,
   items,
 }: {
   title: string;
   seeAllTo: string;
   total: number;
-  subtitleText: string;
-  highlightTop: string;
-  highlightBottom: string;
+  summaryLine: string;
   items: DistributionItem[];
 }) {
+  const segmentedItems = items.filter((item) => item.color && item.count > 0);
+
   return (
     <section className={cn(CARD_SHELL, 'flex flex-col justify-between p-5')}>
       <div className="flex items-center justify-between gap-2">
@@ -108,42 +144,27 @@ function DistributionCard({
         </Link>
       </div>
 
-      {/* Matches Dodolanku "Most Sales in Location": bold metric + curve with pill pins */}
-      <div className="my-4 flex items-center justify-between gap-3">
-        <div>
-          <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
+      <div className="my-4 space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
             {total}
           </span>
-          <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#1D8855]">
-            <TrendingUp className="h-3 w-3" aria-hidden="true" />
-            <span>{subtitleText}</span>
-          </span>
+          <span className="text-[11.5px] font-medium text-[#737373]">{summaryLine}</span>
         </div>
 
-        <div className="relative h-[58px] w-[144px] shrink-0">
-          <svg
-            width="144"
-            height="58"
-            viewBox="0 0 144 58"
-            fill="none"
-            aria-hidden="true"
-            className="h-full w-full"
-          >
-            <path
-              d="M6 46 C 28 46, 36 22, 60 26 C 84 30, 96 42, 138 14"
-              stroke="#1D8855"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <circle cx="54" cy="25" r="3" fill="#1D8855" stroke="#FFFFFF" strokeWidth="1.5" />
-            <circle cx="106" cy="34" r="3" fill="#1D8855" stroke="#FFFFFF" strokeWidth="1.5" />
-          </svg>
-          <span className="absolute left-[22px] top-[2px] rounded-[5px] border border-[#EFEFEF] bg-white px-2 py-0.5 text-[9.5px] font-medium text-[#262626] shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-            {highlightTop}
-          </span>
-          <span className="absolute bottom-[2px] right-[4px] rounded-[5px] border border-[#EFEFEF] bg-white px-2 py-0.5 text-[9.5px] font-medium text-[#262626] shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-            {highlightBottom}
-          </span>
+        {/* Clean proportional status allocation bar driven strictly by real counts */}
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F3F3F5]">
+          {total > 0 &&
+            segmentedItems.map((seg) => (
+              <div
+                key={seg.key}
+                title={`${seg.label}: ${seg.count}`}
+                style={{
+                  width: `${Math.max(4, Math.round((seg.count / total) * 100))}%`,
+                  backgroundColor: seg.color,
+                }}
+              />
+            ))}
         </div>
       </div>
 
@@ -154,7 +175,16 @@ function DistributionCard({
             key={item.key}
             className="flex items-center justify-between gap-1.5 rounded-[7px] bg-[#F7F7F8] px-2.5 py-2 text-[11px]"
           >
-            <span className="truncate text-[#8E8E93]">{item.label}</span>
+            <span className="flex min-w-0 items-center gap-1.5 text-[#737373]">
+              {item.color && (
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="truncate">{item.label}</span>
+            </span>
             <span className="font-semibold text-[#1A1A1A] tabular-nums">{item.count}</span>
           </div>
         ))}
@@ -244,7 +274,12 @@ function WorkOrderTrendCard({
                     className="relative z-[1] w-2.5 rounded-full transition-[height] duration-300"
                     style={{
                       height: `${pctHeight}%`,
-                      backgroundColor: pt.count > 0 ? '#F4C13E' : '#E5E7EB',
+                      backgroundColor:
+                        pt.count > 0
+                          ? idx === peakIndex
+                            ? '#0071E3'
+                            : '#1D1D1F'
+                          : '#E5E7EB',
                     }}
                   />
                 </div>
@@ -288,9 +323,9 @@ function OverviewProgressCard({
                 <span className="font-semibold text-[#262626]">{row.label}</span>
                 <span className="font-semibold text-[#1A1A1A] tabular-nums">{row.count}</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8F4ED]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF5FC]">
                 <div
-                  className="h-full rounded-full bg-[#157A4B] transition-[width] duration-300"
+                  className="h-full rounded-full bg-[#0071E3] transition-[width] duration-300"
                   style={{ width: `${width}%` }}
                 />
               </div>
@@ -349,26 +384,21 @@ export function OperationsDashboardPage() {
     year: 'numeric',
   });
 
-  const shortDateLabel = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
-  const handleExport = async () => {
+  const handleExportExcel = async () => {
     if (exporting) return;
     setExporting(true);
     try {
-      const blob = await analyticsService.exportCsv();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'wapol_overview_export.csv';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success('Analytics overview exported.');
+      const blob = await analyticsService.exportExcel(trendDays);
+      const slug =
+        (user?.organization_name || 'wapol')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '') || 'wapol';
+      triggerBlobDownload(
+        blob,
+        `${slug}_operations_report_${new Date().toISOString().slice(0, 10)}.xlsx`
+      );
+      toast.success('Formatted Excel report (.xlsx) downloaded.');
     } catch (err) {
       toast.error(normalizeApiError(err).message);
     } finally {
@@ -376,7 +406,43 @@ export function OperationsDashboardPage() {
     }
   };
 
-  // TECHNICIAN DASHBOARD (Field App — Exact 2-Column Dodolanku Theme & Structure)
+  const handleExportCsv = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const blob = await analyticsService.exportCsv(trendDays);
+      const slug =
+        (user?.organization_name || 'wapol')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '') || 'wapol';
+      triggerBlobDownload(
+        blob,
+        `${slug}_operations_report_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+      toast.success('CSV operations report downloaded.');
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportPrintableReport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const bundle = await analyticsService.getReportBundle(trendDays);
+      openPrintableOperationsReport(bundle);
+      toast.success('Operations summary report generated.');
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // TECHNICIAN DASHBOARD (Field App — Clean 2-Column Dodolanku Theme)
   if (isTechnician) {
     const assignedTickets = recentTicketsQuery.data?.results ?? [];
     const totalAssignedCount = recentTicketsQuery.data?.count ?? assignedTickets.length;
@@ -403,7 +469,6 @@ export function OperationsDashboardPage() {
 
     return (
       <div className="space-y-5">
-        {/* Title & Controls */}
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#1A1A1A]">Overview</h1>
@@ -442,83 +507,44 @@ export function OperationsDashboardPage() {
           </div>
         </div>
 
-        {/* Exact 2-Column Dodolanku Grid */}
         <div className="grid items-start gap-4 lg:grid-cols-12">
-          {/* Left 8-col stack */}
           <div className="flex flex-col gap-4 lg:col-span-8">
-            {/* 3 KPI Cards Row */}
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className={cn(CARD_SHELL, 'p-4')}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] font-medium text-[#525252]">
-                    My Active Work Orders
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#1A1A1A]">{shortDateLabel}</span>
-                </div>
-                <div className="mt-3 flex items-end justify-between gap-2">
-                  <div>
-                    <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
-                      {totalAssignedCount}
-                    </span>
-                    <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                      <TrendingUp className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
-                      <span className="font-medium text-[#1D8855]">
-                        Assigned Queue: {assignedOnlyCount}
-                      </span>
-                    </span>
-                  </div>
-                  <KpiSparkline variant="open" value={totalAssignedCount} />
-                </div>
-              </div>
+              <MetricKpiCard
+                title="My Active Work Orders"
+                value={totalAssignedCount}
+                sublabel={`Assigned Queue: ${assignedOnlyCount}`}
+                ratioPct={
+                  totalAssignedCount > 0 ? (assignedOnlyCount / totalAssignedCount) * 100 : 0
+                }
+                accentColor="#212121"
+                trackColor="#F1F2F4"
+                icon={ClipboardList}
+              />
 
-              <div className={cn(CARD_SHELL, 'p-4')}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] font-medium text-[#525252]">
-                    Currently In Progress
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#1A1A1A]">{shortDateLabel}</span>
-                </div>
-                <div className="mt-3 flex items-end justify-between gap-2">
-                  <div>
-                    <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
-                      {inProgressCount}
-                    </span>
-                    <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                      <TrendingDown className="h-3 w-3 text-[#D96B54]" aria-hidden="true" />
-                      <span className="font-medium text-[#D96B54]">
-                        Urgent Priority: {criticalCount}
-                      </span>
-                    </span>
-                  </div>
-                  <KpiSparkline variant="overdue" value={inProgressCount} />
-                </div>
-              </div>
+              <MetricKpiCard
+                title="Currently In Progress"
+                value={inProgressCount}
+                sublabel={`High / Urgent Priority: ${criticalCount}`}
+                ratioPct={
+                  totalAssignedCount > 0 ? (inProgressCount / totalAssignedCount) * 100 : 0
+                }
+                accentColor="#0071E3"
+                trackColor="#EEF5FC"
+                icon={Clock3}
+              />
 
-              <div className={cn(CARD_SHELL, 'p-4')}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] font-medium text-[#525252]">
-                    Resolved in Period
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#1A1A1A]">{shortDateLabel}</span>
-                </div>
-                <div className="mt-3 flex items-end justify-between gap-2">
-                  <div>
-                    <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
-                      {resolvedCount}
-                    </span>
-                    <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                      <TrendingUp className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
-                      <span className="font-medium text-[#1D8855]">
-                        Completion: {completionPct}%
-                      </span>
-                    </span>
-                  </div>
-                  <KpiSparkline variant="techs" value={resolvedCount} />
-                </div>
-              </div>
+              <MetricKpiCard
+                title="Resolved in Period"
+                value={resolvedCount}
+                sublabel={`Period Completion: ${completionPct}%`}
+                ratioPct={completionPct}
+                accentColor="#0F766E"
+                trackColor="#E6F4F1"
+                icon={CheckCircle2}
+              />
             </div>
 
-            {/* Middle Table Card */}
             <section className={cn(CARD_SHELL, 'flex flex-col')}>
               <div className="flex items-center justify-between px-5 py-4">
                 <h2 className="text-[14px] font-semibold text-[#1A1A1A]">
@@ -612,21 +638,18 @@ export function OperationsDashboardPage() {
               )}
             </section>
 
-            {/* Bottom 2-Card Split */}
             <div className="grid gap-4 md:grid-cols-2">
               <DistributionCard
                 title="Work Distribution"
                 seeAllTo="/tickets"
                 total={totalAssignedCount}
-                subtitleText={`${completionPct}% period completion`}
-                highlightTop={`Active ${assignedOnlyCount + inProgressCount}`}
-                highlightBottom={`Done ${resolvedCount}`}
+                summaryLine={`${completionPct}% resolved`}
                 items={[
-                  { key: 'assigned', label: 'Assigned', count: assignedOnlyCount },
-                  { key: 'in_progress', label: 'In Prog', count: inProgressCount },
-                  { key: 'on_hold', label: 'Hold', count: onHoldCount },
+                  { key: 'assigned', label: 'Assigned', count: assignedOnlyCount, color: '#1D1D1F' },
+                  { key: 'in_progress', label: 'In Prog', count: inProgressCount, color: '#0071E3' },
+                  { key: 'on_hold', label: 'Hold', count: onHoldCount, color: '#64748B' },
                   { key: 'urgent', label: 'Urgent', count: criticalCount },
-                  { key: 'resolved', label: 'Done', count: resolvedCount },
+                  { key: 'resolved', label: 'Done', count: resolvedCount, color: '#0F766E' },
                   { key: 'total', label: 'Total', count: totalAssignedCount },
                 ]}
               />
@@ -640,7 +663,6 @@ export function OperationsDashboardPage() {
             </div>
           </div>
 
-          {/* Right 4-col stack */}
           <div className="flex flex-col gap-4 lg:col-span-4">
             <OverviewProgressCard
               title="Workload Overview"
@@ -659,7 +681,7 @@ export function OperationsDashboardPage() {
     );
   }
 
-  // ADMIN & SUPERVISOR OVERVIEW DASHBOARD (Exact 2-Column Dodolanku Reference)
+  // ADMIN & SUPERVISOR OVERVIEW DASHBOARD (Clean 2-Column Dodolanku Reference)
   const summary = summaryQuery.data;
   const recentTickets = recentTicketsQuery.data?.results ?? [];
   const totalTicketsCount = summary?.total_tickets ?? recentTicketsQuery.data?.count ?? 0;
@@ -673,6 +695,7 @@ export function OperationsDashboardPage() {
     machinesQuery.data?.count ?? summary?.operational_machines_count ?? 0;
   const statusMap = analyticsQuery.data?.tickets_by_status ?? {};
   const onHoldCount = Number(statusMap.on_hold ?? 0);
+  const activeQueueCount = openTicketsCount + assignedTicketsCount + inProgressTicketsCount;
 
   return (
     <div className="space-y-5">
@@ -698,15 +721,34 @@ export function OperationsDashboardPage() {
             <ChevronDown className="h-3.5 w-3.5 text-[#8E8E93]" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={exporting}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#EAEAEA] bg-white px-3.5 text-xs font-medium text-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FAFAFB] disabled:opacity-60"
-          >
-            <Download className="h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
-            <span>{exporting ? 'Exporting...' : 'Export'}</span>
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                disabled={exporting}
+                aria-label="Export report"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#EAEAEA] bg-white px-3.5 text-xs font-medium text-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FAFAFB] disabled:opacity-60"
+              >
+                <Download className="h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
+                <span>{exporting ? 'Exporting...' : 'Export'}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#8E8E93]" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onSelect={handleExportPrintableReport}>
+                <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
+                <span>Print / Save PDF Report</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportExcel}>
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                <span>Download Excel (.xlsx)</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleExportCsv}>
+                <Download className="h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
+                <span>Download CSV Report</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Link
             to="/analytics"
@@ -718,76 +760,44 @@ export function OperationsDashboardPage() {
         </div>
       </div>
 
-      {/* Exact 2-Column Dodolanku Grid (8-col main + 4-col sidebar stack) */}
+      {/* Exact 2-Column Dodolanku Grid */}
       <div className="grid items-start gap-4 lg:grid-cols-12">
-        {/* Left 8-col stack: 3 KPI Cards + Table Card + Bottom 2-Card Split */}
         <div className="flex flex-col gap-4 lg:col-span-8">
-          {/* 3 KPI cards row */}
+          {/* 3 Clean Industry-Grade KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className={cn(CARD_SHELL, 'p-4')}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[#525252]">Open Work Orders</span>
-                <span className="text-[11px] font-semibold text-[#1A1A1A]">{shortDateLabel}</span>
-              </div>
-              <div className="mt-3 flex items-end justify-between gap-2">
-                <div>
-                  <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
-                    {openTicketsCount}
-                  </span>
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                    <TrendingUp className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
-                    <span className="font-medium text-[#1D8855]">
-                      Total Tickets: {totalTicketsCount}
-                    </span>
-                  </span>
-                </div>
-                <KpiSparkline variant="open" value={openTicketsCount} />
-              </div>
-            </div>
+            <MetricKpiCard
+              title="Open Work Orders"
+              value={openTicketsCount}
+              sublabel={`Total Tickets: ${totalTicketsCount}`}
+              ratioPct={totalTicketsCount > 0 ? (openTicketsCount / totalTicketsCount) * 100 : 0}
+              accentColor="#0071E3"
+              trackColor="#EEF5FC"
+              icon={ClipboardList}
+            />
 
-            <div className={cn(CARD_SHELL, 'p-4')}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[#525252]">In Progress Work</span>
-                <span className="text-[11px] font-semibold text-[#1A1A1A]">{shortDateLabel}</span>
-              </div>
-              <div className="mt-3 flex items-end justify-between gap-2">
-                <div>
-                  <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
-                    {inProgressTicketsCount}
-                  </span>
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                    <TrendingUp className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
-                    <span className="font-medium text-[#1D8855]">
-                      Assigned: {assignedTicketsCount}
-                    </span>
-                  </span>
-                </div>
-                <KpiSparkline variant="progress" value={inProgressTicketsCount} />
-              </div>
-            </div>
+            <MetricKpiCard
+              title="In Progress Work"
+              value={inProgressTicketsCount}
+              sublabel={`Assigned Queue: ${assignedTicketsCount}`}
+              ratioPct={
+                totalTicketsCount > 0 ? (inProgressTicketsCount / totalTicketsCount) * 100 : 0
+              }
+              accentColor="#1D1D1F"
+              trackColor="#F1F5F9"
+              icon={Clock3}
+            />
 
-            <div className={cn(CARD_SHELL, 'p-4')}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[#525252]">
-                  Overdue (&gt;48h Backlog)
-                </span>
-                <span className="text-[11px] font-semibold text-[#1A1A1A]">{shortDateLabel}</span>
-              </div>
-              <div className="mt-3 flex items-end justify-between gap-2">
-                <div>
-                  <span className="block text-[26px] font-bold leading-none text-[#1A1A1A] tabular-nums">
-                    {overdueTicketsCount}
-                  </span>
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                    <TrendingDown className="h-3 w-3 text-[#D96B54]" aria-hidden="true" />
-                    <span className="font-medium text-[#D96B54]">
-                      Pending Reports: {summary?.pending_reports_count ?? 0}
-                    </span>
-                  </span>
-                </div>
-                <KpiSparkline variant="overdue" value={overdueTicketsCount} />
-              </div>
-            </div>
+            <MetricKpiCard
+              title="Overdue (>48h Backlog)"
+              value={overdueTicketsCount}
+              sublabel={`Pending Reports: ${summary?.pending_reports_count ?? 0}`}
+              ratioPct={
+                totalTicketsCount > 0 ? (overdueTicketsCount / totalTicketsCount) * 100 : 0
+              }
+              accentColor={overdueTicketsCount > 0 ? '#B91C1C' : '#64748B'}
+              trackColor={overdueTicketsCount > 0 ? '#FEF2F2' : '#F1F5F9'}
+              icon={AlertCircle}
+            />
           </div>
 
           {/* Middle Table Card */}
@@ -880,22 +890,20 @@ export function OperationsDashboardPage() {
             )}
           </section>
 
-          {/* Bottom 2-Card Split: Work Order Distribution + Work Order Trend */}
+          {/* Bottom 2-Card Split */}
           <div className="grid gap-4 md:grid-cols-2">
             <DistributionCard
               title="Work Order Distribution"
               seeAllTo="/tickets"
               total={totalTicketsCount}
-              subtitleText={`Active Queue: ${openTicketsCount + assignedTicketsCount + inProgressTicketsCount}`}
-              highlightTop={`Open ${openTicketsCount}`}
-              highlightBottom={`In Prog ${inProgressTicketsCount}`}
+              summaryLine={`Active Queue: ${activeQueueCount}`}
               items={[
-                { key: 'open', label: 'Open', count: openTicketsCount },
-                { key: 'assigned', label: 'Assigned', count: assignedTicketsCount },
-                { key: 'in_progress', label: 'In Prog', count: inProgressTicketsCount },
+                { key: 'open', label: 'Open', count: openTicketsCount, color: '#0071E3' },
+                { key: 'assigned', label: 'Assigned', count: assignedTicketsCount, color: '#1D1D1F' },
+                { key: 'in_progress', label: 'In Prog', count: inProgressTicketsCount, color: '#475569' },
                 { key: 'on_hold', label: 'Hold', count: onHoldCount },
-                { key: 'overdue', label: 'Overdue', count: overdueTicketsCount },
-                { key: 'resolved', label: 'Done', count: resolvedTicketsCount },
+                { key: 'overdue', label: 'Overdue', count: overdueTicketsCount, color: '#B91C1C' },
+                { key: 'resolved', label: 'Done', count: resolvedTicketsCount, color: '#0F766E' },
               ]}
             />
 
@@ -908,7 +916,7 @@ export function OperationsDashboardPage() {
           </div>
         </div>
 
-        {/* Right 4-col stack: System Overview + Internal Technicians */}
+        {/* Right 4-col stack */}
         <div className="flex flex-col gap-4 lg:col-span-4">
           <OverviewProgressCard
             title="System Overview"

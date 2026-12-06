@@ -52,7 +52,7 @@ class TicketService:
             )
 
         try:
-            from apps.analytics.services import AnalyticsService
+            from apps.analytics.services import AnalyticsService, NotificationService
             AnalyticsService.record_activity(
                 organization=ticket.organization,
                 actor=actor,
@@ -61,6 +61,12 @@ class TicketService:
                 target_type='ticket',
                 target_id=str(ticket.id),
                 metadata={'technician_id': technician_profile.id, 'technician_name': technician_profile.user.full_name}
+            )
+            NotificationService.notify_ticket_assigned(
+                ticket=ticket,
+                technician_profile=technician_profile,
+                actor=actor,
+                is_reassignment=is_reassignment,
             )
         except Exception:
             pass
@@ -102,7 +108,7 @@ class TicketService:
         )
 
         try:
-            from apps.analytics.services import AnalyticsService
+            from apps.analytics.services import AnalyticsService, NotificationService
             AnalyticsService.record_activity(
                 organization=ticket.organization,
                 actor=actor,
@@ -112,6 +118,7 @@ class TicketService:
                 target_id=str(ticket.id),
                 metadata={'note_preview': note[:100]}
             )
+            NotificationService.notify_ticket_note(ticket=ticket, actor=actor, note=note)
         except Exception:
             pass
 
@@ -156,3 +163,138 @@ class TicketService:
             top_k=5,
             organization=ticket.organization,
         )
+
+    @classmethod
+    def get_audit_report(cls, ticket: Ticket, requested_by=None) -> dict:
+        """
+        Builds a complete chronological audit dossier for a ticket from initial fault report
+        through triage, dispatch, work notes, resolution, and archive closure.
+        """
+        from apps.analytics.models import ActivityLog
+        from django.db.models import Q
+
+        ticket = (
+            Ticket.objects.select_related(
+                'organization',
+                'machine',
+                'created_by',
+                'assigned_technician__user',
+                'fault_report__reported_by',
+            )
+            .prefetch_related('assigned_technician__skills', 'events__actor', 'fault_report__images')
+            .get(pk=ticket.pk)
+        )
+
+        def _hours_between(start_dt, end_dt):
+            if not start_dt or not end_dt:
+                return None
+            return round(max(0.0, (end_dt - start_dt).total_seconds() / 3600.0), 2)
+
+        events_qs = ticket.events.select_related('actor').order_by('created_at', 'id')
+        events_list = [
+            {
+                'id': ev.id,
+                'timestamp': ev.created_at.isoformat() if ev.created_at else None,
+                'actor_name': ev.actor.full_name if ev.actor else 'System',
+                'actor_role': ev.actor.role if ev.actor else 'system',
+                'event_type': ev.event_type,
+                'event_type_label': ev.get_event_type_display(),
+                'from_status': ev.from_status,
+                'to_status': ev.to_status,
+                'note': ev.note or '',
+                'metadata': ev.metadata or {},
+            }
+            for ev in events_qs
+        ]
+
+        log_filter = Q(target_type='ticket', target_id=str(ticket.id))
+        if ticket.fault_report_id:
+            log_filter |= Q(target_type='fault_report', target_id=str(ticket.fault_report_id))
+
+        activity_logs = [
+            {
+                'id': log.id,
+                'timestamp': log.created_at.isoformat() if log.created_at else None,
+                'actor_name': log.actor_name,
+                'actor_role': log.actor_role,
+                'action': log.action,
+                'description': log.description,
+                'target_type': log.target_type,
+                'target_id': log.target_id,
+                'metadata': log.metadata or {},
+            }
+            for log in ActivityLog.objects.filter(organization=ticket.organization).filter(log_filter).order_by('created_at', 'id')
+        ]
+
+        report = ticket.fault_report
+        checklist = []
+        if report and isinstance(report.nlp_result, dict):
+            checklist = report.nlp_result.get('recommended_checklist') or []
+
+        tech = ticket.assigned_technician
+        return {
+            'organization_name': ticket.organization.name if ticket.organization else 'WAPOL Operations',
+            'generated_at': timezone.now().isoformat(),
+            'generated_by': {
+                'name': getattr(requested_by, 'full_name', None) or 'Authorized Operator',
+                'role': getattr(requested_by, 'role', None) or 'system',
+            },
+            'ticket': {
+                'id': ticket.id,
+                'ticket_number': ticket.ticket_number,
+                'title': ticket.title,
+                'description': ticket.description,
+                'category': ticket.category,
+                'priority': ticket.priority,
+                'status': ticket.status,
+                'resolution_note': ticket.resolution_note or '',
+                'created_at': ticket.created_at.isoformat() if ticket.created_at else None,
+                'assigned_at': ticket.assigned_at.isoformat() if ticket.assigned_at else None,
+                'started_at': ticket.started_at.isoformat() if ticket.started_at else None,
+                'resolved_at': ticket.resolved_at.isoformat() if ticket.resolved_at else None,
+                'closed_at': ticket.closed_at.isoformat() if ticket.closed_at else None,
+                'created_by_name': ticket.created_by.full_name if ticket.created_by else 'System',
+                'created_by_role': ticket.created_by.role if ticket.created_by else 'system',
+                'assigned_technician_name': tech.user.full_name if tech and tech.user else None,
+                'assigned_technician_code': tech.employee_code if tech else None,
+                'assigned_technician_area': tech.service_area if tech else None,
+                'assigned_technician_skills': [s.name for s in tech.skills.all()] if tech else [],
+            },
+            'metrics': {
+                'response_time_hours': _hours_between(ticket.created_at, ticket.assigned_at),
+                'active_work_hours': _hours_between(ticket.started_at or ticket.assigned_at, ticket.resolved_at),
+                'total_turnaround_hours': _hours_between(ticket.created_at, ticket.closed_at or ticket.resolved_at),
+                'event_count': len(events_list),
+                'activity_log_count': len(activity_logs),
+            },
+            'machine': {
+                'id': ticket.machine.id,
+                'name': ticket.machine.name,
+                'machine_type': ticket.machine.machine_type,
+                'model_number': ticket.machine.model_number or '',
+                'serial_number': ticket.machine.serial_number or '',
+                'location': ticket.machine.location,
+                'criticality': ticket.machine.criticality,
+                'status': ticket.machine.status,
+            } if ticket.machine else None,
+            'fault_report': {
+                'id': report.id,
+                'raw_text': report.raw_text,
+                'normalized_text': report.normalized_text or '',
+                'extraction_confidence': report.extraction_confidence,
+                'supervisor_notes': report.supervisor_notes or '',
+                'reported_by_name': report.reported_by.full_name if report.reported_by else 'Supervisor',
+                'created_at': report.created_at.isoformat() if report.created_at else None,
+                'evidence_images': [
+                    {
+                        'id': img.id,
+                        'original_filename': img.original_filename,
+                        'uploaded_at': img.uploaded_at.isoformat() if img.uploaded_at else None,
+                    }
+                    for img in report.images.all()
+                ],
+                'recommended_checklist': checklist,
+            } if report else None,
+            'events': events_list,
+            'activity_logs': activity_logs,
+        }

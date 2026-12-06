@@ -159,7 +159,7 @@ export function ProfilePage() {
 
           <AppCard className="space-y-3">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#157A4B]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#0071E3]" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-[#1A1A1A]">
                 Role Authorization Scope ({user?.role})
               </h3>
@@ -167,7 +167,7 @@ export function ProfilePage() {
             <ul className="space-y-2 text-xs text-[#737373]">
               {scopeNotes.map((line) => (
                 <li key={line} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#157A4B]" aria-hidden="true" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071E3]" aria-hidden="true" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -232,7 +232,7 @@ export function ProfilePage() {
 
           <AppCard className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[#F3F3F5] pb-3">
-              <KeyRound className="h-4 w-4 text-[#9A6700]" aria-hidden="true" />
+              <KeyRound className="h-4 w-4 text-[#1D1D1F]" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-[#1A1A1A]">Change Password</h3>
             </div>
             <form

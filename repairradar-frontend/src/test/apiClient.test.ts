@@ -1,8 +1,30 @@
-import { describe, it, expect } from 'vitest';
-import { normalizeApiError } from '@/api/client';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { normalizeApiError, tokenStorage } from '@/api/client';
 import { AxiosError } from 'axios';
 
 describe('API Client & Error Normalizer', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('keeps JWT tokens out of localStorage and purges legacy localStorage keys', () => {
+    localStorage.setItem('rr_field_refresh_token', 'legacy-refresh');
+    localStorage.setItem('rr_field_access_token', 'legacy-access');
+
+    tokenStorage.setTokens('access-123', 'refresh-456');
+
+    expect(localStorage.getItem('rr_field_access_token')).toBeNull();
+    expect(localStorage.getItem('rr_field_refresh_token')).toBeNull();
+    expect(sessionStorage.getItem('rr_field_access_token')).toBe('access-123');
+    expect(sessionStorage.getItem('rr_field_refresh_token')).toBe('refresh-456');
+    expect(tokenStorage.getAccessToken()).toBe('access-123');
+    expect(tokenStorage.getRefreshToken()).toBe('refresh-456');
+
+    tokenStorage.clear();
+    expect(tokenStorage.getAccessToken()).toBeNull();
+    expect(tokenStorage.getRefreshToken()).toBeNull();
+  });
   it('normalizes Error instances cleanly', () => {
     const err = normalizeApiError(new Error('Failed to load tickets'));
     expect(err.message).toBe('Failed to load tickets');

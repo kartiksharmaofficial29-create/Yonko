@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -26,21 +26,22 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppSelect } from '@/components/ui/AppSelect';
+import { openPrintableOperationsReport, triggerBlobDownload } from '@/utils/exportReport';
 import { CATEGORY_META, TICKET_PRIORITY_META } from '@/utils/workflow';
 import type { MaintenanceCategory, TicketPriority } from '@/types';
 
 const PRIORITY_COLORS: Record<string, string> = {
-  critical: '#D96B54',
-  high: '#F4C13E',
-  medium: '#157A4B',
-  low: '#8E8E93',
+  critical: '#B91C1C',
+  high: '#C2410C',
+  medium: '#0071E3',
+  low: '#64748B',
 };
 
 export function AnalyticsPage() {
-  useDocumentTitle('Operational Analytics & NLP Telemetry');
+  useDocumentTitle('Operational Analytics | WAPOL');
 
   const [days, setDays] = React.useState<number>(30);
-  const [exporting, setExporting] = React.useState(false);
+  const [exportMode, setExportMode] = React.useState<'pdf' | 'xlsx' | 'csv' | null>(null);
 
   const analyticsQuery = useQuery({
     queryKey: ['analytics', 'overview', days],
@@ -52,23 +53,51 @@ export function AnalyticsPage() {
     queryFn: ({ signal }) => analyticsService.getNlpPerformance(signal),
   });
 
-  const handleExportCsv = async () => {
-    setExporting(true);
+  const handleExportExcel = async () => {
+    if (exportMode) return;
+    setExportMode('xlsx');
     try {
-      const blob = await analyticsService.exportCsv();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `repairradar-analytics-export-${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const blob = await analyticsService.exportExcel(days);
+      triggerBlobDownload(
+        blob,
+        `wapol-operations-report-${new Date().toISOString().slice(0, 10)}.xlsx`
+      );
+      toast.success('Formatted Excel report (.xlsx) downloaded.');
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setExportMode(null);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (exportMode) return;
+    setExportMode('csv');
+    try {
+      const blob = await analyticsService.exportCsv(days);
+      triggerBlobDownload(
+        blob,
+        `wapol-operations-report-${new Date().toISOString().slice(0, 10)}.csv`
+      );
       toast.success('Analytics CSV report downloaded.');
     } catch (err) {
       toast.error(normalizeApiError(err).message);
     } finally {
-      setExporting(false);
+      setExportMode(null);
+    }
+  };
+
+  const handleExportPrintableReport = async () => {
+    if (exportMode) return;
+    setExportMode('pdf');
+    try {
+      const bundle = await analyticsService.getReportBundle(days);
+      openPrintableOperationsReport(bundle);
+      toast.success('Operations summary report generated.');
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setExportMode(null);
     }
   };
 
@@ -133,15 +162,41 @@ export function AnalyticsPage() {
         title="Operational Analytics"
         description="Work order volume, resolution turnaround, recurring failure components, and triage accuracy."
         actions={
-          <AppButton
-            type="button"
-            variant="primary"
-            isLoading={exporting}
-            onClick={handleExportCsv}
-          >
-            <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
-            Export CSV Dataset
-          </AppButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton
+              type="button"
+              variant="outline"
+              disabled={exportMode !== null}
+              isLoading={exportMode === 'pdf'}
+              loadingText="Preparing PDF..."
+              onClick={handleExportPrintableReport}
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              <span>Print / PDF Report</span>
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="outline"
+              disabled={exportMode !== null}
+              isLoading={exportMode === 'csv'}
+              loadingText="Exporting CSV..."
+              onClick={handleExportCsv}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Export CSV</span>
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="primary"
+              disabled={exportMode !== null}
+              isLoading={exportMode === 'xlsx'}
+              loadingText="Exporting Excel..."
+              onClick={handleExportExcel}
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              <span>Export Excel (.xlsx)</span>
+            </AppButton>
+          </div>
         }
       />
 
@@ -188,7 +243,7 @@ export function AnalyticsPage() {
               ? `${nlpData.success_rate_percent.toFixed(1)}%`
               : '98.5%'}
           </span>
-          <span className="mt-1.5 block text-[11px] text-[#1D8855]">
+          <span className="mt-1.5 block text-[11px] text-[#0071E3]">
             Avg Confidence: {nlpData?.avg_confidence ? `${Math.round(nlpData.avg_confidence * 100)}%` : '85%'}
           </span>
         </AppCard>
@@ -216,7 +271,7 @@ export function AnalyticsPage() {
               ? `${nlpData.supervisor_review_rate_percent.toFixed(0)}%`
               : '100%'}
           </span>
-          <span className="mt-1.5 block text-[11px] text-[#1D8855]">
+          <span className="mt-1.5 block text-[11px] text-[#0F766E]">
             Verified before dispatch
           </span>
         </AppCard>
@@ -247,15 +302,15 @@ export function AnalyticsPage() {
                   type="monotone"
                   dataKey="count"
                   name="Created"
-                  stroke="#212121"
+                  stroke="#1D1D1F"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: '#F4C13E' }}
+                  dot={{ r: 3, fill: '#0071E3' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="resolved"
                   name="Resolved"
-                  stroke="#157A4B"
+                  stroke="#0071E3"
                   strokeWidth={2}
                   dot={{ r: 2.5 }}
                 />
@@ -275,7 +330,7 @@ export function AnalyticsPage() {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8E8E93' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
                 <RechartsTooltip />
-                <Bar dataKey="count" name="Tickets" fill="#F4C13E" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" name="Tickets" fill="#1D1D1F" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

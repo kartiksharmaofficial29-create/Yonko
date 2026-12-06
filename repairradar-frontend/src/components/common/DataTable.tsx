@@ -99,9 +99,9 @@ export function DataTable<T>({
                       >
                         <span>{col.header}</span>
                         {isAsc ? (
-                          <ArrowUp className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
+                          <ArrowUp className="h-3 w-3 text-[#0071E3]" aria-hidden="true" />
                         ) : isDesc ? (
-                          <ArrowDown className="h-3 w-3 text-[#1D8855]" aria-hidden="true" />
+                          <ArrowDown className="h-3 w-3 text-[#0071E3]" aria-hidden="true" />
                         ) : (
                           <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
                         )}

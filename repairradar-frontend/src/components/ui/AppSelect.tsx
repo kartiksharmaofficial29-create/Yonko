@@ -88,7 +88,7 @@ export function AppSelect({
                     )}
                   </div>
                   <SelectPrimitive.ItemIndicator className="ml-2">
-                    <Check className="h-3.5 w-3.5 text-[#157A4B]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}

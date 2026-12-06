@@ -49,6 +49,23 @@ export const techniciansService = {
     return normalized.results;
   },
 
+  async createSkill(payload: { name: string; category?: string }): Promise<Skill> {
+    const { data } = await apiClient.post<any>(API_ENDPOINTS.technicians.skills, payload);
+    return data.data || data;
+  },
+
+  async deleteSkill(id: string | number): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.technicians.skillDetail(id));
+  },
+
+  async updateSkills(
+    id: string | number,
+    payload: { skill_ids: number[]; expertise_description?: string }
+  ): Promise<Technician> {
+    const { data } = await apiClient.patch<any>(API_ENDPOINTS.technicians.updateSkills(id), payload);
+    return data.data || data;
+  },
+
   async create(payload: TechnicianPayload): Promise<Technician> {
     const { data } = await apiClient.post<any>(API_ENDPOINTS.technicians.list, payload);
     return data.data || data;

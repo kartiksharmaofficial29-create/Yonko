@@ -26,6 +26,11 @@ class FaultReportViewSet(viewsets.ModelViewSet):
     ordering_fields = ('created_at', 'updated_at', 'status', 'final_priority')
     ordering = ('-created_at',)
 
+    def get_throttles(self):
+        if self.action in ('create', 'analyze'):
+            self.throttle_scope = 'nlp_analyze'
+        return super().get_throttles()
+
     def get_queryset(self):
         user = self.request.user
         if not user or not user.is_authenticated or not getattr(user, 'organization_id', None):
@@ -71,7 +76,12 @@ class FaultReportViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         report = self.get_object()
-        serializer = FaultReportReviewSerializer(report, data=request.data, partial=True)
+        serializer = FaultReportReviewSerializer(
+            report,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
 

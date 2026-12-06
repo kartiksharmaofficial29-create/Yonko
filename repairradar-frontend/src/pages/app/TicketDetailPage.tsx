@@ -5,7 +5,12 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardEdit,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Info,
   MessageSquarePlus,
   Save,
   ShieldCheck,
@@ -23,11 +28,18 @@ import { Timeline } from '@/components/common/Timeline';
 import { TechnicianMatchingPanel } from '@/components/tickets/TechnicianMatchingPanel';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu';
 import { AppInput } from '@/components/ui/AppInput';
 import { AppSelect } from '@/components/ui/AppSelect';
 import { AppTextarea } from '@/components/ui/AppTextarea';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '@/components/ui/AppBadge';
 import { cn, formatDateTime } from '@/lib/utils';
+import { openPrintableTicketAuditReport, triggerBlobDownload } from '@/utils/exportReport';
 import {
   canAssignTechnician,
   getAllowedTransitions,
@@ -59,6 +71,7 @@ export function TicketDetailPage() {
   const [resolutionText, setResolutionText] = React.useState('');
   const [closureDialogOpen, setClosureDialogOpen] = React.useState(false);
   const [closureNote, setClosureNote] = React.useState('');
+  const [auditDownloadMode, setAuditDownloadMode] = React.useState<'pdf' | 'xlsx' | 'csv' | null>(null);
 
   React.useEffect(() => {
     if (!ticket) return;
@@ -104,6 +117,7 @@ export function TicketDetailPage() {
       queryClient.setQueryData(['ticket', id], updated);
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       toast.success(
         `Ticket status updated to ${TICKET_STATUS_META[updated.status]?.label ?? updated.status}.`
       );
@@ -125,6 +139,7 @@ export function TicketDetailPage() {
     onSuccess: () => {
       setNoteContent('');
       queryClient.invalidateQueries({ queryKey: ['ticket', id] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       toast.success('Work order note recorded.');
     },
     onError: (err) => {
@@ -147,6 +162,7 @@ export function TicketDetailPage() {
       queryClient.setQueryData(['ticket', id], updated);
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       toast.success(`Work order ${updated.ticket_number} formally closed and archived.`);
     },
     onError: (err) => {
@@ -182,7 +198,61 @@ export function TicketDetailPage() {
 
   const allowedTransitions = getAllowedTransitions(ticket.status, user?.role);
   const currentStepIdx = TICKET_WORKFLOW_ORDER.indexOf(ticket.status);
-  const primaryTransition = allowedTransitions[0];
+  const primaryTransition: TicketStatus | undefined =
+    allowedTransitions.find((st) => st === 'in_progress') ??
+    (ticket.status === 'resolved' ? allowedTransitions.find((st) => st === 'closed') : undefined);
+
+  const handleTransitionAction = (nextStatus: TicketStatus) => {
+    if (nextStatus === 'closed') {
+      setClosureDialogOpen(true);
+      return;
+    }
+    transitionMutation.mutate(nextStatus);
+  };
+
+  const handleDownloadAuditPdf = async () => {
+    if (!ticket || auditDownloadMode) return;
+    setAuditDownloadMode('pdf');
+    try {
+      const bundle = await ticketsService.getAuditReport(ticket.id);
+      openPrintableTicketAuditReport(bundle);
+      toast.success(`Audit dossier generated for ${ticket.ticket_number}.`);
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setAuditDownloadMode(null);
+    }
+  };
+
+  const handleDownloadAuditExcel = async () => {
+    if (!ticket || auditDownloadMode) return;
+    setAuditDownloadMode('xlsx');
+    try {
+      const blob = await ticketsService.exportAuditReportExcel(ticket.id);
+      const safeNum = ticket.ticket_number.replace(/[^a-zA-Z0-9_-]+/g, '_') || `ticket_${ticket.id}`;
+      triggerBlobDownload(blob, `${safeNum}_audit_report.xlsx`);
+      toast.success(`Formatted Excel audit report (.xlsx) downloaded for ${ticket.ticket_number}.`);
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setAuditDownloadMode(null);
+    }
+  };
+
+  const handleDownloadAuditCsv = async () => {
+    if (!ticket || auditDownloadMode) return;
+    setAuditDownloadMode('csv');
+    try {
+      const blob = await ticketsService.exportAuditReportCsv(ticket.id);
+      const safeNum = ticket.ticket_number.replace(/[^a-zA-Z0-9_-]+/g, '_') || `ticket_${ticket.id}`;
+      triggerBlobDownload(blob, `${safeNum}_audit_report.csv`);
+      toast.success(`CSV audit log downloaded for ${ticket.ticket_number}.`);
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setAuditDownloadMode(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -212,6 +282,37 @@ export function TicketDetailPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <PriorityBadge priority={ticket.priority} />
             <StatusBadge status={ticket.status} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={auditDownloadMode !== null}
+                  isLoading={auditDownloadMode !== null}
+                  loadingText="Preparing..."
+                  aria-label="Download audit report"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Audit Report</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#8E8E93]" aria-hidden="true" />
+                </AppButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem onSelect={handleDownloadAuditPdf}>
+                  <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
+                  <span>Print / Save PDF Audit</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={handleDownloadAuditExcel}>
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                  <span>Download Excel Audit (.xlsx)</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={handleDownloadAuditCsv}>
+                  <Download className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
+                  <span>Download CSV Log</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {primaryTransition && ticket.status !== 'closed' && (
               <AppButton
                 type="button"
@@ -221,24 +322,40 @@ export function TicketDetailPage() {
                   transitionMutation.isPending &&
                   transitionMutation.variables === primaryTransition
                 }
-                onClick={() => transitionMutation.mutate(primaryTransition)}
+                onClick={() => handleTransitionAction(primaryTransition)}
               >
-                Move to {TICKET_STATUS_META[primaryTransition]?.label ?? primaryTransition}
+                {primaryTransition === 'closed'
+                  ? 'Close Work Order'
+                  : `Move to ${TICKET_STATUS_META[primaryTransition]?.label ?? primaryTransition}`}
               </AppButton>
             )}
           </div>
         </div>
 
         {ticket.status === 'closed' && (
-          <div className="flex items-center gap-3 rounded-[10px] border border-[#EEEEEE] bg-[#F7F7F8] px-4 py-3 text-xs text-[#1A1A1A]">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-[#157A4B]" />
-            <div>
-              <p className="font-semibold">Work Order Officially Closed and Archived</p>
-              <p className="text-[11px] text-[#737373]">
-                {ticket.closed_at ? `Closed on ${formatDateTime(ticket.closed_at)}. ` : ''}
-                Operational state is locked for compliance. Audit logs and timeline records remain permanently available.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3 text-xs text-[#1D1D1F]">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-[#0F766E]" />
+              <div>
+                <p className="font-semibold">Work Order Officially Closed and Archived</p>
+                <p className="text-[11px] text-[#6E6E73]">
+                  {ticket.closed_at ? `Closed on ${formatDateTime(ticket.closed_at)}. ` : ''}
+                  Operational state is locked for compliance. Complete audit logs remain permanently downloadable.
+                </p>
+              </div>
             </div>
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={auditDownloadMode !== null}
+              isLoading={auditDownloadMode === 'pdf'}
+              loadingText="Preparing..."
+              onClick={handleDownloadAuditPdf}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Download Final Audit</span>
+            </AppButton>
           </div>
         )}
       </header>
@@ -257,9 +374,9 @@ export function TicketDetailPage() {
                     className={cn(
                       'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold font-mono',
                       isDone
-                        ? 'border-[#157A4B] bg-[#157A4B] text-white'
+                        ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
                         : isCurrent
-                        ? 'border-[#F4C13E] bg-[#FFF5D6] text-[#9A6700]'
+                        ? 'border-[#0071E3] bg-[#EFF6FF] text-[#0071E3]'
                         : 'border-[#E2E2E5] bg-white text-[#8E8E93]'
                     )}
                   >
@@ -269,9 +386,9 @@ export function TicketDetailPage() {
                     className={cn(
                       'whitespace-nowrap text-xs',
                       isCurrent
-                        ? 'font-semibold text-[#1A1A1A]'
+                        ? 'font-semibold text-[#1D1D1F]'
                         : isDone
-                        ? 'font-medium text-[#157A4B]'
+                        ? 'font-medium text-[#1D1D1F]'
                         : 'text-[#8E8E93]'
                     )}
                   >
@@ -283,7 +400,7 @@ export function TicketDetailPage() {
                     aria-hidden="true"
                     className={cn(
                       'h-px flex-1',
-                      isDone ? 'bg-[#157A4B]' : 'bg-[#EEEEEE]'
+                      isDone ? 'bg-[#1D1D1F]' : 'bg-[#E5E7EB]'
                     )}
                   />
                 )}
@@ -356,8 +473,11 @@ export function TicketDetailPage() {
               )}
             </div>
 
-            <div className="rounded-[8px] bg-[#FFF5D6] px-3.5 py-2.5 text-xs text-[#9A6700]">
-              <span className="font-semibold">Human-in-the-loop:</span> All category and priority classifications are supervisor-confirmed.
+            <div className="flex items-start gap-2 rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#334155]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0071E3]" aria-hidden="true" />
+              <span>
+                <span className="font-semibold text-[#1D1D1F]">Human-in-the-loop:</span> All category and priority classifications are supervisor-confirmed.
+              </span>
             </div>
 
             {editingTriage ? (
@@ -425,8 +545,8 @@ export function TicketDetailPage() {
             {/* Recommended Safety & Diagnostic Checklist */}
             {ticket.recommended_checklist && ticket.recommended_checklist.length > 0 && (
               <div className="space-y-2 border-t border-[#F3F3F5] pt-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1A1A1A]">
-                  <ListChecks className="h-4 w-4 text-[#157A4B]" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1D1D1F]">
+                  <ListChecks className="h-4 w-4 text-[#0071E3]" />
                   <span>Standard Diagnostic &amp; Safety Checklist</span>
                 </div>
                 <ul className="space-y-1 rounded-[8px] border border-[#EEEEEE] bg-[#FAFAFB] p-3 text-xs text-[#1A1A1A]">
@@ -448,7 +568,7 @@ export function TicketDetailPage() {
                 05 · Resolution Verification
               </h2>
               {ticket.resolved_at && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#157A4B]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Resolved {formatDateTime(ticket.resolved_at)}
                 </span>
@@ -477,7 +597,7 @@ export function TicketDetailPage() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    className="bg-[#157A4B] border-[#157A4B] text-white hover:bg-[#11643D]"
+                    className="bg-[#0F766E] border-[#0F766E] text-white hover:bg-[#0D625B]"
                     isLoading={
                       transitionMutation.isPending && transitionMutation.variables === 'resolved'
                     }
@@ -505,10 +625,10 @@ export function TicketDetailPage() {
 
         {/* Right Column: Workflow, Assignment & Timeline */}
         <div className="space-y-5 lg:col-span-5">
-          {/* 04 Workflow Controls */}
+          {/* Workflow Controls */}
           <AppCard className="space-y-4">
             <h2 className="border-b border-[#F3F3F5] pb-3 text-sm font-semibold text-[#1A1A1A]">
-              04 · Workflow Operations
+              Workflow Operations
             </h2>
 
             {allowedTransitions.length > 0 && (
@@ -530,7 +650,7 @@ export function TicketDetailPage() {
                         transitionMutation.isPending &&
                         transitionMutation.variables === nextStatus
                       }
-                      onClick={() => transitionMutation.mutate(nextStatus)}
+                      onClick={() => handleTransitionAction(nextStatus)}
                     >
                       {TICKET_STATUS_META[nextStatus]?.label ?? nextStatus}
                     </AppButton>
@@ -562,11 +682,11 @@ export function TicketDetailPage() {
             </div>
           </AppCard>
 
-          {/* 03 Technician Matching & Assignment */}
+          {/* Technician Matching & Assignment */}
           <AppCard className="space-y-4">
             <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">
               <h2 className="text-sm font-semibold text-[#1A1A1A]">
-                03 · Technician Assignment
+                Technician Assignment
               </h2>
               <span className="text-[11px] text-[#8E8E93]">
                 {canAssign ? 'Supervisor Dispatches' : 'Assigned Technician'}
@@ -578,9 +698,31 @@ export function TicketDetailPage() {
 
           {/* Activity Timeline */}
           <AppCard className="space-y-4">
-            <h2 className="border-b border-[#F3F3F5] pb-3 text-sm font-semibold text-[#1A1A1A]">
-              Audit Trail &amp; Events
-            </h2>
+            <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">
+              <h2 className="text-sm font-semibold text-[#1A1A1A]">
+                Audit Trail &amp; Events
+              </h2>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={auditDownloadMode !== null}
+                  onClick={handleDownloadAuditExcel}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0071E3] hover:underline disabled:opacity-50"
+                >
+                  <FileSpreadsheet className="h-3 w-3" aria-hidden="true" />
+                  {auditDownloadMode === 'xlsx' ? 'Exporting...' : 'Excel (.xlsx)'}
+                </button>
+                <button
+                  type="button"
+                  disabled={auditDownloadMode !== null}
+                  onClick={handleDownloadAuditCsv}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#52525B] hover:underline disabled:opacity-50"
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  {auditDownloadMode === 'csv' ? 'Exporting...' : 'CSV'}
+                </button>
+              </div>
+            </div>
             <Timeline items={ticket.events || ticket.timeline} />
           </AppCard>
         </div>
@@ -608,7 +750,7 @@ export function TicketDetailPage() {
               </button>
             </div>
 
-            <div className="rounded-[8px] bg-[#FFF5D6] p-3 text-xs text-[#9A6700]">
+            <div className="rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] p-3 text-xs text-[#334155]">
               Closing this work order marks the repair as verified and transitions the maintenance cycle to archived.
             </div>
 

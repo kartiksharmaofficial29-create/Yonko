@@ -29,15 +29,15 @@ const ACTION_LABELS: Record<string, { label: string; badgeClass: string }> = {
   },
   report_analyzed: {
     label: 'NLP Triage',
-    badgeClass: 'bg-[#FFF5D6] text-[#9A6700]',
+    badgeClass: 'bg-[#EEF5FC] text-[#0071E3]',
   },
   report_reviewed: {
     label: 'Triage Confirmed',
-    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
+    badgeClass: 'bg-[#F0FDFA] text-[#0F766E]',
   },
   ticket_converted: {
     label: 'Ticket Created',
-    badgeClass: 'bg-[#FFF5D6] text-[#9A6700]',
+    badgeClass: 'bg-[#F8FAFC] text-[#1D1D1F] border border-[#E5E7EB]',
   },
   technician_assigned: {
     label: 'Tech Assigned',
@@ -49,11 +49,11 @@ const ACTION_LABELS: Record<string, { label: string; badgeClass: string }> = {
   },
   ticket_in_progress: {
     label: 'In Progress',
-    badgeClass: 'bg-[#FFF5D6] text-[#9A6700]',
+    badgeClass: 'bg-[#EEF5FC] text-[#0071E3]',
   },
   ticket_resolved: {
     label: 'Work Resolved',
-    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
+    badgeClass: 'bg-[#F0FDFA] text-[#0F766E]',
   },
   ticket_closed: {
     label: 'Order Closed',
@@ -65,15 +65,19 @@ const ACTION_LABELS: Record<string, { label: string; badgeClass: string }> = {
   },
   supervisor_registered: {
     label: 'Supervisor Signup',
-    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
+    badgeClass: 'bg-[#F0FDFA] text-[#0F766E]',
   },
   user_provisioned: {
     label: 'User Provisioned',
-    badgeClass: 'bg-[#E3F5EB] text-[#1D8855]',
+    badgeClass: 'bg-[#F0FDFA] text-[#0F766E]',
   },
   technician_status_changed: {
     label: 'Tech Status',
-    badgeClass: 'bg-[#FCEAE4] text-[#D96B54]',
+    badgeClass: 'bg-[#FEF2F2] text-[#B91C1C]',
+  },
+  technician_skills_updated: {
+    label: 'Skills Updated',
+    badgeClass: 'bg-[#EEF5FC] text-[#0071E3]',
   },
 };
 
@@ -329,7 +333,7 @@ export function SupervisorActivityPage() {
                         {log.target_type === 'ticket' && log.target_id ? (
                           <Link
                             to={`/tickets/${log.target_id}`}
-                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#157A4B] hover:underline"
+                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#0071E3] hover:underline"
                           >
                             <span>WO #{log.target_id}</span>
                             <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -345,7 +349,7 @@ export function SupervisorActivityPage() {
                         ) : log.target_type === 'technician' && log.target_id ? (
                           <Link
                             to="/technicians"
-                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#157A4B] hover:underline"
+                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#0071E3] hover:underline"
                           >
                             <span>Tech #{log.target_id}</span>
                             <ArrowRight className="h-3 w-3" aria-hidden="true" />

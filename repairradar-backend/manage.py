@@ -12,7 +12,7 @@ def main():
     if str(base_dir) not in sys.path:
         sys.path.insert(0, str(base_dir))
     if vendor_dir.exists() and str(vendor_dir) not in sys.path:
-        sys.path.insert(0, str(vendor_dir))
+        sys.path.append(str(vendor_dir))
 
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
     try:

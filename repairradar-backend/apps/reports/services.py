@@ -6,6 +6,7 @@ from typing import Dict, Any, List
 from django.db import transaction
 from django.conf import settings
 from apps.common.utils import generate_ticket_number
+from apps.common.validators import sanitize_and_reencode_image
 from apps.nlp_engine.pipeline import NLPPipeline
 from .models import FaultReport, EvidenceImage, NLPAnalysisLog, FaultReportStatus
 
@@ -36,15 +37,16 @@ class ReportService:
 
             if image_files:
                 for img in image_files[:3]:
+                    sanitized_file, orig_name = sanitize_and_reencode_image(img)
                     EvidenceImage.objects.create(
                         fault_report=report,
-                        image=img,
-                        original_filename=img.name,
+                        image=sanitized_file,
+                        original_filename=orig_name,
                         uploaded_by=reported_by,
                     )
 
         try:
-            from apps.analytics.services import AnalyticsService
+            from apps.analytics.services import AnalyticsService, NotificationService
             AnalyticsService.record_activity(
                 organization=org,
                 actor=reported_by,
@@ -54,6 +56,7 @@ class ReportService:
                 target_id=str(report.id),
                 metadata={'machine_id': machine.id, 'machine_name': machine.name}
             )
+            NotificationService.notify_fault_report_created(report=report, actor=reported_by)
         except Exception:
             pass
 
@@ -176,7 +179,7 @@ class ReportService:
             report.save()
 
         try:
-            from apps.analytics.services import AnalyticsService
+            from apps.analytics.services import AnalyticsService, NotificationService
             AnalyticsService.record_activity(
                 organization=org,
                 actor=created_by,
@@ -186,6 +189,7 @@ class ReportService:
                 target_id=str(ticket.id),
                 metadata={'ticket_number': ticket.ticket_number, 'report_id': report.id}
             )
+            NotificationService.notify_ticket_converted(report=report, ticket=ticket, actor=created_by)
         except Exception:
             pass
 

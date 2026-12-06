@@ -25,15 +25,15 @@
     --bg-surface: #FFFFFF;
     --bg-muted: #F7F7F8;
     --bg-input: #FFFFFF;
-    --bg-amber-soft: #FFF5D6;
-    --text-primary: #1A1A1A;
-    --text-muted: #737373;
-    --border-subtle: #EEEEEE;
-    --border-strong: #E2E2E5;
-    --accent-primary: #212121;
-    --accent-primary-hover: #363636;
-    --signal-green: #1D8855;
-    --alarm-red: #D96B54;
+    --bg-amber-soft: #FFFBEB;
+    --text-primary: #1D1D1F;
+    --text-muted: #6E6E73;
+    --border-subtle: #E5E7EB;
+    --border-strong: #D1D5DB;
+    --accent-primary: #0071E3;
+    --accent-primary-hover: #005BB5;
+    --signal-green: #0F766E;
+    --alarm-red: #B91C1C;
   }
 
   .theme-dark {
@@ -82,7 +82,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #FFB000;
+    outline: 2px solid #0071E3;
     outline-offset: 1px;
   }
 }

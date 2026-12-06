@@ -32,7 +32,9 @@ export const API_ENDPOINTS = {
     list: '/api/v1/technicians/',
     detail: (id: string | number) => `/api/v1/technicians/${id}/`,
     workload: (id: string | number) => `/api/v1/technicians/${id}/workload/`,
+    updateSkills: (id: string | number) => `/api/v1/technicians/${id}/skills/`,
     skills: '/api/v1/technicians/skills/',
+    skillDetail: (id: string | number) => `/api/v1/technicians/skills/${id}/`,
     myAvailability: '/api/v1/technicians/me/availability/',
   },
   faultReports: {
@@ -52,6 +54,7 @@ export const API_ENDPOINTS = {
     events: (id: string | number) => `/api/v1/tickets/${id}/events/`,
     similar: (id: string | number) => `/api/v1/tickets/${id}/similar/`,
     matches: (id: string | number) => `/api/v1/tickets/${id}/technician-matches/`,
+    auditReport: (id: string | number) => `/api/v1/tickets/${id}/audit-report/`,
   },
   knowledgeBase: {
     list: '/api/v1/knowledge-base/',
@@ -65,5 +68,7 @@ export const API_ENDPOINTS = {
     nlpPerformance: '/api/v1/analytics/nlp-performance/',
     export: '/api/v1/analytics/export/',
     supervisorActivity: '/api/v1/analytics/supervisor-activity/',
+    notifications: '/api/v1/analytics/notifications/',
+    notificationsRead: '/api/v1/analytics/notifications/read/',
   },
 } as const;

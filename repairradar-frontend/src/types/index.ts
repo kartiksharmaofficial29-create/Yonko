@@ -99,6 +99,8 @@ export interface Skill {
   name: string;
   slug?: string;
   category?: string;
+  organization?: number | null;
+  is_custom?: boolean;
 }
 
 export interface Technician {
@@ -362,4 +364,133 @@ export interface ActivityLogParams {
   search?: string;
   page?: number;
   page_size?: number;
+}
+
+export interface NotificationItem {
+  id: number;
+  actor?: number | null;
+  actor_name: string;
+  actor_role: string;
+  title: string;
+  message: string;
+  category: 'ticket' | 'fault_report' | 'technician' | 'system' | string;
+  link_url: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  unread_count: number;
+  results: NotificationItem[];
+}
+
+export interface OperationsReportBundle {
+  organization_name: string;
+  generated_at: string;
+  time_window_days: number;
+  summary: DashboardSummary;
+  overview: AnalyticsOverview;
+  tickets: Array<{
+    ticket_number: string;
+    title: string;
+    machine: string;
+    category: string;
+    priority: string;
+    status: string;
+    assignee: string;
+    created_at: string;
+  }>;
+  technicians: Array<{
+    name: string;
+    employee_code: string;
+    availability: string;
+    service_area: string;
+    active_tickets: number;
+    status_note: string;
+  }>;
+}
+
+export interface TicketAuditReportBundle {
+  organization_name: string;
+  generated_at: string;
+  generated_by: {
+    name: string;
+    role: string;
+  };
+  ticket: {
+    id: number;
+    ticket_number: string;
+    title: string;
+    description: string;
+    category: string;
+    priority: string;
+    status: string;
+    resolution_note: string;
+    created_at: string | null;
+    assigned_at: string | null;
+    started_at: string | null;
+    resolved_at: string | null;
+    closed_at: string | null;
+    created_by_name: string;
+    created_by_role: string;
+    assigned_technician_name: string | null;
+    assigned_technician_code: string | null;
+    assigned_technician_area: string | null;
+    assigned_technician_skills: string[];
+  };
+  metrics: {
+    response_time_hours: number | null;
+    active_work_hours: number | null;
+    total_turnaround_hours: number | null;
+    event_count: number;
+    activity_log_count: number;
+  };
+  machine: {
+    id: number;
+    name: string;
+    machine_type: string;
+    model_number: string;
+    serial_number: string;
+    location: string;
+    criticality: string;
+    status: string;
+  } | null;
+  fault_report: {
+    id: number;
+    raw_text: string;
+    normalized_text: string;
+    extraction_confidence: number;
+    supervisor_notes: string;
+    reported_by_name: string;
+    created_at: string | null;
+    evidence_images: Array<{
+      id: number;
+      original_filename: string;
+      uploaded_at: string | null;
+    }>;
+    recommended_checklist: string[];
+  } | null;
+  events: Array<{
+    id: number;
+    timestamp: string | null;
+    actor_name: string;
+    actor_role: string;
+    event_type: string;
+    event_type_label: string;
+    from_status: string | null;
+    to_status: string | null;
+    note: string;
+    metadata?: Record<string, any>;
+  }>;
+  activity_logs: Array<{
+    id: number;
+    timestamp: string | null;
+    actor_name: string;
+    actor_role: string;
+    action: string;
+    description: string;
+    target_type: string | null;
+    target_id: string | null;
+    metadata?: Record<string, any>;
+  }>;
 }

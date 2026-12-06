@@ -26,14 +26,29 @@ services:
              gunicorn config.wsgi:application --config gunicorn.conf.py"
     env_file:
       - .env
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     volumes:
       - prod_media_data:/app/media
+      - prod_static_data:/app/staticfiles
     depends_on:
       db:
         condition: service_healthy
 
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: repairradar_prod_nginx
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - prod_media_data:/app/media:ro
+      - prod_static_data:/app/staticfiles:ro
+    depends_on:
+      - web
+
 volumes:
   prod_postgres_data:
   prod_media_data:
+  prod_static_data:

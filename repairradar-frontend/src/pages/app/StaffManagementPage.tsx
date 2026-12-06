@@ -273,7 +273,7 @@ export function StaffManagementPage() {
             <span className="text-xs font-medium text-[#525252]">
               Company Tenant
             </span>
-            <Building2 className="h-4 w-4 text-[#157A4B]" />
+            <Building2 className="h-4 w-4 text-[#0071E3]" />
           </div>
           <p className="mt-2 text-lg font-bold text-[#1A1A1A]">
             {orgQuery.data?.name || user?.organization_name}
@@ -289,7 +289,7 @@ export function StaffManagementPage() {
             <span className="text-xs font-medium text-[#525252]">
               Total Supervisors (Field App)
             </span>
-            <ShieldCheck className="h-4 w-4 text-[#F4C13E]" />
+            <ShieldCheck className="h-4 w-4 text-[#1D1D1F]" />
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {supervisors.length}
@@ -304,12 +304,12 @@ export function StaffManagementPage() {
             <span className="text-xs font-medium text-[#525252]">
               Active Supervisors
             </span>
-            <UserCheck className="h-4 w-4 text-[#1D8855]" />
+            <UserCheck className="h-4 w-4 text-[#0F766E]" />
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[#1A1A1A]">
             {activeSupervisorCount}
           </p>
-          <p className="mt-1.5 text-xs text-[#1D8855]">
+          <p className="mt-1.5 text-xs text-[#0F766E]">
             Authorized for Field App operations
           </p>
         </AppCard>

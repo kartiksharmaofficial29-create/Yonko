@@ -124,7 +124,7 @@ class TicketStateMachine:
         )
 
         try:
-            from apps.analytics.services import AnalyticsService
+            from apps.analytics.services import AnalyticsService, NotificationService
             action_name = f"ticket_{to_status}"
             desc = f"Work order {ticket.ticket_number} transitioned from {from_status} to {to_status}."
             if resolution_note:
@@ -144,6 +144,13 @@ class TicketStateMachine:
                     'to_status': to_status,
                     'resolution_note': resolution_note,
                 }
+            )
+            NotificationService.notify_ticket_transition(
+                ticket=ticket,
+                from_status=from_status,
+                to_status=to_status,
+                actor=user,
+                note=resolution_note or note,
             )
         except Exception:
             pass

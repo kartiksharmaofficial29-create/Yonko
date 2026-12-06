@@ -211,13 +211,6 @@ class LoginSerializer(serializers.Serializer):
             user = authenticate(request=request, username=email, password=password)
 
         if not user:
-            # Check for deactivated accounts whose password matches (ModelBackend skips inactive users)
-            candidate = User.objects.select_related('organization').filter(email=email).first()
-            if candidate and candidate.check_password(password):
-                if not candidate.is_active:
-                    raise serializers.ValidationError(
-                        "User account is inactive. Please contact your company administrator."
-                    )
             raise serializers.ValidationError("Invalid email or password.")
 
         if not user.is_active:
