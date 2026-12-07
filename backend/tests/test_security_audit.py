@@ -570,3 +570,20 @@ class SecurityAuditRegressionTests(TestCase):
         self.assertIn('error', oauth_resp.data)
         self.assertNotIn('authorization code', str(oauth_resp.data).lower())
         self.assertNotIn('redirect uri', str(oauth_resp.data).lower())
+
+    def test_root_and_health_check_endpoints_and_render_hostname_loading(self):
+        client = APIClient()
+        root_resp = client.get('/')
+        self.assertEqual(root_resp.status_code, 200)
+        self.assertEqual(root_resp.json().get('status'), 'ok')
+
+        health_resp = client.get('/health/')
+        self.assertEqual(health_resp.status_code, 200)
+        self.assertEqual(health_resp.json().get('status'), 'ok')
+
+        import importlib
+        import config.settings.base as base_settings
+        with patch.dict(os.environ, {'RENDER_EXTERNAL_HOSTNAME': 'wapol-backend.onrender.com'}):
+            reloaded = importlib.reload(base_settings)
+            self.assertIn('wapol-backend.onrender.com', reloaded.ALLOWED_HOSTS)
+        importlib.reload(base_settings)

@@ -1,8 +1,13 @@
 import mimetypes
 import os
 from django.conf import settings
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.utils._os import safe_join
+
+
+def health_check(_request):
+    """Lightweight liveness check endpoint for platform probes and root requests."""
+    return JsonResponse({'status': 'ok', 'service': 'wapol-backend'})
 
 
 def protected_media_serve(request, path: str):

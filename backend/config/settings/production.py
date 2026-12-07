@@ -6,7 +6,10 @@ DEBUG = False
 if not SECRET_KEY or SECRET_KEY.startswith('django-insecure') or len(SECRET_KEY) < 32:
     raise ValueError("Production requires a strong SECRET_KEY environment variable (at least 32 characters).")
 
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=[])
+ALLOWED_HOSTS = [h.strip() for h in env.list('ALLOWED_HOSTS', default=[]) if h.strip()]
+_render_external_hostname = env('RENDER_EXTERNAL_HOSTNAME', default='').strip()
+if _render_external_hostname and _render_external_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_external_hostname)
 CORS_ALLOW_ALL_ORIGINS = False
 ENABLE_API_DOCS = env.bool('ENABLE_API_DOCS', default=False)
 

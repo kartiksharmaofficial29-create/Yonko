@@ -26,7 +26,12 @@ SECRET_KEY = env('SECRET_KEY', default='django-insecure-repairradar-secret-key-p
 
 DEBUG = env.bool('DEBUG', default=False)
 
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
+ALLOWED_HOSTS = [
+    h.strip() for h in env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1']) if h.strip()
+]
+_render_external_hostname = env('RENDER_EXTERNAL_HOSTNAME', default='').strip()
+if _render_external_hostname and _render_external_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_external_hostname)
 
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'

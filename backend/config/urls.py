@@ -10,9 +10,11 @@ from drf_spectacular.views import (
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
-from apps.common.views import protected_media_serve
+from apps.common.views import health_check, protected_media_serve
 
 urlpatterns = [
+    path('', health_check, name='root-health-check'),
+    path('health/', health_check, name='health-check'),
     path('admin/', admin.site.urls),
 
     # API v1 Versioned Endpoints
