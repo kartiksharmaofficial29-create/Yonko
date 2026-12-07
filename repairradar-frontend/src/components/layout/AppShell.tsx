@@ -472,7 +472,10 @@ export function AppShell() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-[#EFEFEF] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+        className={cn(
+          'fixed bottom-0 left-0 right-0 z-30 grid border-t border-[#EFEFEF] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden',
+          mobileBarEntries.length === 4 ? 'grid-cols-4' : 'grid-cols-5'
+        )}
       >
         {mobileBarEntries.map((item) => {
           const Icon = item.icon;
