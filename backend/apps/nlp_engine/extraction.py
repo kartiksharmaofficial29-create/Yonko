@@ -15,8 +15,16 @@ logger = logging.getLogger(__name__)
 class RuleBasedExtractor:
     _instance = None
     _nlp = None
+    _initialized = False
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
     def __init__(self):
+        if self._initialized:
+            return
         if RuleBasedExtractor._nlp is None:
             try:
                 RuleBasedExtractor._nlp = spacy.load('en_core_web_sm')
@@ -25,6 +33,7 @@ class RuleBasedExtractor:
         self.nlp = RuleBasedExtractor._nlp
         self._load_dictionaries()
         self._init_matchers()
+        self._initialized = True
 
     def _load_dictionaries(self):
         with open(DATA_DIR / 'machine_types.json', 'r', encoding='utf-8') as f:
