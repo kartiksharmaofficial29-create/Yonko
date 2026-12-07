@@ -4,8 +4,8 @@ export function useDocumentTitle(title: string) {
   useEffect(() => {
     const previous = document.title;
     document.title = title
-      ? `${title} | RepairRadar`
-      : 'RepairRadar | Industrial Maintenance Intelligence';
+      ? `${title} | WAPOL`
+      : 'WAPOL | Industrial Maintenance Intelligence';
     return () => {
       document.title = previous;
     };

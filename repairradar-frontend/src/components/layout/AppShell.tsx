@@ -98,9 +98,15 @@ const NAV_ENTRIES: NavEntry[] = [
   },
 ];
 
-function SidebarBrandLogo({ collapsed }: { collapsed: boolean }) {
+function SidebarBrandLogo({
+  collapsed,
+  organizationName,
+}: {
+  collapsed: boolean;
+  organizationName?: string | null;
+}) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex min-w-0 items-center gap-2.5">
       <svg
         width="22"
         height="22"
@@ -114,8 +120,15 @@ function SidebarBrandLogo({ collapsed }: { collapsed: boolean }) {
         <rect x="17" y="8" width="4" height="12" rx="2" fill="#FFFFFF" />
       </svg>
       {!collapsed && (
-        <span className="text-[17px] font-semibold tracking-tight text-white">
-          WAPOL
+        <span className="min-w-0">
+          <span className="block text-[16px] font-bold leading-none tracking-tight text-white">
+            WAPOL
+          </span>
+          {organizationName && (
+            <span className="mt-1 block max-w-[148px] truncate text-[11px] font-medium leading-none text-[#9E9E9E]">
+              {organizationName}
+            </span>
+          )}
         </span>
       )}
     </span>
@@ -155,10 +168,12 @@ export function AppShell() {
     const term = quickSearch.trim();
     if (!term) {
       navigate('/tickets');
+      setMobileNavOpen(false);
       return;
     }
     navigate(`/tickets?search=${encodeURIComponent(term)}`);
     setQuickSearch('');
+    setMobileNavOpen(false);
   };
 
   const handleLogout = async () => {
@@ -257,10 +272,7 @@ export function AppShell() {
   );
 
   return (
-    <div
-      className="theme-operations flex min-h-screen bg-[#FAFAFB] text-[#1A1A1A]"
-      style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
-    >
+    <div className="theme-operations flex min-h-screen bg-[#FAFAFB] text-[#1A1A1A]">
       {/* Desktop Matte Charcoal Sidebar */}
       <aside
         data-testid="app-sidebar"
@@ -275,8 +287,8 @@ export function AppShell() {
             collapsed ? 'justify-center px-2' : 'justify-between'
           )}
         >
-          <Link to="/dashboard" aria-label="WAPOL Overview">
-            <SidebarBrandLogo collapsed={collapsed} />
+          <Link to="/dashboard" aria-label="WAPOL Overview" className="min-w-0">
+            <SidebarBrandLogo collapsed={collapsed} organizationName={user?.organization_name} />
           </Link>
         </div>
 
@@ -327,6 +339,22 @@ export function AppShell() {
         description={user?.organization_name || 'Operations Console'}
       >
         <div className="-mx-5 -my-5 flex h-full flex-col bg-[#212121] text-[#E5E5E5]">
+          <form onSubmit={handleSearchSubmit} className="border-b border-white/[0.07] p-3.5 md:hidden">
+            <div className="relative flex items-center">
+              <Search
+                className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#8E8E93]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={quickSearch}
+                onChange={(e) => setQuickSearch(e.target.value)}
+                placeholder="Search work orders, machines..."
+                aria-label="Mobile quick ticket search"
+                className="h-10 w-full rounded-[8px] border border-white/[0.08] bg-[#2B2B2B] pl-9 pr-3 text-xs text-white placeholder:text-[#8E8E93] focus:border-white/30 focus:outline-none"
+              />
+            </div>
+          </form>
           {renderSidebarLinks(false, () => setMobileNavOpen(false))}
         </div>
       </Drawer>
@@ -334,26 +362,41 @@ export function AppShell() {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between gap-4 border-b border-[#EFEFEF] bg-white px-5 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-[64px] sm:h-[72px] items-center justify-between gap-2.5 sm:gap-4 border-b border-[#EFEFEF] bg-white px-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#EAEAEA] bg-white text-[#1A1A1A] lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[#EAEAEA] bg-white text-[#1A1A1A] lg:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <div className="min-w-0">
-              <p className="truncate text-[18px] font-bold leading-tight text-[#1A1A1A]">
+              <p className="truncate text-[16px] sm:text-[18px] font-bold leading-tight tracking-tight text-[#1A1A1A]">
                 Hi, {user?.full_name || 'Operator'}
               </p>
-              <p className="truncate text-xs text-[#8E8E93]">Welcome back to Dashboard</p>
+              <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] sm:text-xs text-[#8E8E93]">
+                {user?.organization_name && (
+                  <>
+                    <span
+                      data-testid="header-company-badge"
+                      className="max-w-[120px] sm:max-w-[200px] truncate font-semibold text-[#404040]"
+                    >
+                      {user.organization_name}
+                    </span>
+                    <span aria-hidden="true" className="text-[#D4D4D4]">
+                      ·
+                    </span>
+                  </>
+                )}
+                <span className="truncate">Welcome back to Dashboard</span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <form
               onSubmit={handleSearchSubmit}
               className="relative hidden w-60 items-center md:flex lg:w-72"
@@ -379,17 +422,22 @@ export function AppShell() {
                 <button
                   type="button"
                   aria-label="Open account menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#212121] text-xs font-semibold text-white transition-colors hover:bg-[#363636]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#212121] text-xs font-semibold text-white transition-colors hover:bg-[#363636]"
                 >
                   {userInitials}
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>
+                <DropdownMenuLabel className="space-y-0.5">
                   <span className="block truncate font-semibold text-[#1A1A1A]">
                     {user?.full_name}
                   </span>
-                  <span className="block truncate font-normal text-[#737373]">
+                  {user?.organization_name && (
+                    <span className="block truncate text-[11px] font-medium text-[#525252]">
+                      {user.organization_name}
+                    </span>
+                  )}
+                  <span className="block truncate text-[11px] font-normal text-[#737373]">
                     {user?.email} · {user?.role}
                   </span>
                 </DropdownMenuLabel>
@@ -414,8 +462,8 @@ export function AppShell() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-5 pb-24 pt-6 sm:px-8 lg:pb-10">
-          <div className="mx-auto max-w-[1280px]">
+        <main className="flex-1 px-3 sm:px-6 lg:px-8 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-5 sm:pt-6 lg:pb-10">
+          <div className="mx-auto max-w-[1280px] 2xl:max-w-[1440px]">
             <Outlet />
           </div>
         </main>
@@ -424,7 +472,7 @@ export function AppShell() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-[#EFEFEF] bg-white/95 backdrop-blur-sm lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-[#EFEFEF] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
       >
         {mobileBarEntries.map((item) => {
           const Icon = item.icon;
@@ -434,7 +482,7 @@ export function AppShell() {
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors',
+                  'flex min-h-[52px] flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-medium transition-colors',
                   isActive ? 'text-[#1A1A1A]' : 'text-[#8E8E93]'
                 )
               }

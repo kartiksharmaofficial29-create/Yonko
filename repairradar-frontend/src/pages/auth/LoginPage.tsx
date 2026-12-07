@@ -1,13 +1,18 @@
 import * as React from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { isRoleAllowedInCurrentApp } from '@/config/appTarget';
+import { IS_ADMIN_APP, isRoleAllowedInCurrentApp } from '@/config/appTarget';
 import { useAuth } from '@/store/authStore';
 import { normalizeApiError } from '@/api/client';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import {
+  GoogleOAuthButton,
+  launchGoogleOAuthRedirect,
+} from '@/components/auth/GoogleOAuthButton';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
@@ -23,7 +28,12 @@ export function LoginPage({ active = true }: { active?: boolean }) {
   const [searchParams] = useSearchParams();
 
   const [showPassword, setShowPassword] = React.useState(false);
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [googleRedirecting, setGoogleRedirecting] = React.useState(false);
+  const [serverError, setServerError] = React.useState<{
+    title?: string;
+    message: string;
+    hint?: string;
+  } | null>(null);
   const emailInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const prefilledEmail = searchParams.get('email') || '';
@@ -70,7 +80,13 @@ export function LoginPage({ active = true }: { active?: boolean }) {
       }
     } catch (err) {
       const normalized = normalizeApiError(err);
-      setServerError(normalized.message);
+      const errObj = {
+        title: normalized.title || 'Sign-In Failed',
+        message: normalized.message,
+        hint: normalized.hint,
+      };
+      setServerError(errObj);
+      toast.error(errObj.title, { description: errObj.message });
       if (normalized.fieldErrors?.email) {
         setError('email', { message: normalized.fieldErrors.email });
       }
@@ -84,15 +100,28 @@ export function LoginPage({ active = true }: { active?: boolean }) {
 
   return (
     <div className="wapol-login-card">
-      <div className="mb-6">
-        <span className="wapol-login-eyebrow">WAPOL // CONSOLE ACCESS</span>
-        <h2 className="wapol-login-title">Sign in</h2>
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div>
+          <span className="wapol-login-eyebrow">WAPOL // CONSOLE ACCESS</span>
+          <h2 className="wapol-login-title">Sign in</h2>
+        </div>
+        <img
+          src="/wapol-logo.svg"
+          alt="WAPOL"
+          width={45}
+          height={32}
+          decoding="async"
+          className="mt-0.5 h-8 w-auto shrink-0 select-none"
+        />
       </div>
 
       {serverError && (
-        <div role="alert" className="wapol-login-error mb-4">
-          {serverError}
-        </div>
+        <ErrorAlert
+          title={serverError.title}
+          message={serverError.message}
+          hint={serverError.hint}
+          className="mb-4"
+        />
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
@@ -155,13 +184,61 @@ export function LoginPage({ active = true }: { active?: boolean }) {
         <div className="pt-1">
           <button
             type="submit"
-            disabled={isSubmitting || !active}
+            disabled={isSubmitting || googleRedirecting || !active}
             className="wapol-login-submit"
           >
             {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>
         </div>
       </form>
+
+      {IS_ADMIN_APP && (
+        <div className="mt-4 space-y-3">
+          <div className="relative flex items-center justify-center">
+            <span className="h-px w-full bg-[#111613]/12" aria-hidden="true" />
+            <span className="bg-[#F8F8F6]/90 px-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#525A55]">
+              OR
+            </span>
+            <span className="h-px w-full bg-[#111613]/12" aria-hidden="true" />
+          </div>
+
+          <GoogleOAuthButton
+            variant="login"
+            label="Continue with Google"
+            disabled={!active || isSubmitting}
+            isLoading={googleRedirecting}
+              onClick={() => {
+                if (!active) return;
+                setServerError(null);
+                const launched = launchGoogleOAuthRedirect({
+                  mode: 'login',
+                  onError: (msg) => {
+                    setServerError({
+                      title: 'Google Sign-In Unavailable',
+                      message: msg,
+                    });
+                    toast.error('Google Sign-In Unavailable', { description: msg });
+                  },
+                });
+                if (launched) {
+                  setGoogleRedirecting(true);
+                }
+              }}
+            />
+          </div>
+        )}
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#111613]/10 pt-3.5 text-[11px] text-[#525A55]">
+        <span>Authorized plant portal</span>
+        <div className="flex items-center gap-3">
+          <Link to="/privacy" className="hover:text-[#111613] hover:underline">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="hover:text-[#111613] hover:underline">
+            Terms
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

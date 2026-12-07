@@ -141,7 +141,7 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <dl className="grid grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs">
               <div>
                 <dt className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
                   Organization

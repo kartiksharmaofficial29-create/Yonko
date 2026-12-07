@@ -18,15 +18,15 @@ const appButtonVariants = cva(
         ghost:
           'bg-transparent text-[#525252] hover:bg-[#F7F7F8] hover:text-[#1A1A1A] border border-transparent',
         danger:
-          'bg-[#D96B54] text-white hover:bg-[#C35A44] border border-[#D96B54] font-medium',
+          'bg-[#B91C1C] text-white hover:bg-[#991B1B] border border-[#B91C1C] font-medium',
         lightSolid:
           'bg-white text-[#1A1A1A] hover:bg-[#F7F7F8] border border-[#EAEAEA] font-medium',
       },
       size: {
-        sm: 'h-8 px-3 text-xs',
+        sm: 'h-9 sm:h-8 px-3 text-xs',
         md: 'h-10 px-4 text-sm',
         lg: 'h-11 px-5 text-sm',
-        icon: 'h-9 w-9 p-0',
+        icon: 'h-10 w-10 sm:h-9 sm:w-9 p-0',
       },
     },
     defaultVariants: {

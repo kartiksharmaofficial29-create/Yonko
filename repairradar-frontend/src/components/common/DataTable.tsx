@@ -15,6 +15,28 @@ export interface DataTableColumn<T> {
   render: (row: T) => React.ReactNode;
 }
 
+function useIsMobileViewport(): boolean {
+  const [isMobile, setIsMobile] = React.useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mql = window.matchMedia('(max-width: 767px)');
+    setIsMobile(mql.matches);
+    const handler = (ev: MediaQueryListEvent) => setIsMobile(ev.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
+
+  return isMobile;
+}
+
 export function DataTable<T>({
   data,
   columns,
@@ -28,6 +50,7 @@ export function DataTable<T>({
   emptyAction,
   sortValue,
   onSortChange,
+  mobileRender,
 }: {
   data: T[];
   columns: DataTableColumn<T>[];
@@ -41,7 +64,11 @@ export function DataTable<T>({
   emptyAction?: React.ReactNode;
   sortValue?: string;
   onSortChange?: (nextOrdering: string) => void;
+  mobileRender?: (row: T) => React.ReactNode;
 }) {
+  const isMobile = useIsMobileViewport();
+  const showMobileCards = Boolean(mobileRender) && isMobile;
+
   if (isLoading) {
     return <TableSkeleton rows={6} cols={Math.min(columns.length, 7)} />;
   }
@@ -73,9 +100,36 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[#EEEEEE] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
-      <div className="overflow-x-auto px-4 py-3">
-        <table className="w-full border-collapse text-left text-sm">
+    <div className="min-w-0 overflow-hidden rounded-[12px] border border-[#EEEEEE] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
+      {showMobileCards && mobileRender ? (
+        <div className="divide-y divide-[#F3F3F5]">
+          {data.map((row) => (
+            <div
+              key={rowKey(row)}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+              onKeyDown={
+                onRowClick
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onRowClick(row);
+                      }
+                    }
+                  : undefined
+              }
+              className={cn(
+                'p-4 transition-colors duration-100',
+                onRowClick && 'cursor-pointer hover:bg-[#FAFAFB] focus-visible:bg-[#FAFAFB]'
+              )}
+            >
+              {mobileRender(row)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-x-auto px-2.5 sm:px-4 py-3">
+          <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="rounded-[8px] bg-[#F7F7F8]">
               {columns.map((col) => {
@@ -87,7 +141,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     className={cn(
-                      'px-4 py-2.5 text-[11px] font-medium text-[#8E8E93] whitespace-nowrap first:rounded-l-[8px] last:rounded-r-[8px]',
+                      'px-3 sm:px-4 py-2.5 text-[11px] font-medium text-[#8E8E93] whitespace-nowrap first:rounded-l-[8px] last:rounded-r-[8px]',
                       col.headerClassName
                     )}
                   >
@@ -144,8 +198,9 @@ export function DataTable<T>({
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

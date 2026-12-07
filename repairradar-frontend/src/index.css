@@ -34,6 +34,7 @@
     --accent-primary-hover: #005BB5;
     --signal-green: #0F766E;
     --alarm-red: #B91C1C;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
   .theme-dark {
@@ -53,8 +54,8 @@
   }
 
   html {
-    scroll-behavior: smooth;
-    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    scroll-behavior: auto;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
   body {
@@ -89,12 +90,12 @@
 
 @layer utilities {
   .font-editorial {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    letter-spacing: -0.025em;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.02em;
   }
 
   .font-tech {
-    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 

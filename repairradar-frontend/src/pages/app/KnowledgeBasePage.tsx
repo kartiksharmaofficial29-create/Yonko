@@ -175,14 +175,14 @@ export function KnowledgeBasePage() {
           value={search}
           onChange={setSearch}
           placeholder="Search procedures, components, or diagnostic terms..."
-          className="min-w-[240px] flex-1"
+          className="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
         />
         <AppSelect
           label="Discipline"
           value={categoryFilter}
           onValueChange={setCategoryFilter}
           options={CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
-          className="w-48"
+          className="w-full sm:w-48"
         />
       </FilterBar>
 
@@ -193,10 +193,16 @@ export function KnowledgeBasePage() {
           <LoadingSkeleton className="h-16" />
         </div>
       ) : kbQuery.isError ? (
-        <ErrorState
-          message={normalizeApiError(kbQuery.error).message}
-          onRetry={() => kbQuery.refetch()}
-        />
+        (() => {
+          const normalized = normalizeApiError(kbQuery.error);
+          return (
+            <ErrorState
+              title={normalized.title}
+              message={normalized.message}
+              onRetry={() => kbQuery.refetch()}
+            />
+          );
+        })()
       ) : entries.length === 0 ? (
         <EmptyState
           title="No diagnostic references found"

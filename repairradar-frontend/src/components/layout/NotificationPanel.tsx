@@ -18,7 +18,7 @@ import type { NotificationItem, NotificationListResponse } from '@/types';
 
 function formatRelativeTime(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return '-';
   const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (diffSec < 60) return 'Just now';
   const diffMin = Math.floor(diffSec / 60);
@@ -230,7 +230,7 @@ export function NotificationPanel() {
             : 'Operational notifications'
         }
         className={cn(
-          'relative inline-flex h-9 w-9 items-center justify-center rounded-[8px] border bg-white text-[#525252] transition-colors',
+          'relative inline-flex h-10 w-10 items-center justify-center rounded-[8px] border bg-white text-[#525252] transition-colors',
           open
             ? 'border-[#212121] bg-[#F6F6F7] text-[#1A1A1A]'
             : 'border-[#E5E7EB] hover:bg-[#F5F5F7] hover:text-[#1A1A1A]'
@@ -252,19 +252,20 @@ export function NotificationPanel() {
           role="dialog"
           aria-label="Notifications panel"
           className={cn(
-            'absolute right-0 top-[calc(100%+8px)] z-50 flex max-h-[min(500px,calc(100vh-5.5rem))] w-[min(390px,calc(100vw-1.5rem))] origin-top-right flex-col overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white text-[#1A1A1A]',
+            'fixed inset-x-3 top-[68px] z-50 flex max-h-[min(500px,calc(100dvh-5.5rem))] flex-col overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white text-[#1A1A1A]',
+            'sm:inset-x-auto sm:absolute sm:right-0 sm:top-[calc(100%+8px)] sm:w-[390px] sm:origin-top-right',
             'shadow-[0_14px_34px_-10px_rgba(17,22,19,0.14),0_2px_6px_rgba(17,22,19,0.04)]',
             'animate-in fade-in-0 zoom-in-95 duration-150'
           )}
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-3 border-b border-[#EFEFF1] px-4 py-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[13.5px] font-semibold tracking-tight text-[#1A1A1A]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#EFEFF1] px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="whitespace-nowrap text-[13.5px] font-semibold tracking-tight text-[#1A1A1A]">
                 Notifications
               </h2>
               {unreadCount > 0 && (
-                <span className="rounded-full border border-[#E5E7EB] bg-[#F7F7F8] px-2 py-0.5 text-[10.5px] font-medium text-[#525252] tabular-nums">
+                <span className="whitespace-nowrap shrink-0 rounded-full border border-[#E5E7EB] bg-[#F7F7F8] px-2 py-0.5 text-[10.5px] font-medium text-[#525252] tabular-nums">
                   {unreadCount} unread
                 </span>
               )}
@@ -274,7 +275,7 @@ export function NotificationPanel() {
               type="button"
               onClick={() => markReadMutation.mutate({ mark_all: true })}
               disabled={unreadCount === 0 || markReadMutation.isPending || !hasApi}
-              className="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-[11.5px] font-medium text-[#525252] transition-colors hover:bg-[#F5F5F7] hover:text-[#1A1A1A] disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-1 text-[11px] sm:text-[11.5px] font-medium text-[#525252] transition-colors hover:bg-[#F5F5F7] hover:text-[#1A1A1A] disabled:pointer-events-none disabled:opacity-40"
             >
               {markReadMutation.isPending ? (
                 <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />

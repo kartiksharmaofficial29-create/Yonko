@@ -42,12 +42,12 @@ export function RolesSection({
                 turnaround across shifts.
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E2E2DC] flex items-center justify-between text-[11px] font-mono-tech text-[#111613]">
-              <span>KPI: +11.4% OEE AVAILABILITY</span>
+            <div className="mt-6 pt-4 border-t border-[#E2E2DC] flex items-center justify-between gap-2 text-[11px] font-mono-tech text-[#111613]">
+              <span className="min-w-0">KPI: +11.4% OEE AVAILABILITY</span>
               <button
                 type="button"
                 onClick={() => onOpenModal?.('audit')}
-                className="text-[#111613] font-semibold hover:underline cursor-pointer"
+                className="text-[#111613] font-semibold whitespace-nowrap shrink-0 hover:underline cursor-pointer"
               >
                 BRIEFING →
               </button>
@@ -70,12 +70,12 @@ export function RolesSection({
                 lubrication degradation curves.
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E2E2DC] flex items-center justify-between text-[11px] font-mono-tech text-[#111613]">
-              <span>KPI: ISO 10816-3 BASELINES</span>
+            <div className="mt-6 pt-4 border-t border-[#E2E2DC] flex items-center justify-between gap-2 text-[11px] font-mono-tech text-[#111613]">
+              <span className="min-w-0">KPI: ISO 10816-3 BASELINES</span>
               <button
                 type="button"
                 onClick={() => onOpenModal?.('architecture')}
-                className="text-[#111613] font-semibold hover:underline cursor-pointer"
+                className="text-[#111613] font-semibold whitespace-nowrap shrink-0 hover:underline cursor-pointer"
               >
                 SPECTRA →
               </button>
@@ -98,12 +98,12 @@ export function RolesSection({
                 machine panel.
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E2E2DC] flex items-center justify-between text-[11px] font-mono-tech text-[#111613]">
-              <span>KPI: −52% MEAN REPAIR TIME</span>
+            <div className="mt-6 pt-4 border-t border-[#E2E2DC] flex items-center justify-between gap-2 text-[11px] font-mono-tech text-[#111613]">
+              <span className="min-w-0">KPI: −52% MEAN REPAIR TIME</span>
               <button
                 type="button"
                 onClick={() => onOpenModal?.('architecture')}
-                className="text-[#111613] font-semibold hover:underline cursor-pointer"
+                className="text-[#111613] font-semibold whitespace-nowrap shrink-0 hover:underline cursor-pointer"
               >
                 WORKFLOW →
               </button>

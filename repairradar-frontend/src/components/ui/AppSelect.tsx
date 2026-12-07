@@ -59,7 +59,7 @@ export function AppSelect({
             'flex h-10 w-full items-center justify-between rounded-[8px] border bg-white px-3 py-2 text-sm text-[#1A1A1A] transition-colors duration-150',
             'border-[#E2E2E5] focus:border-[#212121] focus:outline-none focus:ring-2 focus:ring-[#212121]/10',
             'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-[#8E8E93]',
-            error && 'border-[#D96B54]'
+            error && 'border-[#C9252B]'
           )}
         >
           <SelectPrimitive.Value placeholder={placeholder} />

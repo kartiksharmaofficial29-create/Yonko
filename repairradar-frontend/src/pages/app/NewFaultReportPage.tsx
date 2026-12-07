@@ -16,6 +16,7 @@ import { normalizeApiError } from '@/api/client';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState } from '@/components/common/ErrorState';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FileUpload, type UploadedFilePreview } from '@/components/common/FileUpload';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
@@ -213,7 +214,11 @@ export function NewFaultReportPage() {
       toast.success('Report logged. Review suggested fields before creating a work order.');
     },
     onError: (err) => {
-      setFormError(normalizeApiError(err).message);
+      const normalized = normalizeApiError(err);
+      setFormError(normalized.message);
+      toast.error(normalized.title || 'Submission failed', {
+        description: normalized.message,
+      });
     },
   });
 
@@ -303,21 +308,29 @@ export function NewFaultReportPage() {
         }
       />
 
-      {machinesQuery.isError && (
-        <ErrorState
-          title="Could not load machine registry"
-          message={normalizeApiError(machinesQuery.error).message}
-          onRetry={() => machinesQuery.refetch()}
-        />
-      )}
+      {machinesQuery.isError &&
+        (() => {
+          const normalized = normalizeApiError(machinesQuery.error);
+          return (
+            <ErrorState
+              title="Could not load machine registry"
+              message={normalized.message}
+              onRetry={() => machinesQuery.refetch()}
+            />
+          );
+        })()}
 
-      {existingReportQuery.isError && (
-        <ErrorState
-          title="Could not load fault report"
-          message={normalizeApiError(existingReportQuery.error).message}
-          onRetry={() => existingReportQuery.refetch()}
-        />
-      )}
+      {existingReportQuery.isError &&
+        (() => {
+          const normalized = normalizeApiError(existingReportQuery.error);
+          return (
+            <ErrorState
+              title="Could not load fault report"
+              message={normalized.message}
+              onRetry={() => existingReportQuery.refetch()}
+            />
+          );
+        })()}
 
       <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
         {/* Left: Report Intake */}
@@ -335,13 +348,10 @@ export function NewFaultReportPage() {
           </div>
 
           {formError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-[8px] border border-[#F3C5B6] bg-[#FCEAE4] p-3 text-xs text-[#D96B54]"
-            >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{formError}</span>
-            </div>
+            <ErrorAlert
+              title="Fault Intake Check"
+              message={formError}
+            />
           )}
 
           <AppSelect
@@ -414,7 +424,7 @@ export function NewFaultReportPage() {
           {activeReport?.images && activeReport.images.length > 0 && (
             <div className="space-y-2">
               <span className="block text-xs font-medium text-[#525252]">Attached Evidence</span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {activeReport.images.map((img) => (
                   <a
                     key={img.id}

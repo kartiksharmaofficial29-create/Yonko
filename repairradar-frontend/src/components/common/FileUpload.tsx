@@ -83,7 +83,7 @@ export function FileUpload({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
         <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
           Evidence Images ({files.length}/{maxFiles})
         </span>

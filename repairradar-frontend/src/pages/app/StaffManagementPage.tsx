@@ -204,7 +204,7 @@ export function StaffManagementPage() {
       header: 'Contact',
       render: (member) => (
         <span className="font-mono text-xs text-[#737373]">
-          {member.phone_number || '—'}
+          {member.phone_number || '-'}
         </span>
       ),
     },
@@ -320,7 +320,7 @@ export function StaffManagementPage() {
           value={search}
           onChange={setSearch}
           placeholder="Search supervisors by name or email..."
-          className="sm:max-w-xs"
+          className="w-full sm:max-w-xs"
         />
         <AppSelect
           value={statusFilter}
@@ -330,7 +330,7 @@ export function StaffManagementPage() {
             { label: 'Active', value: 'active' },
             { label: 'Inactive', value: 'inactive' },
           ]}
-          className="sm:w-44"
+          className="w-full sm:w-44"
         />
       </FilterBar>
 
@@ -338,6 +338,42 @@ export function StaffManagementPage() {
         data={filteredSupervisors}
         columns={columns}
         rowKey={(item) => String(item.id)}
+        mobileRender={(member) => (
+          <div className="space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Avatar name={member.full_name} size="sm" />
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-[#1A1A1A]">
+                    {member.full_name}
+                  </span>
+                  <span className="block truncate font-mono text-[11px] text-[#737373]">
+                    {member.email}
+                  </span>
+                </div>
+              </div>
+              <AppBadge tone={member.is_active === false ? 'red' : 'green'}>
+                {member.is_active === false ? 'Inactive' : 'Active'}
+              </AppBadge>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F3F3F5]">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#737373]">
+                <AppBadge tone="green">{member.role}</AppBadge>
+                <span>{member.phone_number || 'No phone'}</span>
+                <span className="font-mono text-[11px]">{formatDateShort(member.date_joined)}</span>
+              </div>
+              <AppButton
+                size="sm"
+                variant="outline"
+                onClick={() => toggleActiveMutation.mutate({ target: member })}
+                disabled={toggleActiveMutation.isPending}
+              >
+                <Power className="h-3.5 w-3.5 mr-1" />
+                {member.is_active === false ? 'Activate' : 'Deactivate'}
+              </AppButton>
+            </div>
+          </div>
+        )}
         isLoading={supervisorsQuery.isLoading}
         error={supervisorsQuery.isError ? normalizeApiError(supervisorsQuery.error).message : null}
         onRetry={() => supervisorsQuery.refetch()}

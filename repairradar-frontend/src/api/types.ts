@@ -91,6 +91,25 @@ export interface GoogleAuthRequest {
   credential?: string;
   id_token?: string;
   code?: string;
+  redirect_uri?: string;
+  mode?: 'login' | 'signup';
+  onboarding_token?: string;
+}
+
+export interface GoogleAuthResponse {
+  requires_name_completion: boolean;
+  google_signup_token?: string;
+  email?: string;
+  organization?: Organization;
+  access?: string;
+  refresh?: string;
+  user?: User;
+}
+
+export interface GoogleCompleteProfileRequest {
+  google_signup_token: string;
+  full_name: string;
+  phone_number?: string;
 }
 
 export interface ChangePasswordRequest {

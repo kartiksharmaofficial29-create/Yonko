@@ -5,7 +5,7 @@ export function TrustSection() {
       className="w-full bg-[#F8F8F6] border-b border-[#111613]/10"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-7 sm:py-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8 items-center">
           <div className="border-l-2 border-[#111613] pl-3.5">
             <div className="text-[22px] sm:text-[26px] font-extrabold tracking-[-0.02em] text-[#111613]">
               −43%

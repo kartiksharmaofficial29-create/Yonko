@@ -50,6 +50,18 @@ const CARD_SHELL =
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function TodayDatePill({ label }: { label: string }) {
+  return (
+    <div
+      data-testid="overview-date-pill"
+      className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-[#EAEAEA] bg-white px-3.5 text-xs font-medium text-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+    >
+      <Calendar className="h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
+      <span className="tabular-nums">{label}</span>
+    </div>
+  );
+}
+
 interface KpiCardProps {
   title: string;
   value: number;
@@ -168,8 +180,8 @@ function DistributionCard({
         </div>
       </div>
 
-      {/* 2x3 compact flat count grid matching reference bottom pills */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* 2x3 or 3x2 compact flat count grid matching reference bottom pills */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {items.slice(0, 6).map((item) => (
           <div
             key={item.key}
@@ -450,7 +462,7 @@ export function OperationsDashboardPage() {
     }
   };
 
-  // TECHNICIAN DASHBOARD (Field App — Clean 2-Column Dodolanku Theme)
+  // TECHNICIAN DASHBOARD (Field App: Clean 2-Column Dodolanku Theme)
   if (isTechnician) {
     const assignedTickets = recentTicketsQuery.data?.results ?? [];
     const totalAssignedCount = recentTicketsQuery.data?.count ?? assignedTickets.length;
@@ -487,15 +499,7 @@ export function OperationsDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setTrendDays((prev) => (prev === 7 ? 30 : 7))}
-              className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-[#EAEAEA] bg-white px-3.5 text-xs font-medium text-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FAFAFB]"
-            >
-              <Calendar className="h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
-              <span>{todayLabel}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#8E8E93]" aria-hidden="true" />
-            </button>
+            <TodayDatePill label={todayLabel} />
 
             <Link
               to="/knowledge-base"
@@ -554,14 +558,14 @@ export function OperationsDashboardPage() {
             </div>
 
             <section className={cn(CARD_SHELL, 'flex flex-col')}>
-              <div className="flex items-center justify-between px-5 py-4">
-                <h2 className="text-[14px] font-semibold text-[#1A1A1A]">
+              <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4">
+                <h2 className="min-w-0 text-[14px] font-semibold text-[#1A1A1A]">
                   My Assigned Maintenance Tasks
                 </h2>
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3">
                   <Link
                     to="/tickets"
-                    className="text-xs font-medium text-[#737373] transition-colors hover:text-[#1A1A1A]"
+                    className="whitespace-nowrap text-xs font-medium text-[#737373] transition-colors hover:text-[#1A1A1A]"
                   >
                     View All ({totalAssignedCount})
                   </Link>
@@ -608,8 +612,8 @@ export function OperationsDashboardPage() {
                   </div>
                 </div>
               ) : (
-                <div className="px-5 pb-4">
-                  <div className="mb-1 grid grid-cols-12 rounded-[8px] bg-[#F7F7F8] px-3 py-2 text-[11px] font-medium text-[#8E8E93]">
+                <div className="px-4 sm:px-5 pb-4">
+                  <div className="mb-1 hidden sm:grid grid-cols-12 rounded-[8px] bg-[#F7F7F8] px-3 py-2 text-[11px] font-medium text-[#8E8E93]">
                     <span className="col-span-5">Work Order</span>
                     <span className="col-span-3">Machine</span>
                     <span className="col-span-2">Priority</span>
@@ -620,9 +624,9 @@ export function OperationsDashboardPage() {
                       <Link
                         key={ticket.id}
                         to={`/tickets/${ticket.id}`}
-                        className="grid grid-cols-12 items-center gap-2 px-3 py-3 text-xs transition-colors hover:bg-[#FAFAFB]"
+                        className="flex flex-col gap-2 py-3 text-xs transition-colors hover:bg-[#FAFAFB] sm:grid sm:grid-cols-12 sm:items-center sm:px-3"
                       >
-                        <div className="col-span-5 min-w-0">
+                        <div className="min-w-0 sm:col-span-5">
                           <span className="block font-mono text-[11px] font-semibold text-[#1A1A1A]">
                             {ticket.ticket_number}
                           </span>
@@ -630,14 +634,18 @@ export function OperationsDashboardPage() {
                             {ticket.title || ticket.summary}
                           </span>
                         </div>
-                        <span className="col-span-3 truncate text-xs text-[#737373]">
-                          {ticket.machine_name}
-                        </span>
-                        <div className="col-span-2">
-                          <PriorityBadge priority={ticket.priority} />
-                        </div>
-                        <div className="col-span-2 flex justify-end">
-                          <StatusBadge status={ticket.status} />
+                        <div className="flex flex-wrap items-center justify-between gap-2 sm:contents">
+                          <span className="truncate text-xs text-[#737373] sm:col-span-3">
+                            {ticket.machine_name}
+                          </span>
+                          <div className="flex items-center gap-2 sm:contents">
+                            <div className="sm:col-span-2">
+                              <PriorityBadge priority={ticket.priority} />
+                            </div>
+                            <div className="flex sm:col-span-2 sm:justify-end">
+                              <StatusBadge status={ticket.status} />
+                            </div>
+                          </div>
                         </div>
                       </Link>
                     ))}
@@ -671,7 +679,7 @@ export function OperationsDashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-4 lg:col-span-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
             <OverviewProgressCard
               title="Workload Overview"
               seeAllTo="/tickets"
@@ -719,15 +727,7 @@ export function OperationsDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTrendDays((prev) => (prev === 7 ? 30 : 7))}
-            className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-[#EAEAEA] bg-white px-3.5 text-xs font-medium text-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FAFAFB]"
-          >
-            <Calendar className="h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
-            <span>{todayLabel}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#8E8E93]" aria-hidden="true" />
-          </button>
+          <TodayDatePill label={todayLabel} />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -810,14 +810,14 @@ export function OperationsDashboardPage() {
 
           {/* Middle Table Card */}
           <section className={cn(CARD_SHELL, 'flex flex-col')}>
-            <div className="flex items-center justify-between px-5 py-4">
-              <h2 className="text-[14px] font-semibold text-[#1A1A1A]">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4">
+              <h2 className="min-w-0 text-[14px] font-semibold text-[#1A1A1A]">
                 Active Maintenance Work Orders
               </h2>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-3">
                 <Link
                   to="/tickets"
-                  className="text-xs font-medium text-[#737373] transition-colors hover:text-[#1A1A1A]"
+                  className="whitespace-nowrap text-xs font-medium text-[#737373] transition-colors hover:text-[#1A1A1A]"
                 >
                   View All ({recentTicketsQuery.data?.count ?? recentTickets.length})
                 </Link>
@@ -860,8 +860,8 @@ export function OperationsDashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="px-5 pb-4">
-                <div className="mb-1 grid grid-cols-12 rounded-[8px] bg-[#F7F7F8] px-3 py-2 text-[11px] font-medium text-[#8E8E93]">
+              <div className="px-4 sm:px-5 pb-4">
+                <div className="mb-1 hidden sm:grid grid-cols-12 rounded-[8px] bg-[#F7F7F8] px-3 py-2 text-[11px] font-medium text-[#8E8E93]">
                   <span className="col-span-5">Work Order</span>
                   <span className="col-span-3">Machine</span>
                   <span className="col-span-2">Assignee</span>
@@ -872,9 +872,9 @@ export function OperationsDashboardPage() {
                     <Link
                       key={ticket.id}
                       to={`/tickets/${ticket.id}`}
-                      className="grid grid-cols-12 items-center gap-2 px-3 py-3 text-xs transition-colors hover:bg-[#FAFAFB]"
+                      className="flex flex-col gap-2 py-3 text-xs transition-colors hover:bg-[#FAFAFB] sm:grid sm:grid-cols-12 sm:items-center sm:px-3"
                     >
-                      <div className="col-span-5 min-w-0">
+                      <div className="min-w-0 sm:col-span-5">
                         <span className="block font-mono text-[11px] font-semibold text-[#1A1A1A]">
                           {ticket.ticket_number}
                         </span>
@@ -882,14 +882,18 @@ export function OperationsDashboardPage() {
                           {ticket.title || ticket.summary}
                         </span>
                       </div>
-                      <span className="col-span-3 truncate text-xs text-[#737373]">
-                        {ticket.machine_name}
-                      </span>
-                      <span className="col-span-2 truncate text-xs text-[#525252]">
-                        {ticket.assigned_technician_name || 'Unassigned'}
-                      </span>
-                      <div className="col-span-2 flex justify-end">
-                        <StatusBadge status={ticket.status} />
+                      <div className="flex flex-wrap items-center justify-between gap-2 sm:contents">
+                        <span className="truncate text-xs text-[#737373] sm:col-span-3">
+                          {ticket.machine_name}
+                        </span>
+                        <div className="flex items-center gap-2 sm:contents">
+                          <span className="truncate text-xs text-[#525252] sm:col-span-2">
+                            {ticket.assigned_technician_name || 'Unassigned'}
+                          </span>
+                          <div className="flex sm:col-span-2 sm:justify-end">
+                            <StatusBadge status={ticket.status} />
+                          </div>
+                        </div>
                       </div>
                     </Link>
                   ))}
@@ -925,7 +929,7 @@ export function OperationsDashboardPage() {
         </div>
 
         {/* Right 4-col stack */}
-        <div className="flex flex-col gap-4 lg:col-span-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
           <OverviewProgressCard
             title="System Overview"
             seeAllTo="/machines"

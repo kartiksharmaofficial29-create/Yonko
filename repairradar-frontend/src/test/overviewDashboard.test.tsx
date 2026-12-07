@@ -203,7 +203,11 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
     expect(screen.getByText(/admin · blomer/i)).toBeInTheDocument();
 
     expect(screen.getByText('Hi, stomp')).toBeInTheDocument();
+    expect(screen.getByTestId('header-company-badge')).toHaveTextContent('blomer');
+    expect(screen.getByTestId('header-company-badge').querySelector('.rounded-full')).toBeNull();
     expect(screen.getByText('Welcome back to Dashboard')).toBeInTheDocument();
+    expect(screen.getByTestId('overview-date-pill')).toBeInTheDocument();
+    expect(screen.getByTestId('overview-date-pill').tagName).toBe('DIV');
     expect(
       screen.getByPlaceholderText('Search work orders, machines, assets...')
     ).toBeInTheDocument();
@@ -242,6 +246,8 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByText('Hi, Maya Sup')).toBeInTheDocument();
+    expect(screen.getByTestId('header-company-badge')).toHaveTextContent('blomer');
+    expect(screen.getByTestId('overview-date-pill')).toBeInTheDocument();
     expect(screen.getByText('Active Maintenance Work Orders')).toBeInTheDocument();
     expect(screen.getByText('Internal Technicians')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Add Technician/i })).not.toBeInTheDocument();
@@ -265,6 +271,8 @@ describe('WAPOL SaaS Overview Dashboard & AppShell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByText('Hi, Hasan Tech')).toBeInTheDocument();
+    expect(screen.getByTestId('header-company-badge')).toHaveTextContent('blomer');
+    expect(screen.getByTestId('overview-date-pill')).toBeInTheDocument();
     expect(screen.getByText('My Active Work Orders')).toBeInTheDocument();
     expect(screen.getByText('Currently In Progress')).toBeInTheDocument();
     expect(screen.getByText('Resolved in Period')).toBeInTheDocument();

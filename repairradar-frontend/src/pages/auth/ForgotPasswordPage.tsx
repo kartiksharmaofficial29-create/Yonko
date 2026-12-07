@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { authService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { AppInput } from '@/components/ui/AppInput';
 import { AppButton } from '@/components/ui/AppButton';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 
 const forgotSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
@@ -20,7 +22,11 @@ type ForgotFormValues = z.infer<typeof forgotSchema>;
 export function ForgotPasswordPage() {
   useDocumentTitle('Reset Request');
   const [submittedMessage, setSubmittedMessage] = React.useState<string | null>(null);
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [serverError, setServerError] = React.useState<{
+    title?: string;
+    message: string;
+    hint?: string;
+  } | null>(null);
 
   const {
     register,
@@ -43,7 +49,14 @@ export function ForgotPasswordPage() {
       );
     } catch (err) {
       const normalized = normalizeApiError(err);
-      setServerError(normalized.message);
+      setServerError({
+        title: normalized.title,
+        message: normalized.message,
+        hint: normalized.hint,
+      });
+      toast.error(normalized.title || 'Reset request failed', {
+        description: normalized.message,
+      });
       if (normalized.fieldErrors?.email) {
         setError('email', { message: normalized.fieldErrors.email });
       }
@@ -73,13 +86,12 @@ export function ForgotPasswordPage() {
         ) : (
           <>
             {serverError && (
-              <div
-                role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-[6px] border border-[#E5E7E2] border-l-[3px] border-l-[#9E3535] bg-[#FCF9F9] p-3.5 text-xs text-[#6B2626]"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#9E3535]" aria-hidden="true" />
-                <span>{serverError}</span>
-              </div>
+              <ErrorAlert
+                title={serverError.title}
+                message={serverError.message}
+                hint={serverError.hint}
+                className="mb-5"
+              />
             )}
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

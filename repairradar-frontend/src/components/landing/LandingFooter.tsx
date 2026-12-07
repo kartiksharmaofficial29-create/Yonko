@@ -21,33 +21,38 @@ export function LandingFooter({
           <p className="text-[12px] text-[#7E8782] mt-2">
             ISO 10816 Vibration Monitoring, Spindle Telemetry &amp; Automated CMMS Dispatch.
           </p>
+          <p className="text-[11px] text-[#6B7280] mt-1.5">
+            &copy; {new Date().getFullYear()} WAPOL Operations Platform.
+          </p>
         </div>
         <div className="flex flex-wrap gap-6 text-[12px] text-[#B8C0BB]">
-          <a href="#problem-section" className="hover:text-white transition-colors">
+          <Link to="/#problem-section" className="hover:text-white transition-colors">
             Problem
-          </a>
-          <a href="#how-it-works-section" className="hover:text-white transition-colors">
+          </Link>
+          <Link to="/#how-it-works-section" className="hover:text-white transition-colors">
             How It Works
-          </a>
-          <a href="#showcase-section" className="hover:text-white transition-colors">
+          </Link>
+          <Link to="/#showcase-section" className="hover:text-white transition-colors">
             Workflows
-          </a>
-          <a href="#roles-section" className="hover:text-white transition-colors">
+          </Link>
+          <Link to="/#roles-section" className="hover:text-white transition-colors">
             Roles
-          </a>
+          </Link>
           <Link to="/privacy" className="hover:text-white transition-colors">
-            Privacy
+            Privacy Policy
           </Link>
           <Link to="/terms" className="hover:text-white transition-colors">
-            Terms
+            Terms &amp; Conditions
           </Link>
-          <button
-            type="button"
-            onClick={() => onOpenModal?.('audit')}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            Request Plant Audit
-          </button>
+          {onOpenModal && (
+            <button
+              type="button"
+              onClick={() => onOpenModal('audit')}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Request Plant Audit
+            </button>
+          )}
         </div>
       </div>
     </footer>

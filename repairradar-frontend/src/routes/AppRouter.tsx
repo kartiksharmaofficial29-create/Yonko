@@ -9,6 +9,14 @@ import { LandingPage } from '@/pages/public/LandingPage';
 const AdminOnboardingPage = React.lazy(() =>
   import('@/pages/auth/AdminOnboardingPage').then((m) => ({ default: m.AdminOnboardingPage }))
 );
+const CompleteGoogleProfilePage = React.lazy(() =>
+  import('@/pages/auth/CompleteGoogleProfilePage').then((m) => ({
+    default: m.CompleteGoogleProfilePage,
+  }))
+);
+const GoogleCallbackPage = React.lazy(() =>
+  import('@/pages/auth/GoogleCallbackPage').then((m) => ({ default: m.GoogleCallbackPage }))
+);
 const ForgotPasswordPage = React.lazy(() =>
   import('@/pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
 );
@@ -89,7 +97,9 @@ export function AppRouter() {
             <Route path="login" element={null} />
           </Route>
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/terms-and-conditions" element={<Navigate to="/terms" replace />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -97,6 +107,8 @@ export function AppRouter() {
           {IS_ADMIN_APP ? (
             <>
               <Route path="/onboarding" element={<AdminOnboardingPage />} />
+              <Route path="/onboarding/complete-profile" element={<CompleteGoogleProfilePage />} />
+              <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
               <Route path="/register" element={<Navigate to="/onboarding" replace />} />
             </>
           ) : (

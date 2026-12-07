@@ -56,8 +56,8 @@ export function ConfirmDialog({
         <div
           className={
             variant === 'danger'
-              ? 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#FCEAE4] text-[#D96B54]'
-              : 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E3F5EB] text-[#1D8855]'
+              ? 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFB] text-[#C9252B]'
+              : 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFB] text-[#0F766E]'
           }
         >
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />

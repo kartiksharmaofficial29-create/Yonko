@@ -10,6 +10,12 @@ import { normalizeApiError } from '@/api/client';
 import { useAuth } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { BrandWordmark } from '@/components/landing/LandingNavbar';
+import {
+  GoogleOAuthButton,
+  launchGoogleOAuthRedirect,
+} from '@/components/auth/GoogleOAuthButton';
+import { WapolAuthBackdrop } from '@/components/auth/WapolAuthBackdrop';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
 
@@ -104,7 +110,12 @@ export function AdminOnboardingPage() {
   const [confirmPasteBlocked, setConfirmPasteBlocked] = React.useState(false);
   const [copiedTenantInfo, setCopiedTenantInfo] = React.useState(false);
   const [resumeMode, setResumeMode] = React.useState(false);
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [googleRedirecting, setGoogleRedirecting] = React.useState(false);
+  const [serverError, setServerError] = React.useState<{
+    title?: string;
+    message: string;
+    hint?: string;
+  } | null>(null);
 
   const companyForm = useForm<CompanyStepValues>({
     resolver: zodResolver(companyStepSchema),
@@ -142,7 +153,11 @@ export function AdminOnboardingPage() {
   const handleAdminInvalid = (fieldErrors: Record<string, { message?: string }>) => {
     const firstMessage = Object.values(fieldErrors).find((item) => item?.message)?.message;
     if (firstMessage) {
-      setServerError(firstMessage);
+      setServerError({
+        title: 'Check Required Details',
+        message: firstMessage,
+      });
+      toast.error('Check Required Details', { description: firstMessage });
     }
   };
 
@@ -219,7 +234,12 @@ export function AdminOnboardingPage() {
       toast.success(`Company "${res.organization.name}" registered. Now create your Admin account.`);
     } catch (err) {
       const normalized = normalizeApiError(err);
-      setServerError(normalized.message);
+      setServerError({
+        title: normalized.title,
+        message: normalized.message,
+        hint: normalized.hint,
+      });
+      toast.error(normalized.title || 'Registration failed', { description: normalized.message });
       if (normalized.fieldErrors) {
         Object.entries(normalized.fieldErrors).forEach(([field, msg]) => {
           if (field in values) {
@@ -254,7 +274,14 @@ export function AdminOnboardingPage() {
       toast.success(res.message || `Resuming Admin signup for "${res.organization.name}".`);
     } catch (err) {
       const normalized = normalizeApiError(err);
-      setServerError(normalized.message);
+      setServerError({
+        title: normalized.title,
+        message: normalized.message,
+        hint: normalized.hint,
+      });
+      toast.error(normalized.title || 'Could not resume onboarding', {
+        description: normalized.message,
+      });
       if (normalized.fieldErrors?.name) {
         resumeForm.setError('name', { message: normalized.fieldErrors.name });
       }
@@ -268,7 +295,13 @@ export function AdminOnboardingPage() {
     setServerError(null);
     if (!onboardingToken || !registeredCompany) {
       setStep(1);
-      setServerError('Company registration session missing. Please complete Step 1 first.');
+      setServerError({
+        title: 'Registration Session Missing',
+        message: 'Company registration session missing. Please complete Step 1 first.',
+      });
+      toast.error('Registration Session Missing', {
+        description: 'Company registration session missing. Please complete Step 1 first.',
+      });
       return;
     }
 
@@ -298,7 +331,12 @@ export function AdminOnboardingPage() {
       );
     } catch (err) {
       const normalized = normalizeApiError(err);
-      setServerError(normalized.message);
+      setServerError({
+        title: normalized.title,
+        message: normalized.message,
+        hint: normalized.hint,
+      });
+      toast.error(normalized.title || 'Admin signup failed', { description: normalized.message });
       if (normalized.fieldErrors?.onboarding_token) {
         setOnboardingToken('');
         setStep(1);
@@ -315,85 +353,34 @@ export function AdminOnboardingPage() {
   };
 
   return (
-    <div
-      className="relative min-h-screen overflow-hidden py-12 px-4 md:px-8 flex flex-col items-center justify-center font-sans antialiased text-[#111827]"
-      style={{
-        backgroundColor: '#EAEAE6',
-        backgroundImage:
-          'radial-gradient(ellipse at 50% 40%, #F5F5F3 0%, #EAEAE6 58%, #DFDFDA 100%)',
-      }}
+    <WapolAuthBackdrop
+      topTag="WAPOL // PLANT WORKSPACE ONBOARDING"
+      rightMeta={`STEP 0${step} OF 02`}
     >
-      {/* Subtle Architectural CAD Drafting Grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(17, 22, 19, 0.032) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 22, 19, 0.032) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
-      />
-
-      {/* Giant Ghost WAPOL Watermark (Echoing Landing Hero) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-black leading-[0.82] tracking-[-0.085em] text-[#111613]/[0.035] whitespace-nowrap"
-        style={{
-          fontFamily: "'Montserrat', 'Inter', sans-serif",
-          fontSize: 'clamp(140px, 24vw, 340px)',
-        }}
-      >
-        WAPOL
-      </div>
-
-      {/* Subtle Precision Orbital Rings */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 w-[980px] h-[540px] -translate-x-1/2 -translate-y-1/2 -rotate-[18deg] rounded-[50%] border border-white/75"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 w-[1140px] h-[640px] -translate-x-1/2 -translate-y-1/2 -rotate-[18deg] rounded-[50%] border border-[#111613]/[0.06]"
-      />
-
-      {/* Top Architectural Chrome */}
-      <div className="relative z-10 w-full max-w-[920px] mb-4 flex items-center justify-between px-1">
-        <div className="flex items-center gap-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#525A55]">
-          <span className="hidden sm:inline-block w-6 h-[1px] bg-[#111613]/40" />
-          <span>WAPOL // PLANT WORKSPACE ONBOARDING</span>
-        </div>
-        <Link
-          to="/"
-          className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#525A55] hover:text-[#111613] transition-colors"
-        >
-          ← Back to WAPOL
-        </Link>
-      </div>
-
-      <div className="relative z-10 w-full max-w-[920px] bg-white rounded-2xl border border-[#111613]/[0.09] shadow-[0_28px_70px_-18px_rgba(17,22,19,0.16),0_4px_20px_rgba(17,22,19,0.05)] flex flex-col md:flex-row min-h-[660px] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#111613]/[0.09] shadow-[0_28px_70px_-18px_rgba(17,22,19,0.16),0_4px_20px_rgba(17,22,19,0.05)] flex flex-col md:flex-row md:min-h-[660px] overflow-hidden">
         {/* Sidebar Nav */}
-        <aside className="w-full md:w-[260px] shrink-0 bg-[#FAF9F9] p-7 md:p-8 border-b md:border-b-0 md:border-r border-[#E5E7EB] flex flex-col justify-between">
+        <aside className="w-full md:w-[260px] shrink-0 bg-[#FAF9F9] p-5 sm:p-7 md:p-8 border-b md:border-b-0 md:border-r border-[#E5E7EB] flex flex-col justify-between">
           <div>
             {/* Official WAPOL Brand Wordmark */}
-            <div className="mb-10">
+            <div className="mb-5 md:mb-10">
               <Link
                 to="/"
                 aria-label="WAPOL Home"
                 className="inline-flex items-center select-none transition-opacity hover:opacity-85"
               >
-                <BrandWordmark />
+                <BrandWordmark size="md" />
               </Link>
             </div>
 
             {/* Nav Title */}
-            <h4 className="text-gray-900 font-semibold text-xl leading-snug tracking-tight mb-9">
+            <h4 className="text-[#111613] font-semibold text-lg sm:text-xl leading-snug tracking-tight mb-4 md:mb-9">
               Setup your
-              <br />
-              Plant Workspace
+              <br className="hidden md:inline" />
+              {' '}Plant Workspace
             </h4>
 
             {/* Two-Step Navigation List */}
-            <ul className="space-y-1.5">
+            <ul className="grid grid-cols-2 md:grid-cols-1 gap-2 md:space-y-1.5 md:gap-0">
               <li>
                 <button
                   type="button"
@@ -457,7 +444,7 @@ export function AdminOnboardingPage() {
         </aside>
 
         {/* Form Content Area */}
-        <div className="flex-1 p-7 md:p-10 flex flex-col justify-between bg-white">
+        <div className="flex-1 p-5 sm:p-7 md:p-10 flex flex-col justify-between bg-white">
           {step === 1 && resumeMode ? (
             <form
               onSubmit={resumeForm.handleSubmit(handleResumeSubmit)}
@@ -474,12 +461,11 @@ export function AdminOnboardingPage() {
                 </div>
 
                 {serverError && (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-red-200 border-l-[3px] border-l-[#C9252B] bg-red-50/70 px-3 py-2 text-xs text-[#991B1B]"
-                  >
-                    {serverError}
-                  </div>
+                  <ErrorAlert
+                    title={serverError.title}
+                    message={serverError.message}
+                    hint={serverError.hint}
+                  />
                 )}
 
                 <div className="space-y-4">
@@ -532,7 +518,7 @@ export function AdminOnboardingPage() {
               </div>
 
               <div className="flex flex-col pt-6 border-t border-gray-100 mt-4">
-                <div className="flex flex-row items-center justify-between gap-2">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={handleSaveAndClose}
@@ -568,7 +554,7 @@ export function AdminOnboardingPage() {
                     <button
                       type="submit"
                       disabled={resumeForm.formState.isSubmitting}
-                      className="bg-[#27272A] hover:bg-[#1E1B4B] disabled:opacity-60 text-white text-[13px] font-semibold px-5 py-2.5 rounded-md shadow-sm transition cursor-pointer"
+                      className="bg-[#27272A] hover:bg-[#111613] disabled:opacity-60 text-white text-[13px] font-semibold px-5 py-2.5 rounded-md shadow-sm transition cursor-pointer"
                     >
                       {resumeForm.formState.isSubmitting
                         ? 'Checking Company...'
@@ -598,12 +584,11 @@ export function AdminOnboardingPage() {
                 </div>
 
                 {serverError && (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-red-200 border-l-[3px] border-l-[#C9252B] bg-red-50/70 px-3 py-2 text-xs text-[#991B1B]"
-                  >
-                    {serverError}
-                  </div>
+                  <ErrorAlert
+                    title={serverError.title}
+                    message={serverError.message}
+                    hint={serverError.hint}
+                  />
                 )}
 
                 <div className="space-y-4">
@@ -665,7 +650,7 @@ export function AdminOnboardingPage() {
                     <input
                       id="onboarding-location"
                       type="text"
-                      placeholder="e.g. Detroit, MI — Facility B"
+                      placeholder="e.g. Detroit, MI (Facility B)"
                       aria-invalid={Boolean(companyForm.formState.errors.location)}
                       className="w-full bg-white border border-gray-300 focus:outline-none focus:border-[#9CA3AF] transition rounded-md px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400"
                       {...companyForm.register('location')}
@@ -704,7 +689,7 @@ export function AdminOnboardingPage() {
 
               {/* Button Controls */}
               <div className="flex flex-col pt-6 border-t border-gray-100 mt-4">
-                <div className="flex flex-row items-center justify-between gap-2">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={handleSaveAndClose}
@@ -737,7 +722,7 @@ export function AdminOnboardingPage() {
                     <button
                       type="submit"
                       disabled={companyForm.formState.isSubmitting}
-                      className="bg-[#27272A] hover:bg-[#1E1B4B] disabled:opacity-60 text-white text-[13px] font-semibold px-5 py-2.5 rounded-md shadow-sm transition cursor-pointer"
+                      className="bg-[#27272A] hover:bg-[#111613] disabled:opacity-60 text-white text-[13px] font-semibold px-5 py-2.5 rounded-md shadow-sm transition cursor-pointer"
                     >
                       {companyForm.formState.isSubmitting
                         ? 'Registering...'
@@ -745,13 +730,24 @@ export function AdminOnboardingPage() {
                     </button>
                   </div>
                 </div>
-                <div className="text-center md:text-right mt-4">
-                  <span className="text-xs text-gray-500">
+                <div className="text-center md:text-right mt-5 space-y-3">
+                  <span className="block text-xs text-gray-500">
                     Already registered your company?{' '}
                     <Link to="/login" className="font-bold text-gray-800 hover:underline">
                       Admin Sign In
                     </Link>
                   </span>
+                  <p className="pt-1 text-[11px] leading-relaxed text-gray-400">
+                    By registering, you agree to the WAPOL{' '}
+                    <Link to="/terms" className="text-gray-600 hover:underline">
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" className="text-gray-600 hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
                 </div>
               </div>
             </form>
@@ -803,11 +799,63 @@ export function AdminOnboardingPage() {
                 </div>
 
                 {serverError && (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-red-200 border-l-[3px] border-l-[#C9252B] bg-red-50/70 px-3 py-2 text-xs text-[#991B1B]"
-                  >
-                    {serverError}
+                  <ErrorAlert
+                    title={serverError.title}
+                    message={serverError.message}
+                    hint={serverError.hint}
+                  />
+                )}
+
+                {registeredCompany && onboardingToken && (
+                  <div className="space-y-3">
+                    <GoogleOAuthButton
+                      variant="card"
+                      label="Sign up with Google"
+                      disabled={adminForm.formState.isSubmitting}
+                      isLoading={googleRedirecting}
+                      onClick={() => {
+                        setServerError(null);
+                        try {
+                          const draft: OnboardingDraft = {
+                            step: 2,
+                            company: companyForm.getValues(),
+                            registeredCompany,
+                            onboardingToken,
+                            adminProfile: {
+                              full_name: adminForm.getValues('full_name'),
+                              email: adminForm.getValues('email'),
+                              phone_number: adminForm.getValues('phone_number') ?? '',
+                            },
+                          };
+                          sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(draft));
+                        } catch {
+                          // ignore draft save errors
+                        }
+                        const launched = launchGoogleOAuthRedirect({
+                          mode: 'signup',
+                          onboardingToken,
+                          companyName: registeredCompany.name,
+                          onError: (msg) => {
+                            setServerError({
+                              title: 'Google Sign-Up Unavailable',
+                              message: msg,
+                            });
+                            toast.error('Google Sign-Up Unavailable', { description: msg });
+                          },
+                        });
+                        if (launched) {
+                          setGoogleRedirecting(true);
+                        }
+                      }}
+                    />
+
+                    <div className="relative flex items-center justify-center">
+                      <span className="h-px w-full bg-gray-200" aria-hidden="true" />
+                      <span className="whitespace-nowrap bg-white px-3 text-[11px] font-medium text-gray-400">
+                        Or create with email
+                      </span>
+                      <span className="h-px w-full bg-gray-200" aria-hidden="true" />
+                    </div>
                   </div>
                 )}
 
@@ -993,7 +1041,7 @@ export function AdminOnboardingPage() {
 
               {/* Button Controls */}
               <div className="flex flex-col pt-5 border-t border-gray-100 mt-3">
-                <div className="flex flex-row items-center justify-between gap-2">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={handleSaveAndClose}
@@ -1029,7 +1077,7 @@ export function AdminOnboardingPage() {
                     <button
                       type="submit"
                       disabled={adminForm.formState.isSubmitting}
-                      className="bg-[#27272A] hover:bg-[#1E1B4B] disabled:opacity-60 text-white text-[13px] font-semibold px-5 py-2.5 rounded-md shadow-sm transition cursor-pointer"
+                      className="bg-[#27272A] hover:bg-[#111613] disabled:opacity-60 text-white text-[13px] font-semibold px-5 py-2.5 rounded-md shadow-sm transition cursor-pointer"
                     >
                       {adminForm.formState.isSubmitting
                         ? 'Creating Admin...'
@@ -1037,25 +1085,30 @@ export function AdminOnboardingPage() {
                     </button>
                   </div>
                 </div>
-                <div className="text-center md:text-right mt-4">
-                  <span className="text-xs text-gray-500">
+                <div className="text-center md:text-right mt-5 space-y-3">
+                  <span className="block text-xs text-gray-500">
                     Already registered your company?{' '}
                     <Link to="/login" className="font-bold text-gray-800 hover:underline">
                       Admin Sign In
                     </Link>
                   </span>
+                  <p className="pt-1 text-[11px] leading-relaxed text-gray-400">
+                    By registering, you agree to the WAPOL{' '}
+                    <Link to="/terms" className="text-gray-600 hover:underline">
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" className="text-gray-600 hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
                 </div>
               </div>
             </form>
           )}
         </div>
       </div>
-
-      {/* Bottom Architectural Metadata */}
-      <div className="relative z-10 w-full max-w-[920px] mt-4 flex items-center justify-between px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#646B66]">
-        <span>ISOLATED COMPANY TENANT · ADMIN PORTAL</span>
-        <span>STEP 0{step} OF 02</span>
-      </div>
-    </div>
+    </WapolAuthBackdrop>
   );
 }

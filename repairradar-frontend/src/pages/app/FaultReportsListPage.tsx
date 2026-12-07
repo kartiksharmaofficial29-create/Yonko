@@ -182,7 +182,7 @@ export function FaultReportsListPage() {
             setPage(1);
           }}
           placeholder="Search machine, location, description, or ticket..."
-          className="min-w-[240px] flex-1"
+          className="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
         />
         <AppSelect
           label="Status"
@@ -199,7 +199,7 @@ export function FaultReportsListPage() {
             { value: 'converted_to_ticket', label: 'Converted to Ticket' },
             { value: 'discarded', label: 'Discarded' },
           ]}
-          className="w-48"
+          className="w-full sm:w-48"
         />
       </FilterBar>
 
@@ -217,6 +217,78 @@ export function FaultReportsListPage() {
           } else {
             navigate(`/reports/new?reportId=${report.id}`);
           }
+        }}
+        mobileRender={(r) => {
+          const ticketId = r.ticket_id || r.converted_ticket_id;
+          const isConverted = Boolean(ticketId || r.status === 'converted_to_ticket');
+          return (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold text-[#1A1A1A]">
+                  {r.ticket_number ? r.ticket_number : `FR-${r.id}`}
+                </span>
+                {isConverted ? (
+                  <AppBadge tone="green">Converted</AppBadge>
+                ) : r.status === 'analyzed' || r.status === 'under_review' ? (
+                  <AppBadge tone="amber">Awaiting Review</AppBadge>
+                ) : r.status === 'discarded' ? (
+                  <AppBadge tone="red">Discarded</AppBadge>
+                ) : (
+                  <AppBadge tone="neutral">Draft</AppBadge>
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#1A1A1A]">
+                  {r.machine_name ?? `Asset #${r.machine}`}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-[#525252]">
+                  {r.normalized_text || r.raw_text || r.description}
+                </p>
+              </div>
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F3F3F5]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <CategoryBadge category={r.final_category || r.nlp_analysis?.suggested_category || 'unknown'} />
+                  <PriorityBadge priority={r.final_priority || r.nlp_analysis?.suggested_priority || 'medium'} />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {ticketId ? (
+                    <AppButton asChild type="button" variant="outline" size="sm">
+                      <Link to={`/tickets/${ticketId}`}>
+                        <span>Work Order</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </Link>
+                    </AppButton>
+                  ) : (
+                    <>
+                      <AppButton
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate(`/reports/new?reportId=${r.id}`)}
+                      >
+                        Review
+                      </AppButton>
+                      {r.status !== 'discarded' && (
+                        <AppButton
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Discard report FR-${r.id}`}
+                          onClick={() => setDiscardTarget(r)}
+                          className="text-[#DC2626] hover:bg-[#FEF2F2]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </AppButton>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
         }}
         emptyTitle="No fault reports recorded"
         emptyDescription="Submit a fault report to review triage fields and dispatch a work order."

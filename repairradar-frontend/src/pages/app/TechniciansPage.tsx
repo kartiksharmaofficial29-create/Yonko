@@ -436,7 +436,7 @@ export function TechniciansPage() {
           value={search}
           onChange={(v) => setSearch(v)}
           placeholder="Search by name, email, or employee code..."
-          className="min-w-[240px] flex-1"
+          className="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
         />
         <AppSelect
           label="Availability Status"
@@ -450,7 +450,7 @@ export function TechniciansPage() {
             { value: 'leave', label: 'On Leave' },
             { value: 'inactive', label: 'Inactive' },
           ]}
-          className="w-48"
+          className="w-full sm:w-48"
         />
       </FilterBar>
 
@@ -462,6 +462,83 @@ export function TechniciansPage() {
         error={techniciansQuery.isError ? normalizeApiError(techniciansQuery.error).message : null}
         onRetry={() => techniciansQuery.refetch()}
         onRowClick={(tech) => setSelectedTech(tech)}
+        mobileRender={(t) => {
+          const displayName = t.full_name || t.name || `Technician #${t.id}`;
+          const skillsText = Array.isArray(t.skills)
+            ? t.skills.map((s: any) => (typeof s === 'object' ? s.name : s)).join(' · ')
+            : '-';
+          return (
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Avatar name={displayName} />
+                  <div className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-[#1A1A1A]">
+                      {displayName}
+                    </span>
+                    <span className="block truncate font-mono text-[11px] text-[#737373]">
+                      {t.employee_code ? `${t.employee_code} · ` : ''}
+                      {t.email}
+                    </span>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <AvailabilityBadge availability={t.availability} />
+                </div>
+              </div>
+              <div className="space-y-0.5 text-xs">
+                <p className="font-medium text-[#1A1A1A]">{skillsText || 'General'}</p>
+                <p className="text-[11px] text-[#737373]">
+                  {t.expertise_description || t.service_area || 'Plant Floor'}
+                </p>
+              </div>
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F3F3F5]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span className="font-mono text-xs font-semibold text-[#1A1A1A]">
+                  {t.active_tickets_count ?? t.active_ticket_count ?? 0} active tickets
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {isAdmin ? (
+                    <>
+                      <AppButton
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Edit ${displayName}`}
+                        onClick={() => openEditTech(t)}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Edit</span>
+                      </AppButton>
+                      <AppButton
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Toggle active for ${displayName}`}
+                        onClick={() => setToggleTarget(t)}
+                        className="text-[#8E8E93] hover:text-[#1A1A1A]"
+                      >
+                        <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                      </AppButton>
+                    </>
+                  ) : (
+                    <AppButton
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditSkillsOnly(t)}
+                    >
+                      <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Edit Skills</span>
+                    </AppButton>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        }}
         emptyTitle="No technicians found"
         emptyDescription="Provision a new technician account to assign work orders."
         emptyAction={
@@ -794,7 +871,7 @@ export function TechniciansPage() {
       <Modal
         open={Boolean(skillsEditTech)}
         onOpenChange={(open) => !open && setSkillsEditTech(null)}
-        title={`Skill Specializations — ${skillsEditTech?.full_name || skillsEditTech?.name || ''}`}
+        title={`Skill Specializations: ${skillsEditTech?.full_name || skillsEditTech?.name || ''}`}
         description="Assign existing competencies or add manual skills for semantic fault matching."
         size="lg"
       >

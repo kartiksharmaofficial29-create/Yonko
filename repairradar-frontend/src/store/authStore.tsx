@@ -19,6 +19,7 @@ interface AuthContextValue {
   isInitializing: boolean;
   login: (payload: LoginRequest) => Promise<User>;
   loginWithGoogle: (credential: string) => Promise<User>;
+  establishOAuthSession: (access: string, refresh: string | undefined, resolvedUser: User) => User;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
   hasRole: (...roles: UserRole[]) => boolean;
@@ -126,18 +127,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return verifiedUser;
   }, []);
 
+  const establishOAuthSession = useCallback(
+    (access: string, refresh: string | undefined, resolvedUser: User): User => {
+      if (!isRoleAllowedInCurrentApp(resolvedUser.role)) {
+        tokenStorage.clear();
+        throw new Error('This account role is not authorized to access this application.');
+      }
+      tokenStorage.setTokens(access, refresh);
+      tokenStorage.setCachedUser(resolvedUser);
+      setUser(resolvedUser);
+      return resolvedUser;
+    },
+    []
+  );
+
   const loginWithGoogle = useCallback(async (credential: string): Promise<User> => {
     const response = await authService.googleLogin({ credential });
-    const resolvedUser = response.user || (await authService.getMe());
-    if (!isRoleAllowedInCurrentApp(resolvedUser.role)) {
-      tokenStorage.clear();
-      throw new Error('This account role is not authorized to access this application.');
+    if (response.requires_name_completion || !response.access) {
+      throw new Error('Complete your Admin profile name to continue.');
     }
-    tokenStorage.setTokens(response.access, response.refresh);
-    tokenStorage.setCachedUser(resolvedUser);
-    setUser(resolvedUser);
-    return resolvedUser;
-  }, []);
+    const resolvedUser = response.user || (await authService.getMe());
+    return establishOAuthSession(response.access, response.refresh, resolvedUser);
+  }, [establishOAuthSession]);
 
   const logout = useCallback(async () => {
     const refreshToken = tokenStorage.getRefreshToken();
@@ -165,11 +176,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isInitializing,
       login,
       loginWithGoogle,
+      establishOAuthSession,
       logout,
       refreshUser,
       hasRole,
     }),
-    [user, isInitializing, login, loginWithGoogle, logout, refreshUser, hasRole]
+    [user, isInitializing, login, loginWithGoogle, establishOAuthSession, logout, refreshUser, hasRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

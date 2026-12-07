@@ -9,7 +9,7 @@
 }
 
 .wapol-page .font-display {
-  font-family: 'Montserrat', 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .wapol-page .font-mono-tech {
@@ -61,19 +61,8 @@
   transition: transform 0.2s ease;
 }
 
-@keyframes wapolPulseDot {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
-}
-
 .wapol-page .status-pulse {
-  animation: wapolPulseDot 2.2s infinite ease-in-out;
+  opacity: 1;
 }
 
 /* Header */
@@ -230,7 +219,7 @@
   padding-right: 0.08em;
 }
 
-@media (min-width: 761px) {
+@media (min-width: 768px) {
   .wapol-robot-wrap {
     left: 50%;
     transform: translateX(-50%);
@@ -251,8 +240,8 @@
   justify-content: center;
   pointer-events: none;
   transition:
-    left 900ms var(--wapol-motion),
-    transform 900ms var(--wapol-motion);
+    left 360ms var(--wapol-motion),
+    transform 360ms var(--wapol-motion);
 }
 
 .wapol-robot-wrap:after {
@@ -313,9 +302,9 @@
 .wapol-giant,
 .wapol-orbit {
   transition:
-    left 900ms var(--wapol-motion),
-    transform 900ms var(--wapol-motion),
-    opacity 650ms ease;
+    left 360ms var(--wapol-motion),
+    transform 360ms var(--wapol-motion),
+    opacity 280ms ease;
 }
 
 .wapol-copy {
@@ -395,7 +384,6 @@
   padding: 16px 18px;
   box-shadow: 0 12px 30px rgba(17, 22, 19, 0.08);
   backdrop-filter: blur(8px);
-  animation: wapol-float 5s ease-in-out infinite;
 }
 
 .wapol-telemetry small {
@@ -422,15 +410,6 @@
   margin-top: 22px;
 }
 
-@keyframes wapol-float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
 /* Initially hidden glass-style login panel */
 .wapol-login-panel {
   position: absolute;
@@ -441,11 +420,11 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate(42px, -46%) scale(0.97);
+  transform: translate(20px, -50%);
   transition:
-    opacity 260ms ease,
-    transform 600ms var(--wapol-motion),
-    visibility 260ms;
+    opacity 220ms ease,
+    transform 320ms var(--wapol-motion),
+    visibility 220ms;
 }
 
 .wapol-login-card {
@@ -460,20 +439,20 @@
 
 .wapol-login-eyebrow {
   display: block;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #525A55;
 }
 
 .wapol-login-title {
   margin-top: 8px;
-  font-family: 'Montserrat', 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(22px, 2.2vw, 28px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   color: #111613;
 }
@@ -485,7 +464,7 @@
 }
 
 .wapol-login-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -571,17 +550,16 @@
 .wapol-login-error {
   font-size: 12px;
   line-height: 1.45;
-  color: #B91C1C;
-  background: rgba(254, 242, 242, 0.95);
-  border: 1px solid rgba(220, 38, 38, 0.35);
-  border-left: 3px solid #DC2626;
+  color: #111827;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
   padding: 10px 12px;
-  border-radius: 2px;
+  border-radius: 6px;
 }
 
 .wapol-login-field-error {
   font-size: 12px;
-  color: #B91C1C;
+  color: #C9252B;
 }
 
 /* Login-open desktop transition state */
@@ -605,17 +583,17 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(16px);
+  transform: translateY(10px);
 }
 
 .wapol-login-open .wapol-login-panel {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translate(0, -50%) scale(1);
+  transform: translate(0, -50%);
   transition:
-    opacity 450ms ease 300ms,
-    transform 650ms var(--wapol-motion) 230ms,
+    opacity 260ms ease 120ms,
+    transform 320ms var(--wapol-motion) 80ms,
     visibility 0s;
 }
 
@@ -628,15 +606,21 @@
 
 @media (max-width: 1050px) {
   .wapol-nav-inner {
-    gap: 14px;
+    gap: 12px;
+    padding: 12px 20px;
   }
   .wapol-nav-links,
   .wapol-nav-actions {
-    gap: 12px;
+    gap: 10px;
     font-size: 12px;
   }
+  .wapol-nav-btn-primary,
+  .wapol-nav-btn-secondary {
+    padding: 8px 12px;
+    font-size: 10.5px;
+  }
   .wapol-stage {
-    min-height: 640px;
+    min-height: 610px;
   }
   .wapol-robot-wrap {
     height: 82%;
@@ -652,23 +636,43 @@
   .wapol-aside {
     width: 24%;
   }
+  .wapol-login-panel {
+    right: 24px;
+    width: min(47%, 460px);
+  }
+  .wapol-login-open .wapol-robot-wrap {
+    left: 24%;
+    transform: translateX(-50%) scale(0.72);
+  }
+  .wapol-login-open .wapol-giant {
+    left: 24%;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  .wapol-login-open .wapol-orbit {
+    left: 24%;
+    transform: translate(-50%, -50%) rotate(-32deg) scale(0.7);
+  }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .wapol-nav-inner {
-    grid-template-columns: 1fr auto;
-    gap: 12px;
-    padding: 14px 18px;
+    grid-template-columns: auto 1fr auto;
+    min-height: 64px;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+  .wapol-nav-links {
+    display: none;
+  }
+  .wapol-nav-secondary-desktop {
+    display: none;
   }
   .wapol-wordmark {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 34px;
+    justify-self: center;
+    font-size: 30px;
   }
   .wapol-nav-actions {
-    grid-column: 2;
-    grid-row: 1;
-    gap: 12px;
+    gap: 8px;
   }
   .wapol-nav-actions button,
   .wapol-nav-actions a.wapol-action {
@@ -676,26 +680,17 @@
   }
   .wapol-nav-btn-primary,
   .wapol-nav-btn-secondary {
-    padding: 8px 11px;
-    font-size: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 10.5px;
   }
   .wapol-nav-actions svg {
     width: 14px;
     height: 14px;
   }
-  .wapol-nav-links {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: space-between;
-    gap: 8px;
-    white-space: normal;
-    font-size: 12px;
-    border-top: 1px solid #d8d8d3;
-    padding-top: 12px;
-  }
   .wapol-stage {
     min-height: 0;
-    padding: 24px 20px 28px;
+    padding: 20px 16px 28px;
     display: flex;
     flex-direction: column;
   }
@@ -706,13 +701,13 @@
     top: 0;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 22vw;
-    padding-top: 150px;
+    font-size: 21vw;
+    padding-top: 132px;
   }
   .wapol-orbit {
-    top: 185px;
+    top: 175px;
     width: 72%;
-    height: 185px;
+    height: 175px;
   }
   .wapol-robot-wrap {
     position: relative;
@@ -720,8 +715,8 @@
     bottom: auto;
     transform: none;
     width: 100%;
-    height: clamp(285px, 76vw, 430px);
-    margin: -10px auto 12px;
+    height: clamp(250px, 70vw, 400px);
+    margin: -8px auto 12px;
   }
   .wapol-copy {
     position: relative;
@@ -732,7 +727,7 @@
     margin-top: 4px;
   }
   .wapol-copy h1 {
-    font-size: 42px;
+    font-size: clamp(34px, 10vw, 44px);
   }
   .wapol-copy p {
     max-width: 500px;
@@ -744,10 +739,10 @@
     bottom: auto;
     width: 100%;
     max-width: none;
-    margin-top: 24px;
+    margin-top: 22px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
   }
   .wapol-telemetry {
     flex: 1;
@@ -758,24 +753,30 @@
     font-size: 9px;
   }
   .wapol-ctas {
-    margin-top: 17px;
+    margin-top: 18px;
   }
 
-  /* Mobile login transition: stack the form below the robot */
+  /* Mobile login transition: compact robot header + accessible form above the fold */
   .wapol-login-open .wapol-copy,
   .wapol-login-open .wapol-aside {
     display: none;
   }
   .wapol-login-open .wapol-robot-wrap {
     left: auto;
-    transform: translateX(-8%) scale(0.83);
+    height: clamp(145px, 38vw, 210px);
+    margin: 0 auto 12px;
+    transform: translateX(-4%) scale(0.92);
   }
   .wapol-login-open .wapol-giant {
-    left: 44%;
-    transform: translateX(-50%) scale(0.85);
+    left: 50%;
+    padding-top: 66px;
+    font-size: 16vw;
+    transform: translateX(-50%);
   }
   .wapol-login-open .wapol-orbit {
-    left: 44%;
+    top: 112px;
+    left: 50%;
+    height: 120px;
     transform: translate(-50%, -50%) rotate(-32deg) scale(0.85);
   }
   .wapol-login-panel {
@@ -794,23 +795,35 @@
     overflow: visible;
     transform: translateY(0);
   }
+  .wapol-login-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .wapol-aside {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .wapol-ctas a,
+  .wapol-ctas button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 380px) {
   .wapol-nav-actions {
-    gap: 7px;
-  }
-  .wapol-nav-actions svg {
-    display: none;
+    gap: 6px;
   }
   .wapol-wordmark {
-    font-size: 30px;
+    font-size: 26px;
   }
   .wapol-giant {
-    padding-top: 140px;
-  }
-  .wapol-copy h1 {
-    font-size: 36px;
+    padding-top: 122px;
   }
 }
 

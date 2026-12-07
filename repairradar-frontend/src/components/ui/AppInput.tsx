@@ -47,7 +47,7 @@ export const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
               'disabled:cursor-not-allowed disabled:bg-[#F7F7F8] disabled:opacity-70',
               leftAddon && 'pl-9',
               rightAddon && 'pr-9',
-              error && 'border-[#D96B54] focus:border-[#D96B54] focus:ring-[#D96B54]/15',
+              error && 'border-[#C9252B] focus:border-[#C9252B] focus:ring-[#C9252B]/15',
               className
             )}
             {...props}

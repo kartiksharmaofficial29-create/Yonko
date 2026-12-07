@@ -1,7 +1,6 @@
 import * as React from 'react';
-import { createTimeline, stagger } from 'animejs';
-import { RotateCcw, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { cn, prefersReducedMotion } from '@/lib/utils';
+import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface TriageScenario {
   id: string;
@@ -108,57 +107,8 @@ function renderHighlightedReport(
 
 export function HeroTransformationStage() {
   const [scenarioIdx, setScenarioIdx] = React.useState(0);
-  const [runKey, setRunKey] = React.useState(0);
-  const containerRef = React.useRef<HTMLDivElement | null>(null);
 
   const scenario = SCENARIOS[scenarioIdx];
-
-  React.useEffect(() => {
-    const root = containerRef.current;
-    if (!root || prefersReducedMotion()) return;
-
-    const stage1 = root.querySelector('[data-stage="1"]');
-    const highlights = root.querySelectorAll('[data-hero-highlight="true"]');
-    const stage2 = root.querySelector('[data-stage="2"]');
-    const extractRows = root.querySelectorAll('[data-extract-row="true"]');
-    const stage3 = root.querySelector('[data-stage="3"]');
-    const ticketRows = root.querySelectorAll('[data-ticket-row="true"]');
-
-    const tl = createTimeline({
-      defaults: { ease: 'outCubic' },
-    });
-
-    if (stage1) {
-      tl.add(stage1, { opacity: [0.25, 1], translateY: [6, 0], duration: 320 });
-    }
-    if (highlights.length > 0) {
-      tl.add(
-        highlights,
-        {
-          backgroundColor: ['rgba(233,243,238,0)', 'rgba(233,243,238,1)'],
-          duration: 300,
-          delay: stagger(90),
-        },
-        '+=100'
-      );
-    }
-    if (stage2) {
-      tl.add(stage2, { opacity: [0.35, 1], translateY: [6, 0], duration: 320 });
-    }
-    if (extractRows.length > 0) {
-      tl.add(extractRows, { opacity: [0, 1], translateX: [-5, 0], duration: 240, delay: stagger(65) });
-    }
-    if (stage3) {
-      tl.add(stage3, { opacity: [0.35, 1], translateY: [6, 0], duration: 320 });
-    }
-    if (ticketRows.length > 0) {
-      tl.add(ticketRows, { opacity: [0, 1], translateY: [4, 0], duration: 240, delay: stagger(55) }, '-=120');
-    }
-
-    return () => {
-      tl.revert();
-    };
-  }, [scenarioIdx, runKey]);
 
   const extractionEntries = [
     { label: 'Machine', value: scenario.extraction.machine },
@@ -168,10 +118,7 @@ export function HeroTransformationStage() {
   ];
 
   return (
-    <div
-      ref={containerRef}
-      className="rounded-[10px] border border-[#E5E7E2] bg-white shadow-[0_1px_3px_rgba(17,22,19,0.04)]"
-    >
+    <div className="rounded-[10px] border border-[#E5E7E2] bg-white shadow-[0_1px_3px_rgba(17,22,19,0.04)]">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7E2] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
@@ -197,15 +144,6 @@ export function HeroTransformationStage() {
               {item.label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setRunKey((k) => k + 1)}
-            aria-label="Replay triage sequence"
-            className="inline-flex items-center gap-1 rounded-[5px] border border-[#E5E7E2] bg-[#F8F8F6] px-2 py-1 text-[11px] text-[#646B66] transition-colors hover:text-[#111613]"
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            Replay
-          </button>
         </div>
       </div>
 

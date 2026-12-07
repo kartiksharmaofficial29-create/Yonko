@@ -31,14 +31,14 @@ export function ProblemSection() {
       id="problem-section"
       className="w-full bg-[#111613] text-[#F8F8F6] border-t border-white/10"
     >
-      <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/15">
+      <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/15">
         {PROBLEMS.map((problem) => (
           <a
             key={problem.code}
             href="#how-it-works-section"
-            className="category-item group flex items-center justify-between px-6 sm:px-9 py-7 sm:py-9 hover:bg-[#171E1A] transition-colors"
+            className="category-item group flex items-center justify-between px-4 sm:px-7 xl:px-9 py-6 sm:py-8 xl:py-9 hover:bg-[#171E1A] transition-colors"
           >
-            <div className="w-[116px] sm:w-[138px] h-[88px] sm:h-[96px] flex-shrink-0 overflow-hidden rounded-[2px] border border-white/15 bg-[#1B211E]">
+            <div className="w-[92px] sm:w-[120px] xl:w-[138px] h-[76px] sm:h-[88px] xl:h-[96px] flex-shrink-0 overflow-hidden rounded-[2px] border border-white/15 bg-[#1B211E]">
               <img
                 src={problem.image}
                 alt={problem.alt}

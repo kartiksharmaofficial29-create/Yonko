@@ -9,6 +9,8 @@ import type {
   CompanyRegisterResponse,
   ForgotPasswordRequest,
   GoogleAuthRequest,
+  GoogleAuthResponse,
+  GoogleCompleteProfileRequest,
   LoginRequest,
   LoginResponse,
   ResetPasswordRequest,
@@ -77,10 +79,39 @@ export const authService = {
     };
   },
 
-  async googleLogin(payload: GoogleAuthRequest): Promise<LoginResponse> {
+  async googleLogin(payload: GoogleAuthRequest): Promise<GoogleAuthResponse> {
     const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.googleLogin, {
       id_token: payload.credential || payload.id_token,
       code: payload.code,
+      redirect_uri: payload.redirect_uri,
+      mode: payload.mode || 'login',
+      onboarding_token: payload.onboarding_token,
+    });
+    if (data.requires_name_completion) {
+      return {
+        requires_name_completion: true,
+        google_signup_token: data.google_signup_token,
+        email: data.email,
+        organization: data.organization,
+      };
+    }
+    const access = data.tokens?.access || data.access;
+    const refresh = data.tokens?.refresh || data.refresh;
+    const user: User = data.user || data.data || data;
+    return {
+      requires_name_completion: false,
+      access,
+      refresh,
+      user,
+      organization: data.organization,
+    };
+  },
+
+  async completeGoogleProfile(payload: GoogleCompleteProfileRequest): Promise<LoginResponse> {
+    const { data } = await apiClient.post<any>(API_ENDPOINTS.auth.googleCompleteProfile, {
+      google_signup_token: payload.google_signup_token,
+      full_name: payload.full_name.trim(),
+      phone_number: payload.phone_number?.trim() || '',
     });
     const access = data.tokens?.access || data.access;
     const refresh = data.tokens?.refresh || data.refresh;

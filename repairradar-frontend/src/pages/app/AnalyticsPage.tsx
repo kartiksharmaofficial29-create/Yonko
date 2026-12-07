@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { analyticsService } from '@/api/services';
 import { normalizeApiError } from '@/api/client';
+import { useAuth } from '@/store/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { PageHeader } from '@/components/common/PageHeader';
 import { FilterBar } from '@/components/common/FilterBar';
@@ -39,6 +40,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 export function AnalyticsPage() {
   useDocumentTitle('Operational Analytics | WAPOL');
+  const { user } = useAuth();
 
   const [days, setDays] = React.useState<number>(30);
   const [exportMode, setExportMode] = React.useState<'pdf' | 'xlsx' | 'csv' | null>(null);
@@ -109,6 +111,7 @@ export function AnalyticsPage() {
   }
 
   if (analyticsQuery.isError) {
+    const normalized = normalizeApiError(analyticsQuery.error);
     return (
       <div className="space-y-6">
         <PageHeader
@@ -116,7 +119,8 @@ export function AnalyticsPage() {
           description="Plant-wide operational metrics, historical trends, and triage turnaround."
         />
         <ErrorState
-          message={normalizeApiError(analyticsQuery.error).message}
+          title={normalized.title}
+          message={normalized.message}
           onRetry={() => {
             analyticsQuery.refetch();
             nlpQuery.refetch();
@@ -214,10 +218,10 @@ export function AnalyticsPage() {
             { value: '30', label: 'Last 30 Days' },
             { value: '90', label: 'Last 90 Days' },
           ]}
-          className="w-48"
+          className="w-full sm:w-48"
         />
-        <div className="flex items-center text-xs text-[#545851] font-mono self-end pb-1.5">
-          Single Factory Scope: Demo Plant
+        <div className="flex items-center text-xs font-medium text-[#545851] self-end pb-1.5">
+          Workspace: {user?.organization_name || 'Active Plant'}
         </div>
       </FilterBar>
 
@@ -287,19 +291,23 @@ export function AnalyticsPage() {
           code="TREND-01"
           title="Daily Ticket Volume &amp; Resolution Velocity"
           subtitle="Tickets created vs tickets resolved per day"
-          className="lg:col-span-12"
+          className="min-w-0 lg:col-span-12"
         >
           {trendData.length === 0 ? (
             <EmptyState title="No daily trend entries in this period" />
           ) : (
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer width="100%" minWidth={0} height={260}>
               <LineChart
                 data={trendData}
-                margin={{ top: 10, right: 16, left: -10, bottom: 0 }}
+                margin={{ top: 10, right: 12, left: -16, bottom: 0 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#EEEEEE" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#8E8E93' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
+                <XAxis
+                  dataKey="date"
+                  interval="preserveStartEnd"
+                  tick={{ fontSize: 10, fill: '#8E8E93' }}
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8E8E93' }} />
                 <RechartsTooltip />
                 <Line
                   type="monotone"
@@ -323,15 +331,23 @@ export function AnalyticsPage() {
         </ChartCard>
 
         {/* Tickets by Category */}
-        <ChartCard code="CAT-02" title="Tickets by Maintenance Category" className="lg:col-span-6">
+        <ChartCard
+          code="CAT-02"
+          title="Tickets by Maintenance Category"
+          className="min-w-0 lg:col-span-6"
+        >
           {categoryData.length === 0 ? (
             <EmptyState title="No category distribution records available" />
           ) : (
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={categoryData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+            <ResponsiveContainer width="100%" minWidth={0} height={230}>
+              <BarChart data={categoryData} margin={{ top: 8, right: 10, left: -18, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EEEEEE" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8E8E93' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
+                <XAxis
+                  dataKey="name"
+                  interval={0}
+                  tick={{ fontSize: 10, fill: '#8E8E93' }}
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8E8E93' }} />
                 <RechartsTooltip />
                 <Bar dataKey="count" name="Tickets" fill="#1D1D1F" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -340,15 +356,23 @@ export function AnalyticsPage() {
         </ChartCard>
 
         {/* Tickets by Priority */}
-        <ChartCard code="PRI-03" title="Tickets by Severity / Priority" className="lg:col-span-6">
+        <ChartCard
+          code="PRI-03"
+          title="Tickets by Severity / Priority"
+          className="min-w-0 lg:col-span-6"
+        >
           {priorityData.length === 0 ? (
             <EmptyState title="No priority distribution records available" />
           ) : (
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={priorityData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+            <ResponsiveContainer width="100%" minWidth={0} height={230}>
+              <BarChart data={priorityData} margin={{ top: 8, right: 10, left: -18, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EEEEEE" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8E8E93' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8E8E93' }} />
+                <XAxis
+                  dataKey="name"
+                  interval={0}
+                  tick={{ fontSize: 10, fill: '#8E8E93' }}
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8E8E93' }} />
                 <RechartsTooltip />
                 <Bar dataKey="count" name="Tickets" radius={[2, 2, 0, 0]}>
                   {priorityData.map((entry) => (
@@ -381,10 +405,10 @@ export function AnalyticsPage() {
               {(data.common_symptoms ?? []).map((item: any, idx: number) => (
                 <div
                   key={item.symptom || item.name || idx}
-                  className="flex items-center justify-between px-5 py-3 text-xs"
+                  className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-xs"
                 >
-                  <span className="font-medium text-[#1A1A1A]">{item.symptom || item.name}</span>
-                  <span className="font-mono text-xs font-semibold text-[#737373]">{item.count} tickets</span>
+                  <span className="truncate font-medium text-[#1A1A1A]">{item.symptom || item.name}</span>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#737373]">{item.count} tickets</span>
                 </div>
               ))}
             </div>
@@ -406,10 +430,10 @@ export function AnalyticsPage() {
               {(data.common_components ?? []).map((item: any, idx: number) => (
                 <div
                   key={item.component || item.name || idx}
-                  className="flex items-center justify-between px-5 py-3 text-xs"
+                  className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-xs"
                 >
-                  <span className="font-medium text-[#1A1A1A]">{item.component || item.name}</span>
-                  <span className="font-mono text-xs font-semibold text-[#737373]">{item.count} tickets</span>
+                  <span className="truncate font-medium text-[#1A1A1A]">{item.component || item.name}</span>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#737373]">{item.count} tickets</span>
                 </div>
               ))}
             </div>

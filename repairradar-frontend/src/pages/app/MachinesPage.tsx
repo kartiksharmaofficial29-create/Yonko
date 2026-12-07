@@ -291,7 +291,7 @@ export function MachinesPage() {
             setPage(1);
           }}
           placeholder="Search machine name, type, serial number, or location..."
-          className="min-w-[240px] flex-1"
+          className="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
         />
         <AppSelect
           label="Status"
@@ -306,7 +306,7 @@ export function MachinesPage() {
             { value: 'under_maintenance', label: 'In Maintenance' },
             { value: 'decommissioned', label: 'Decommissioned' },
           ]}
-          className="w-44"
+          className="w-full sm:w-44"
         />
         <AppSelect
           label="Criticality"
@@ -322,7 +322,7 @@ export function MachinesPage() {
             { value: 'medium', label: 'Tier 2 · Standard' },
             { value: 'low', label: 'Tier 3 · Low' },
           ]}
-          className="w-44"
+          className="w-full sm:w-44"
         />
       </FilterBar>
 
@@ -334,6 +334,57 @@ export function MachinesPage() {
         error={machinesQuery.isError ? normalizeApiError(machinesQuery.error).message : null}
         onRetry={() => machinesQuery.refetch()}
         onRowClick={(m) => setSelectedMachine(m)}
+        mobileRender={(m) => (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-mono text-[11px] font-semibold text-[#737373]">
+                  {formatAssetCode(m)}
+                </span>
+                <h3 className="text-sm font-semibold text-[#1A1A1A]">{m.name}</h3>
+                <p className="text-xs text-[#737373]">
+                  {[m.machine_type || m.type, m.location || m.department].filter(Boolean).join(' · ') || 'Factory Asset'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <MachineStatusBadge status={m.status} />
+                <MachineCriticalityBadge criticality={m.criticality} />
+              </div>
+            </div>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F3F3F5]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="font-mono text-xs text-[#525252]">
+                {m.open_ticket_count ?? 0} open tickets
+              </span>
+              {canEdit && (
+                <div className="flex items-center gap-1.5">
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Edit ${m.name}`}
+                    onClick={() => openEditModal(m)}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </AppButton>
+                  <AppButton
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${m.name}`}
+                    onClick={() => setDeleteTarget(m)}
+                    className="text-[#DC2626] hover:bg-[#FEF2F2]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </AppButton>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         emptyTitle="No machines registered"
         emptyDescription="Add plant machines so supervisors can attach fault reports to verified assets."
         emptyAction={
@@ -363,7 +414,7 @@ export function MachinesPage() {
               <MachineCriticalityBadge criticality={selectedMachine.criticality} />
             </div>
 
-            <dl className="grid grid-cols-2 gap-3 rounded-[10px] border border-[#EEEEEE] bg-[#F7F7F8] p-4 text-xs">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-[10px] border border-[#EEEEEE] bg-[#F7F7F8] p-4 text-xs">
               <div>
                 <dt className="text-[10px] font-medium uppercase text-[var(--text-muted)]">Machine Type</dt>
                 <dd className="mt-0.5 font-medium">{selectedMachine.machine_type || selectedMachine.type || '-'}</dd>
@@ -401,10 +452,16 @@ export function MachinesPage() {
               {machineTicketsQuery.isLoading ? (
                 <LoadingSkeleton className="h-24" />
               ) : machineTicketsQuery.isError ? (
-                <ErrorState
-                  message={normalizeApiError(machineTicketsQuery.error).message}
-                  onRetry={() => machineTicketsQuery.refetch()}
-                />
+                (() => {
+                  const normalized = normalizeApiError(machineTicketsQuery.error);
+                  return (
+                    <ErrorState
+                      title={normalized.title}
+                      message={normalized.message}
+                      onRetry={() => machineTicketsQuery.refetch()}
+                    />
+                  );
+                })()
               ) : (machineTicketsQuery.data?.length ?? 0) === 0 ? (
                 <EmptyState title="No maintenance tickets logged for this machine" />
               ) : (

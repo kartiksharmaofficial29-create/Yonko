@@ -103,7 +103,7 @@ export function buildOperationsReportHtml(bundle: OperationsReportBundle): strin
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>WAPOL Operations Report — ${escapeHtml(bundle.organization_name)}</title>
+  <title>WAPOL Operations Report | ${escapeHtml(bundle.organization_name)}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -346,7 +346,7 @@ export function buildOperationsReportHtml(bundle: OperationsReportBundle): strin
 
     <div class="footer">
       <span>WAPOL Industrial Maintenance Operations</span>
-      <span>Confidential — Internal Company Operations Report</span>
+      <span>Confidential: Internal Company Operations Report</span>
     </div>
   </div>
 </body>
@@ -431,7 +431,7 @@ export function buildTicketAuditReportHtml(bundle: TicketAuditReportBundle): str
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Audit Report — ${escapeHtml(ticket.ticket_number)}</title>
+  <title>Audit Report | ${escapeHtml(ticket.ticket_number)}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -579,7 +579,7 @@ export function buildTicketAuditReportHtml(bundle: TicketAuditReportBundle): str
     <div class="header">
       <div>
         <div class="brand">WAPOL · Work Order Audit Dossier</div>
-        <h1>${escapeHtml(ticket.ticket_number)} — ${escapeHtml(ticket.title)}</h1>
+        <h1>${escapeHtml(ticket.ticket_number)} · ${escapeHtml(ticket.title)}</h1>
         <div class="sub">${escapeHtml(bundle.organization_name)} · Status: ${escapeHtml(formatLabel(ticket.status))}</div>
       </div>
       <div class="meta">

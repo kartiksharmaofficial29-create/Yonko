@@ -282,7 +282,7 @@ export function TicketsListPage() {
             setPage(1);
           }}
           placeholder="Search ticket ID, title, or machine..."
-          className="min-w-[240px] flex-1"
+          className="w-full min-w-0 sm:min-w-[220px] sm:flex-1"
         />
 
         <AppSelect
@@ -301,7 +301,7 @@ export function TicketsListPage() {
             { value: 'resolved', label: 'Resolved' },
             { value: 'closed', label: 'Closed' },
           ]}
-          className="w-40"
+          className="w-full sm:w-40"
         />
 
         <AppSelect
@@ -319,7 +319,7 @@ export function TicketsListPage() {
             { value: 'pneumatic', label: 'Pneumatic' },
             { value: 'unknown', label: 'Unknown' },
           ]}
-          className="w-40"
+          className="w-full sm:w-40"
         />
 
         <AppSelect
@@ -337,7 +337,7 @@ export function TicketsListPage() {
             { value: 'medium', label: 'Medium (P3)' },
             { value: 'low', label: 'Low (P4)' },
           ]}
-          className="w-40"
+          className="w-full sm:w-40"
         />
 
         {canFilterByTech && (
@@ -355,7 +355,7 @@ export function TicketsListPage() {
                 label: tech.full_name || tech.name || `Technician #${tech.id}`,
               })),
             ]}
-            className="w-44"
+            className="w-full sm:w-44"
           />
         )}
 
@@ -364,7 +364,7 @@ export function TicketsListPage() {
           variant="outline"
           size="sm"
           onClick={resetFilters}
-          className="self-end"
+          className="w-full sm:w-auto sm:self-end"
         >
           <RotateCcw className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
           Reset
@@ -383,6 +383,73 @@ export function TicketsListPage() {
         onSortChange={(next) => {
           setOrdering(next);
           setPage(1);
+        }}
+        mobileRender={(t) => {
+          const techName = t.assigned_technician_name || t.assigned_technician?.full_name;
+          return (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold text-[#1A1A1A]">
+                  {t.ticket_number}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <PriorityBadge priority={t.priority} />
+                  <StatusBadge status={t.status} />
+                </div>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#1A1A1A] leading-snug">
+                  {t.title || t.summary || 'Maintenance Ticket'}
+                </p>
+                <p className="mt-0.5 text-xs text-[#737373]">
+                  {t.machine_name}
+                  {t.machine_location ? ` · ${t.machine_location}` : ''}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F3F3F5]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#525252]">
+                  <CategoryBadge category={t.category} />
+                  <span>{techName || 'Unassigned'}</span>
+                  <span className="font-mono text-[11px] text-[#8E8E93]">
+                    {formatDateShort(t.created_at)}
+                  </span>
+                </div>
+                <div onClick={(e) => e.stopPropagation()}>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <AppButton
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Download audit report for ${t.ticket_number}`}
+                        isLoading={exportingId === t.id}
+                        loadingText="Exporting..."
+                        className="h-8 px-2.5 text-xs text-[#1D1D1F]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Audit</span>
+                        <ChevronDown className="h-3 w-3 text-[#8E8E93]" aria-hidden="true" />
+                      </AppButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                      <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'xlsx')}>
+                        <FileSpreadsheet className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                        <span>Excel Audit (.xlsx)</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'pdf')}>
+                        <FileText className="h-3.5 w-3.5 text-[#0071E3]" aria-hidden="true" />
+                        <span>Download PDF (.pdf)</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleRowAuditDownload(t, 'csv')}>
+                        <Download className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
+                        <span>CSV Audit Log</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            </div>
+          );
         }}
         emptyTitle={
           user?.role === 'technician'

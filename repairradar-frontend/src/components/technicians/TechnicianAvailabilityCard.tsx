@@ -181,10 +181,10 @@ export function TechnicianAvailabilityCard({
         </div>
 
         {currentAvailability !== 'available' && currentAvailability !== 'on_job' && (
-          <div className="flex items-center gap-2 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[11px] text-[#B91C1C]">
-            <PauseCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFB] px-3 py-2 text-[11px] text-[#374151]">
+            <PauseCircle className="h-3.5 w-3.5 shrink-0 text-[#B45309]" aria-hidden="true" />
             <span>
-              Currently marked <strong>{currentAvailability}</strong> — excluded from automated NLP job matching until set back to Active.
+              Currently marked <strong>{currentAvailability}</strong>. Excluded from automated NLP job matching until set back to Active.
             </span>
           </div>
         )}

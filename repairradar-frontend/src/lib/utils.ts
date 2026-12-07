@@ -21,14 +21,14 @@ function parseDateValue(value?: string | Date | null): Date | null {
 /** Format an ISO timestamp or Date as a readable date and time string. */
 export function formatDateTime(value?: string | Date | null): string {
   const date = parseDateValue(value);
-  if (!date) return '—';
+  if (!date) return '-';
   return format(date, 'MMM d, yyyy, HH:mm');
 }
 
 /** Format an ISO timestamp or Date as a short calendar date string. */
 export function formatDateShort(value?: string | Date | null): string {
   const date = parseDateValue(value);
-  if (!date) return '—';
+  if (!date) return '-';
   return format(date, 'MMM d, yyyy');
 }
 

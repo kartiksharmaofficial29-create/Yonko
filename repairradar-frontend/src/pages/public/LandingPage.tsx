@@ -26,10 +26,24 @@ export function LandingPage() {
     if (loginOpen) {
       setActiveModal(null);
       if (typeof window !== 'undefined' && window.scrollY > 0 && typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0 });
       }
     }
   }, [loginOpen]);
+
+  React.useEffect(() => {
+    if (!activeModal || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeModal]);
 
   const handleViewAllModules = () => {
     toast.info('Showing all 4 condition monitoring hardware & gateway modules');
@@ -79,12 +93,12 @@ export function LandingPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#F8F8F6] w-full max-w-[470px] p-6 sm:p-8 shadow-2xl border border-[#D4D4CE] relative text-[#111613]"
+            className="bg-[#F8F8F6] w-full max-w-[470px] max-h-[90vh] overflow-y-auto p-5 sm:p-8 shadow-2xl border border-[#D4D4CE] relative text-[#111613]"
           >
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="absolute top-5 right-5 text-[#5A625D] hover:text-[#111613] text-[18px] leading-none cursor-pointer"
+              className="absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center text-[#5A625D] hover:text-[#111613] text-[18px] leading-none cursor-pointer"
               aria-label="Close modal"
             >
               ✕

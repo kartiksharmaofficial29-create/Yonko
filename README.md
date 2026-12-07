@@ -1,237 +1,242 @@
-# RepairRadar — Industrial Maintenance Triage & Ticketing Platform
+# WAPOL — Industrial Maintenance Intelligence & Work Order Platform
 
-RepairRadar is a single-factory, NLP-powered industrial maintenance triage and ticketing platform. It converts supervisor plain-language machine-fault reports into structured maintenance tickets, suggests routing categories and priorities for human review, and facilitates technician assignment, work order execution, resolution sign-off, and administrative auditing.
+**WAPOL** (powered by the RepairRadar platform) is a multi-tenant maintenance triage, work order, and dispatch platform built for manufacturing plants and industrial facilities.
+
+In plain terms, WAPOL helps factory teams turn everyday machine problem reports into organized repair tickets, match the right technician based on real skills and availability, track every repair step, notify the right people in real time, and export clean PDF, Excel, and CSV audit reports.
 
 ---
 
-## 1. Product Boundaries & Architecture
+## 1. Key Highlights & Core Rules
 
-- **Single Factory Organization**: Exactly one active factory organization (`demo-plant`) per deployment.
-- **NLP Triage Guardrails**: Natural Language Processing output (powered by Gemini with local statistical fallback) is strictly labeled as **suggested**. Supervisors must review, edit, and confirm categories and priorities before work orders are generated.
-- **Human Technician Assignment**: Dispatch is never automated; supervisors review matched technician proficiencies and manually assign work orders.
-- **Evidence Images**: Upload up to 3 evidence images per fault report (max 5MB each, JPEG/PNG/WebP). Evidence is strictly for visual audit by technicians and supervisors.
-- **Zero Fake Data**: Production dashboards, metrics, and tables render genuine database records or structured empty states. No placeholder counters, fake reviews, or mock data.
-- **Visual Design**: Built with the **Industrial Maintenance Intelligence Bureau** design system (#111613 Charcoal, #1C5D43 Deep Green, #F8F8F6 Light Canvas, #FFB000 Amber, #4ADE80 Emerald).
+- **Multi-Tenant Company Isolation**: Each registered company workspace is strictly isolated (`Organization` boundary + optional PostgreSQL Row-Level Security). Every logged-in user sees their company name clearly in the console across all three roles (**Admin**, **Supervisor**, and **Technician**).
+- **Human-in-the-Loop Triage**: Plain-language fault descriptions (with up to 3 evidence photos) are analyzed by Google Gemini (or an offline local spaCy/scikit-learn fallback) to **suggest** fault category, priority, and auto-corrected spelling. Supervisors always review and confirm before creating a ticket.
+- **Skill-Based Technician Dispatch**: Supervisors see ranked technicians with match scores and explanations, and manually assign the ticket. Admins and Supervisors can manage technician skills and create custom skills for their plant.
+- **End-to-End Work Order & Audit Trail**: Every action—fault report submission, NLP review, assignment, technician status change, work notes, and final closure—is logged and downloadable as formatted **PDF**, **Excel (`.xlsx`)**, or **CSV** reports.
+- **Two Dedicated Portals**:
+  - **Admin Console (`port 5174`)**: Company registration, Admin signup (email/password or Google OAuth), Admin login, staff/supervisor provisioning, machine management, technician skills, supervisor activity logs, and analytics.
+  - **Field App (`port 5173`)**: Login-only portal for Supervisors and Technicians to report faults, triage issues, assign/execute work orders, and update daily availability.
+- **Responsive Across All Screens**: Designed and optimized for mobile (`320px–480px`), tablet (`768px–1024px`), laptop (`1280px`), and large desktop monitors (`1440px–2560px`).
 
 ---
 
 ## 2. Technology Stack
 
-### Backend (`repairradar-backend`)
-- **Language & Framework**: Python 3.11+ / Django 5.x / Django REST Framework
-- **Database**: PostgreSQL (Neon Serverless PostgreSQL supported with pooled and direct connection switching)
-- **Authentication**: SimpleJWT (`access` and `refresh` JSON Web Tokens)
-- **NLP Engine**: Google Gemini API via official SDK with deterministic local spaCy / scikit-learn fallback
-- **Validation**: Pydantic for NLP schema validation; Pillow for strict image verification
-- **API Documentation**: OpenAPI 3.0 / Swagger via `drf-spectacular` at `/api/schema/swagger-ui/`
+### Backend (`backend/`)
+- **Framework**: Python 3.11+ / Django 6.x / Django REST Framework
+- **Database**: PostgreSQL (Neon Serverless pooled `DATABASE_URL` + direct `DIRECT_DATABASE_URL` for migrations) or local SQLite (`USE_SQLITE_DEV=True`)
+- **Authentication**: `djangorestframework-simplejwt` with app-scoped JWT tokens (`admin` vs `field`), HttpOnly cookies, token rotation/blacklisting, and **Google OAuth 2.0** (`google-auth`)
+- **NLP Pipeline**: Google Gemini API (`google-genai`) + local deterministic spaCy / scikit-learn fallback + automated spelling normalization
+- **Exports & Media**: ReportLab / formatted PDF audit & analytics exports, styled OpenPyXL Excel (`.xlsx`) & CSV exports, Pillow server-side image sanitization, optional S3 / Cloudflare R2 private storage
+- **API Docs**: OpenAPI 3.0 / Swagger UI via `drf-spectacular` (`/api/schema/swagger-ui/`)
 
-### Frontend (`repairradar-frontend`)
-- **Language & Framework**: React 19 / TypeScript 5.8+ / Vite 6.x
-- **Styling**: Tailwind CSS / Lucide React / Radix UI Primitives / Sonner notifications
-- **Data Fetching**: Axios API client with multipart interceptor / TanStack React Query v5
-- **Routing**: React Router v7
-- **Testing**: Vitest 5.x / `@testing-library/react` / `@testing-library/jest-dom`
+### Frontend (`repairradar-frontend/`)
+- **Framework**: React 19 + TypeScript + Vite 6
+- **Styling & UI**: Tailwind CSS, Radix UI primitives, Lucide React icons, Recharts, Sonner notifications
+- **Typography**: Consistent `'Inter'` UI typography across dashboards, forms, and auth flows
+- **State & Networking**: TanStack React Query v5 + Axios (app-scope header injection, CSRF cookie forwarding, concurrent-safe token refresh)
+- **Forms & Validation**: React Hook Form + Zod
+- **Testing**: Vitest 5 + Testing Library (`@testing-library/react`, `@testing-library/jest-dom`)
 
 ---
 
 ## 3. Repository Structure
 
-```
-Wapol/
-├── repairradar-backend/           # Django REST API backend
+```text
+Yonko/
+├── .github/workflows/             # CI security audit & test workflows
+├── backend/                       # Django REST API backend
 │   ├── apps/
-│   │   ├── accounts/              # User model, authentication, RBAC, provisioning
-│   │   ├── analytics/             # Real-time metrics & ActivityLog audit trail
-│   │   ├── common/                # Organization helpers, clear_demo_data command
-│   │   ├── knowledge/             # SOPs, manuals, and troubleshooting guides
-│   │   ├── machines/              # Factory machine registry and status
-│   │   ├── nlp/                   # Gemini & local heuristic triage pipelines
-│   │   ├── organizations/         # Single-tenant organization boundary
-│   │   ├── reports/               # Fault reports, image upload, review flow
-│   │   ├── technicians/           # Technician profiles, skill taxonomy, workloads
-│   │   └── tickets/               # Work orders, state machine, assignments, closure
-│   ├── config/                    # Django configuration (base, dev, prod, test)
-│   ├── verify_e2e_workflow.py     # Complete 11-step end-to-end integration test
+│   │   ├── accounts/              # Custom User, onboarding, Google OAuth, RBAC, staff management
+│   │   ├── analytics/             # Overview metrics, KPIs, ActivityLog, Notifications, PDF/XLSX/CSV exports
+│   │   ├── common/                # Middleware, security headers, RLS helpers, Excel export, validators
+│   │   ├── knowledge_base/        # Maintenance SOPs, guides, and troubleshooting references
+│   │   ├── machines/              # Plant equipment registry & status tracking
+│   │   ├── nlp_engine/            # Gemini & local spaCy/heuristic fault analysis pipeline
+│   │   ├── organizations/         # Multi-tenant company models & workspace boundaries
+│   │   ├── reports/               # Fault reports, evidence photo upload/re-encoding, review flow
+│   │   ├── technicians/           # Technician profiles, availability status, org-scoped custom skills
+│   │   └── tickets/               # Work order lifecycle, state machine, assignments, per-ticket audits
+│   ├── config/                    # Django settings (base, development, production, test) & URLs
+│   ├── scripts/                   # Admin/data helper scripts
+│   ├── tests/                     # Backend unit, integration & security regression tests (65 tests)
+│   ├── requirements.txt           # Core production dependencies
+│   ├── requirements-dev.txt       # Audit/dev dependencies (e.g. pip-audit)
 │   └── manage.py
-├── repairradar-frontend/          # React + Vite TypeScript frontend
+├── repairradar-frontend/          # React + Vite TypeScript frontend (Admin + Field builds)
+│   ├── public/                    # Static assets & landing illustrations
 │   ├── src/
-│   │   ├── api/                   # Typed Axios API client & endpoints
-│   │   ├── components/            # Industrial UI design system components
-│   │   ├── context/               # AuthContext & role session management
-│   │   ├── pages/                 # Role-guarded application pages
-│   │   │   ├── app/               # Supervisor, Technician, and Admin dashboards
-│   │   │   └── auth/              # Login, supervisor registration, password reset
-│   │   ├── test/                  # Vitest unit and integration test suites
-│   │   └── utils/                 # State machine transition rules & helpers
+│   │   ├── api/                   # Typed Axios client, endpoints & domain API services
+│   │   ├── components/            # Auth, Landing, Layout (AppShell, Notifications), Common & UI primitives
+│   │   ├── config/                # App target switch (admin vs field portal)
+│   │   ├── hooks/                 # Debounce, document title, and UI hooks
+│   │   ├── pages/
+│   │   │   ├── app/               # Dashboard Overview, Tickets, Fault Reports, Machines, Staff, Technicians, Analytics, Profile
+│   │   │   ├── auth/              # Login, Admin Onboarding, Google OAuth Callback, Complete Profile, Password Reset
+│   │   │   └── public/            # Product Landing Page, Privacy, Terms, Not Found
+│   │   ├── routes/                # AppRouter & role-based ProtectedRoute guards
+│   │   ├── store/                 # AuthContext & session management
+│   │   ├── test/                  # Vitest unit, workflow & UI test suites (53+ tests)
+│   │   └── utils/                 # Export helpers & ticket workflow rules
+│   ├── .env.admin                 # Admin mode target config (port 5174)
+│   ├── .env.field                 # Field mode target config (port 5173)
 │   ├── package.json
-│   ├── vite.config.ts
-│   └── vitest.config.ts
+│   └── tailwind.config.ts
 └── README.md
 ```
 
 ---
 
-## 4. Environment Configuration
+## 4. Roles & What Each Role Can Do
 
-### Backend (`repairradar-backend/.env`)
+| Role | How They Join | Where They Log In | What They Can Do |
+|---|---|---|---|
+| **Admin** | Step 1: Register Company → Step 2: Admin Signup (`/onboarding`, email or Google OAuth + Enter Name page) | Admin Console (`port 5174`) | Full company setup, create/manage Supervisors & Technicians, add/edit custom Technician Skills, register/deactivate Machines, manage Knowledge Base, view Supervisor Activity & Audit Trails, download PDF/XLSX/CSV reports, view Analytics & Notifications |
+| **Supervisor** | Created by their Company Admin | Field App (`port 5173`) | Submit Fault Reports with up to 3 photos, trigger & edit NLP triage suggestions, convert reports to Work Orders, view Technician skill match scores, assign/reassign Technicians, edit Technician Skills, execute formal ticket closure, download Audit/Analytics reports, view Notifications |
+| **Technician** | Created by their Company Admin | Field App (`port 5173`) | View **only** their assigned Work Orders (strict IDOR protection), update task progress (`Assigned → In Progress → Resolved`), log work/resolution notes, download Work Order PDF Audit reports, update daily Availability Status, read Knowledge Base & Notifications |
 
-Copy `repairradar-backend/.env.example` to `repairradar-backend/.env`:
+---
+
+## 5. Environment Configuration
+
+### Backend (`backend/.env`)
+
+Copy `backend/.env.example` to `backend/.env` and fill in your credentials:
 
 ```bash
-cd repairradar-backend
+cd backend
 cp .env.example .env
 ```
 
-Key environment settings:
+Main variables:
 
 ```ini
-# Debug & Core
+# Django Core
 DEBUG=True
-SECRET_KEY=django-insecure-replace-this-key-for-production
+SECRET_KEY=replace-with-a-strong-random-secret
 ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174
+FRONTEND_URL=http://localhost:5174
 
-# Neon PostgreSQL Database Configuration
-# DATABASE_URL uses the Neon connection pooler for high-throughput queries
+# Database (PostgreSQL / Neon or SQLite dev toggle)
+USE_SQLITE_DEV=True
 DATABASE_URL=postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require
-
-# DIRECT_DATABASE_URL connects directly without PgBouncer for migrations & DDL
 DIRECT_DATABASE_URL=postgresql://user:password@ep-xxxx.region.aws.neon.tech/neondb?sslmode=require
 
-# Set to True only for local zero-dependency SQLite development
-USE_SQLITE_DEV=False
+# Google Gemini NLP Triage
+GEMINI_API_KEY=your-gemini-api-key
 
-# Google Gemini API (for intelligent machine fault triage)
-GEMINI_API_KEY=your-gemini-api-key-here
-
-# CORS Configuration
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+# Google OAuth 2.0 (Admin Console Only)
+GOOGLE_OAUTH_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+GOOGLE_OAUTH_CLIENT_SECRET=your-google-client-secret
 ```
-
-> **Note on Neon Switching**: The Django configuration in `config/settings/base.py` automatically detects migration commands (`migrate`, `makemigrations`, `test`) and routes them through `DIRECT_DATABASE_URL` so that schema migrations and DDL statements never conflict with PgBouncer transaction pooling.
 
 ### Frontend (`repairradar-frontend/.env`)
 
+Copy `repairradar-frontend/.env.example` to `repairradar-frontend/.env`:
+
 ```ini
-VITE_API_BASE_URL=http://localhost:8000/api/v1
+VITE_API_BASE_URL=http://localhost:8000
+VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 ```
+
+> **Google Cloud Console Setup (for Admin Google OAuth)**:
+> - **Authorized JavaScript origins**: `http://localhost:5174` (and your production Admin domain)
+> - **Authorized redirect URIs**: `http://localhost:5174/auth/google/callback` (and `https://<your-admin-domain>/auth/google/callback`)
+> - Never place `GOOGLE_OAUTH_CLIENT_SECRET` in any frontend `.env` file.
 
 ---
 
-## 5. Setup & Database Migrations
+## 6. Setup & Running Locally
 
-### Backend Setup
+### 1. Start the Backend (`backend/`)
 
 ```bash
-cd repairradar-backend
+cd backend
 
-# 1. Install dependencies
+# Create and activate virtual environment
+python -m venv venv
+# Windows PowerShell: .\venv\Scripts\Activate.ps1
+# macOS/Linux:        source venv/bin/activate
+
+# Install Python packages
 pip install -r requirements.txt
 
-# 2. Run migrations against PostgreSQL
+# Apply database migrations
 python manage.py migrate
 
-# 3. (Optional) Clear demo or operational data if needed
-python manage.py clear_demo_data
-
-# 4. Create an Admin superuser
-python manage.py createsuperuser
-```
-
-### Frontend Setup
-
-```bash
-cd repairradar-frontend
-
-# 1. Install dependencies
-npm install
-
-# 2. Run TypeScript check
-npm run typecheck
-
-# 3. Verify production build
-npm run build
-```
-
----
-
-## 6. Running the Application
-
-### Start Backend (Terminal 1)
-```bash
-cd repairradar-backend
+# Start Django development server
 python manage.py runserver 0.0.0.0:8000
 ```
+
 - API Base URL: `http://localhost:8000/api/v1/`
-- Interactive Swagger UI: `http://localhost:8000/api/schema/swagger-ui/`
+- Interactive Swagger Docs: `http://localhost:8000/api/schema/swagger-ui/`
 
-### Start Frontend (Terminal 2)
+### 2. Start the Frontend Portals (`repairradar-frontend/`)
+
 ```bash
 cd repairradar-frontend
-npm run dev -- --host 0.0.0.0 --port 5173
+npm install
+
+# Terminal A — Admin Console (port 5174)
+npm run dev:admin
+
+# Terminal B — Field App for Supervisors & Technicians (port 5173)
+npm run dev:field
 ```
-- Frontend Application: `http://localhost:5173/`
+
+- **Admin Console**: `http://localhost:5174/` (includes `/onboarding`, Google OAuth login/signup, and `/onboarding/complete-profile`)
+- **Field App**: `http://localhost:5173/` (login-only workspace for Supervisors & Technicians)
 
 ---
 
-## 7. Role-Based Workflows & User Access
+## 7. Application Routes
 
-| Role | Provisioning | Permissions & Core Capabilities |
-| :--- | :--- | :--- |
-| **Supervisor** | Public Signup at `/register` | • Submits fault reports with evidence images (JPG/PNG/WebP, $\le 3$ files)<br>• Triggers NLP triage and reviews/corrects suggested fields<br>• Converts verified reports into work orders<br>• Reviews technician match scores and assigns work orders<br>• Performs final inspection and executes formal verification closure |
-| **Technician** | Admin Provisioning Only | • **Strict IDOR Protection**: Views only work orders assigned to them<br>• Cannot access fault reports, supervisor triage, or machine management<br>• Updates status: `Assigned` $\rightarrow$ `In Progress` $\rightarrow$ `Resolved`<br>• Enforces mandatory resolution notes upon work completion |
-| **Admin** | Admin Provisioning Only | • Factory Machine registry management<br>• Technician profiles & skill taxonomy management<br>• Knowledge Base / SOP authoring<br>• **Supervisor Activity Audit Trail**: Real-time database event logs (`ActivityLog`) |
+| Route | Portal | Roles | Purpose |
+|---|---|---|---|
+| `/` | Both | Public | Product landing page |
+| `/login` | Both | Public | Animated sign-in card (Google OAuth shown on Admin Console only) |
+| `/onboarding` | Admin Only | Public | Step 1: Register Company → Step 2: Admin Signup (email or Google) |
+| `/auth/google/callback` | Admin Only | Public | Google OAuth verification callback |
+| `/onboarding/complete-profile` | Admin Only | Public | Mandatory full-name setup after Google OAuth before entering dashboard |
+| `/forgot-password`, `/reset-password` | Both | Public | Password recovery flow |
+| `/privacy`, `/terms` | Both | Public | Legal & privacy documentation |
+| `/dashboard` | Both | All roles | Role-tailored overview KPIs, trends, notifications, and report exports |
+| `/tickets`, `/tickets/:id` | Both | All roles | Work order list, detail timeline, skill matching, and PDF Audit export |
+| `/reports`, `/reports/new` | Both | Admin, Supervisor | Fault reports archive & NLP triage intake |
+| `/machines` | Both | Admin, Supervisor | Machine equipment registry and fault history |
+| `/technicians` | Both | Admin, Supervisor | Technician roster, skill assignment, custom skills, and availability |
+| `/staff` | Admin Only | Admin | Provision and manage Supervisors & Technicians |
+| `/supervisor-activity` | Admin Only | Admin | Immutable activity & compliance audit log with PDF/CSV export |
+| `/knowledge-base` | Both | All roles | Maintenance SOPs & reference guides |
+| `/analytics` | Both | Admin, Supervisor | Performance charts & CSV/Excel/PDF exports |
+| `/profile` | Both | All roles | User profile settings, availability (technicians), and password change |
 
 ---
 
-## 8. Verification & Test Execution
+## 8. Running Tests & Production Builds
 
-### A. Backend Unit & Integration Tests (Django)
+### Backend Tests (Django)
 ```bash
-cd repairradar-backend
-python manage.py test --settings=config.settings.test
+cd backend
+python manage.py test tests --settings=config.settings.test -v 2
 ```
-*Executes all 42 backend test cases across authentication, report triage, ticket state machine, IDOR protection, and analytics.*
+Covers authentication, multi-tenant isolation, Google OAuth rules, NLP triage & spelling normalization, fault reports, ticket state machine, IDOR protection, security audit regressions, and analytics exports.
 
-### B. Frontend Unit & Workflow Tests (Vitest)
-```bash
-cd repairradar-frontend
-npm test
-```
-*Executes 23 component, API client, and workflow transition tests.*
-
-### C. Frontend Production Build & TypeScript Verification
+### Frontend Typecheck, Tests & Production Builds
 ```bash
 cd repairradar-frontend
 npm run typecheck
-npm run build
+npm test
+npm run build:admin
+npm run build:field
 ```
-*Verifies 0 TypeScript errors and produces an optimized production bundle.*
-
-### D. End-to-End Live Integration Verification
-With both servers running:
-```bash
-cd repairradar-backend
-python -u verify_e2e_workflow.py
-```
-*Executes the full 11-step integration sequence:*
-1. Admin authentication & technician provisioning
-2. Public supervisor registration & JWT issuance
-3. Machine registry verification
-4. Fault report submission with multipart evidence image upload
-5. NLP triage execution & recommendation parsing
-6. Supervisor human field review & confirmation
-7. Collision-free work order conversion (`WO-...` / `RR-...`)
-8. Technician recommendation retrieval & manual assignment
-9. Technician login, IDOR check (HTTP 403 on audit log), and resolution transition
-10. Supervisor on-site verification & formal work order sign-off closure
-11. Admin audit trail validation backed by `ActivityLog` records
 
 ---
 
-## 9. Security & Production Guardrails
+## 9. Security Architecture
 
-1. **IDOR & Multi-tenancy**: Every query is filtered by the user's active organization (`OrganizationFilterBackend`). Technicians can only access tickets where `assigned_technician__user = request.user`.
-2. **Strict Public Registration**: Public registration creates accounts strictly with `role='supervisor'`. Technician and Admin roles cannot be self-selected.
-3. **Multipart Boundary Preservation**: Axios client automatically strips manual `Content-Type` headers on `FormData` payloads so the browser safely injects the multi-part boundary string.
-4. **Offline NLP Fallback**: If the Gemini API key is unset or external network access is blocked, the NLP pipeline falls back cleanly to local regex and scikit-learn models without dropping user reports.
-5. **Audit Logging**: Crucial state transitions (reports, assignments, closures, user creation) are permanently persisted in the `ActivityLog` table for regulatory and operational auditing.
+- **Strict Cross-Tenant & Role Isolation**: API endpoints enforce `Organization` tenant scoping and role permissions (`IsAdmin`, `IsSupervisor`, `IsAdminOrSupervisor`). Technicians can only read or update work orders explicitly assigned to them.
+- **App-Scoped Sessions**: Tokens issued for the Field App are rejected by Admin endpoints and vice versa (`X-RepairRadar-App` + JWT `app_scope` claim). Refresh tokens rotate with automatic blacklisting on logout.
+- **Google OAuth Guardrails**: Restricted to the Admin Console only (`X-RepairRadar-App: field` rejected with HTTP 403), validates existing company Admins on login, enforces single-use CSRF state & signed completion tokens (`jti`), restricts callback `redirect_uri` paths/HTTPS origins, and tolerates bounded NTP clock skew (`clock_skew_in_seconds=120`).
+- **Hardened Media & Headers**: Uploaded images are MIME-checked and re-encoded server-side via Pillow; `/media/` files are served with `X-Content-Type-Options: nosniff` and `Content-Disposition: attachment`; security headers and strict CSP are configured across middleware and `vercel.json`.
+- **PostgreSQL Row-Level Security (Optional Defense-in-Depth)**: Supports non-superuser `wapol_app` database role bound to `current_setting('app.organization_id', true)` via `python manage.py setup_postgres_rls`.

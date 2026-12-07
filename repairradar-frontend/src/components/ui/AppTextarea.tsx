@@ -36,7 +36,7 @@ export const AppTextarea = React.forwardRef<HTMLTextAreaElement, AppTextareaProp
             'flex w-full rounded-[8px] border bg-white px-3 py-2.5 text-sm text-[#1A1A1A] placeholder:text-[#8E8E93] transition-colors duration-150',
             'border-[#E2E2E5] focus:border-[#212121] focus:outline-none focus:ring-2 focus:ring-[#212121]/10',
             'disabled:cursor-not-allowed disabled:bg-[#F7F7F8] disabled:opacity-70',
-            error && 'border-[#D96B54] focus:border-[#D96B54] focus:ring-[#D96B54]/15',
+            error && 'border-[#C9252B] focus:border-[#C9252B] focus:ring-[#C9252B]/15',
             className
           )}
           {...props}

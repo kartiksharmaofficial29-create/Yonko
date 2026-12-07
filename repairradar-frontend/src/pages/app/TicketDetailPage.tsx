@@ -184,14 +184,18 @@ export function TicketDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Work Orders
         </Link>
-        <ErrorState
-          message={
-            ticketQuery.isError
-              ? normalizeApiError(ticketQuery.error).message
-              : 'Work order could not be retrieved.'
-          }
-          onRetry={() => ticketQuery.refetch()}
-        />
+        {(() => {
+          const normalized = ticketQuery.isError
+            ? normalizeApiError(ticketQuery.error)
+            : null;
+          return (
+            <ErrorState
+              title={normalized?.title}
+              message={normalized?.message || 'Work order could not be retrieved.'}
+              onRetry={() => ticketQuery.refetch()}
+            />
+          );
+        })()}
       </div>
     );
   }
@@ -350,15 +354,15 @@ export function TicketDetailPage() {
       </header>
 
       {/* Workflow Stepper */}
-      <AppCard className="overflow-x-auto py-3">
-        <ol className="flex min-w-[640px] items-center justify-between gap-2">
+      <AppCard className="py-3">
+        <ol className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-center lg:justify-between gap-2.5 lg:gap-2">
           {TICKET_WORKFLOW_ORDER.map((step, idx) => {
             const meta = TICKET_STATUS_META[step];
             const isCurrent = ticket.status === step;
             const isDone = currentStepIdx > idx;
             return (
-              <li key={step} className="flex flex-1 items-center gap-2">
-                <div className="flex items-center gap-2">
+              <li key={step} className="flex lg:flex-1 items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
                     className={cn(
                       'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold font-mono',
@@ -373,7 +377,7 @@ export function TicketDetailPage() {
                   </span>
                   <span
                     className={cn(
-                      'whitespace-nowrap text-xs',
+                      'truncate text-xs',
                       isCurrent
                         ? 'font-semibold text-[#1D1D1F]'
                         : isDone
@@ -388,7 +392,7 @@ export function TicketDetailPage() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'h-px flex-1',
+                      'hidden lg:block h-px flex-1',
                       isDone ? 'bg-[#1D1D1F]' : 'bg-[#E5E7EB]'
                     )}
                   />
@@ -402,7 +406,7 @@ export function TicketDetailPage() {
       {/* 2-Column Dossier Layout */}
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left Column: Dossier Details */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="min-w-0 space-y-5 lg:col-span-7">
           {/* 01 Original Report */}
           <AppCard className="space-y-4">
             <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">

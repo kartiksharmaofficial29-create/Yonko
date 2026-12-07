@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
     fieldLogout: '/api/v1/auth/field/logout/',
     login: '/api/v1/auth/login/',
     googleLogin: '/api/v1/auth/google/',
+    googleCompleteProfile: '/api/v1/auth/google/complete-profile/',
     logout: '/api/v1/auth/logout/',
     refresh: '/api/v1/auth/token/refresh/',
     me: '/api/v1/auth/me/',

@@ -38,10 +38,10 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-repairradar-backend/media/
-!repairradar-backend/media/.gitkeep
-repairradar-backend/staticfiles/
-repairradar-backend/dev.sqlite3
+backend/media/
+!backend/media/.gitkeep
+backend/staticfiles/
+backend/dev.sqlite3
 *.sqlite3
 *.db
 .pytest_cache/

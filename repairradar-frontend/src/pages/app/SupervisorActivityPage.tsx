@@ -22,6 +22,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { AppSelect } from '@/components/ui/AppSelect';
 import { ErrorState } from '@/components/common/ErrorState';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { PageSkeleton } from '@/components/common/LoadingSkeleton';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { ActivityLog } from '@/types';
@@ -240,19 +241,11 @@ export function SupervisorActivityPage() {
       </div>
 
       {exportError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#B91C1C]"
-        >
-          <span>{exportError}</span>
-          <button
-            type="button"
-            onClick={() => setExportError(null)}
-            className="font-medium underline underline-offset-2"
-          >
-            Dismiss
-          </button>
-        </div>
+        <ErrorAlert
+          title="Audit Export Failed"
+          message={exportError}
+          onDismiss={() => setExportError(null)}
+        />
       )}
 
       {/* Filter Toolbar */}
@@ -321,7 +314,7 @@ export function SupervisorActivityPage() {
             />
           </div>
 
-          <div className="sm:col-span-3 grid grid-cols-2 gap-2">
+          <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <AppInput
               type="date"
               aria-label="Filter start date"
@@ -368,10 +361,16 @@ export function SupervisorActivityPage() {
       {activityQuery.isLoading ? (
         <PageSkeleton />
       ) : activityQuery.isError ? (
-        <ErrorState
-          message={normalizeApiError(activityQuery.error).message}
-          onRetry={() => activityQuery.refetch()}
-        />
+        (() => {
+          const normalized = normalizeApiError(activityQuery.error);
+          return (
+            <ErrorState
+              title={normalized.title}
+              message={normalized.message}
+              onRetry={() => activityQuery.refetch()}
+            />
+          );
+        })()
       ) : logs.length === 0 ? (
         <AppCard className="flex flex-col items-center justify-center p-12 text-center">
           <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#F5F5F7] text-[#737373]">
@@ -399,9 +398,9 @@ export function SupervisorActivityPage() {
         </AppCard>
       ) : (
         <AppCard className="overflow-hidden p-0">
-          <div className="overflow-x-auto px-4 py-3">
+          <div className="md:overflow-x-auto md:px-4 md:py-3">
             <table className="w-full text-left border-collapse text-xs">
-              <thead>
+              <thead className="hidden md:table-header-group">
                 <tr className="rounded-[8px] bg-[#F7F7F8] text-[#8E8E93]">
                   <th className="px-4 py-2.5 font-medium rounded-l-[8px]">Timestamp</th>
                   <th className="px-4 py-2.5 font-medium">Actor</th>
@@ -410,7 +409,7 @@ export function SupervisorActivityPage() {
                   <th className="px-4 py-2.5 font-medium rounded-r-[8px]">Target Reference</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F3F5] bg-white">
+              <tbody className="block md:table-row-group divide-y divide-[#F3F3F5] bg-white">
                 {logs.map((log: ActivityLog) => {
                   const meta = ACTION_LABELS[log.action] || {
                     label: log.action.replace(/_/g, ' '),
@@ -420,13 +419,13 @@ export function SupervisorActivityPage() {
                   return (
                     <tr
                       key={log.id}
-                      className="transition-colors hover:bg-[#FAFAFB]"
+                      className="block md:table-row p-4 md:p-0 space-y-1.5 md:space-y-0 transition-colors hover:bg-[#FAFAFB]"
                     >
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#8E8E93]">
+                      <td className="block md:table-cell whitespace-nowrap md:px-4 md:py-3 font-mono text-[11px] text-[#8E8E93]">
                         {formatDateTime(log.created_at)}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col">
+                      <td className="block md:table-cell md:px-4 md:py-3">
+                        <div className="flex flex-wrap items-center gap-1.5 md:flex-col md:items-start md:gap-0">
                           <span className="font-semibold text-[#1A1A1A]">
                             {log.actor_name || 'System Service'}
                           </span>
@@ -436,7 +435,7 @@ export function SupervisorActivityPage() {
                           </span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="block md:table-cell whitespace-nowrap md:px-4 md:py-3">
                         <span
                           className={cn(
                             'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium',
@@ -446,12 +445,12 @@ export function SupervisorActivityPage() {
                           {meta.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <p className="max-w-md text-xs text-[#262626] leading-relaxed">
+                      <td className="block md:table-cell md:px-4 md:py-3">
+                        <p className="md:max-w-md text-xs text-[#262626] leading-relaxed">
                           {log.description}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="block md:table-cell whitespace-nowrap pt-1 md:pt-0 md:px-4 md:py-3">
                         {log.target_type === 'ticket' && log.target_id ? (
                           <Link
                             to={`/tickets/${log.target_id}`}
@@ -478,7 +477,7 @@ export function SupervisorActivityPage() {
                           </Link>
                         ) : (
                           <span className="font-mono text-[11px] text-[#8E8E93]">
-                            {log.target_type ? `${log.target_type}:${log.target_id || '-'}` : '—'}
+                            {log.target_type ? `${log.target_type}:${log.target_id || '-'}` : '-'}
                           </span>
                         )}
                       </td>
@@ -491,7 +490,7 @@ export function SupervisorActivityPage() {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-[#F3F3F5] bg-[#FAFAFB] px-4 py-3 text-xs text-[#737373]">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-[#F3F3F5] bg-[#FAFAFB] px-4 py-3 text-xs text-[#737373]">
               <div>
                 Showing <span className="font-semibold text-[#1A1A1A]">{logs.length}</span> of{' '}
                 <span className="font-semibold text-[#1A1A1A]">{totalCount}</span> activity records

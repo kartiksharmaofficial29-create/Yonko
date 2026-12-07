@@ -121,11 +121,16 @@ export function TechnicianMatchingPanel({
           <LoadingSkeleton className="h-24" />
         </div>
       ) : matchesQuery.isError ? (
-        <ErrorState
-          title="Could not load technician recommendations"
-          message={normalizeApiError(matchesQuery.error).message}
-          onRetry={() => matchesQuery.refetch()}
-        />
+        (() => {
+          const normalized = normalizeApiError(matchesQuery.error);
+          return (
+            <ErrorState
+              title="Could not load technician recommendations"
+              message={normalized.message}
+              onRetry={() => matchesQuery.refetch()}
+            />
+          );
+        })()
       ) : (matchesQuery.data?.length ?? 0) === 0 ? (
         <EmptyState
           title="No technician matches found"

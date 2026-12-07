@@ -31,14 +31,14 @@ export function RoleGuard({
   }
 
   return (
-    <div className="mx-auto my-12 max-w-lg rounded-[12px] border border-[#F3C5B6] bg-white p-6 text-center shadow-[0_2px_8px_rgba(0,0,0,0.025)]">
-      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#FCEAE4] text-[#D96B54]">
+    <div className="mx-auto my-12 max-w-lg rounded-[10px] border border-[#E5E7EB] bg-white p-6 text-center shadow-[0_1px_3px_rgba(17,22,19,0.04)]">
+      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFB] text-[#C9252B]">
         <ShieldAlert className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h2 className="text-lg font-semibold text-[#1A1A1A]">
+      <h2 className="text-lg font-semibold text-[#111827]">
         Access Restricted
       </h2>
-      <p className="mt-2 text-sm text-[var(--text-muted)]">
+      <p className="mt-2 text-sm text-[#4B5563]">
         Your current account role ({user?.role ?? 'guest'}) does not have permission to view this section.
       </p>
       <div className="mt-5 flex justify-center">
