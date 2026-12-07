@@ -209,7 +209,17 @@ SIMPLE_JWT = {
 # CORS Settings
 from corsheaders.defaults import default_headers
 
-CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[
+def _clean_origin_list(raw_items):
+    cleaned = []
+    for item in raw_items:
+        val = str(item or '').strip().rstrip('/')
+        if val and val not in cleaned:
+            cleaned.append(val)
+    return cleaned
+
+_frontend_origins = _clean_origin_list(env.list('FRONTEND_URL', default=[]))
+
+CORS_ALLOWED_ORIGINS = _clean_origin_list(env.list('CORS_ALLOWED_ORIGINS', default=[
     'http://localhost:3000',
     'http://localhost:5173',
     'http://localhost:5174',
@@ -218,18 +228,18 @@ CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[
     'http://127.0.0.1:5174',
     'http://app.localhost:5173',
     'http://admin.localhost:5174',
-])
+]) + _frontend_origins)
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-repairradar-app',
 ]
-CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[
+CSRF_TRUSTED_ORIGINS = _clean_origin_list(env.list('CSRF_TRUSTED_ORIGINS', default=[
     'http://localhost:3000',
     'http://localhost:5173',
     'http://localhost:5174',
     'http://app.localhost:5173',
     'http://admin.localhost:5174',
-])
+]) + _frontend_origins)
 
 # drf-spectacular Documentation Settings
 SPECTACULAR_SETTINGS = {

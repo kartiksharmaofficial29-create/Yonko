@@ -583,7 +583,7 @@ class SecurityAuditRegressionTests(TestCase):
 
         import importlib
         import config.settings.base as base_settings
-        with patch.dict(os.environ, {'RENDER_EXTERNAL_HOSTNAME': 'wapol-backend.onrender.com'}):
+        with patch.dict(os.environ, {'RENDER_EXTERNAL_HOSTNAME': 'test-backend.example.com'}):
             reloaded = importlib.reload(base_settings)
-            self.assertIn('wapol-backend.onrender.com', reloaded.ALLOWED_HOSTS)
+            self.assertIn('test-backend.example.com', reloaded.ALLOWED_HOSTS)
         importlib.reload(base_settings)
