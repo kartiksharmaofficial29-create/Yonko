@@ -404,7 +404,7 @@ export function TicketDetailPage() {
       </AppCard>
 
       {/* 2-Column Dossier Layout */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left Column: Dossier Details */}
         <div className="min-w-0 space-y-5 lg:col-span-7">
           {/* 01 Original Report */}

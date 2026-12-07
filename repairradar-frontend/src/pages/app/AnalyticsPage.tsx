@@ -285,7 +285,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Charts Section */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Daily Ticket Volume Trend */}
         <ChartCard
           code="TREND-01"

@@ -46,7 +46,7 @@ import { triggerBlobDownload } from '@/utils/exportReport';
 import { cn, getInitials } from '@/lib/utils';
 
 const CARD_SHELL =
-  'rounded-[12px] border border-[#EEEEEE] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.025)]';
+  'min-w-0 overflow-hidden rounded-[12px] border border-[#EEEEEE] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.025)]';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -488,7 +488,7 @@ export function OperationsDashboardPage() {
     });
 
     return (
-      <div className="space-y-5">
+      <div className="w-full min-w-0 space-y-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#1A1A1A]">Overview</h1>
@@ -769,10 +769,10 @@ export function OperationsDashboardPage() {
       </div>
 
       {/* Exact 2-Column Dodolanku Grid */}
-      <div className="grid items-start gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-8">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
           {/* 3 Clean Industry-Grade KPI Cards */}
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
             <MetricKpiCard
               title="Open Work Orders"
               value={openTicketsCount}
@@ -903,7 +903,7 @@ export function OperationsDashboardPage() {
           </section>
 
           {/* Bottom 2-Card Split */}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             <DistributionCard
               title="Work Order Distribution"
               seeAllTo="/tickets"
@@ -929,7 +929,7 @@ export function OperationsDashboardPage() {
         </div>
 
         {/* Right 4-col stack */}
-        <div className="grid gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
           <OverviewProgressCard
             title="System Overview"
             seeAllTo="/machines"

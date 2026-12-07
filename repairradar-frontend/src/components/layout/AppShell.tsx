@@ -272,7 +272,7 @@ export function AppShell() {
   );
 
   return (
-    <div className="theme-operations flex min-h-screen bg-[#FAFAFB] text-[#1A1A1A]">
+    <div className="theme-operations flex min-h-screen w-full max-w-full overflow-x-clip bg-[#FAFAFB] text-[#1A1A1A]">
       {/* Desktop Matte Charcoal Sidebar */}
       <aside
         data-testid="app-sidebar"
@@ -360,9 +360,9 @@ export function AppShell() {
       </Drawer>
 
       {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 w-full flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-[64px] sm:h-[72px] items-center justify-between gap-2.5 sm:gap-4 border-b border-[#EFEFEF] bg-white px-3 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[64px] w-full sm:h-[72px] items-center justify-between gap-2.5 sm:gap-4 border-b border-[#EFEFEF] bg-white px-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
@@ -462,8 +462,8 @@ export function AppShell() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-3 sm:px-6 lg:px-8 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-5 sm:pt-6 lg:pb-10">
-          <div className="mx-auto max-w-[1280px] 2xl:max-w-[1440px]">
+        <main className="min-w-0 w-full flex-1 px-3 sm:px-6 lg:px-8 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-5 sm:pt-6 lg:pb-10">
+          <div className="mx-auto w-full min-w-0 max-w-[1280px] 2xl:max-w-[1440px]">
             <Outlet />
           </div>
         </main>

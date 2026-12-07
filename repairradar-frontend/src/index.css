@@ -56,12 +56,15 @@
   html {
     scroll-behavior: auto;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    overflow-x: hidden;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   ::-webkit-scrollbar {

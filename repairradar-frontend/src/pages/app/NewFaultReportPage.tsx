@@ -332,7 +332,7 @@ export function NewFaultReportPage() {
           );
         })()}
 
-      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
         {/* Left: Report Intake */}
         <AppCard className="space-y-4 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-[#F3F3F5] pb-3">

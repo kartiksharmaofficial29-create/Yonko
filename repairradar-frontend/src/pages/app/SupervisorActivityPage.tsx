@@ -250,7 +250,7 @@ export function SupervisorActivityPage() {
 
       {/* Filter Toolbar */}
       <AppCard className="p-4">
-        <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
           <div className="sm:col-span-4">
             <div className="relative">
               <Search
