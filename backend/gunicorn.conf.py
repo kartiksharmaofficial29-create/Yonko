@@ -2,8 +2,9 @@ import multiprocessing
 import os
 
 bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"
-workers = int(os.environ.get('WEB_CONCURRENCY', multiprocessing.cpu_count() * 2 + 1))
-threads = int(os.environ.get('PYTHON_MAX_THREADS', '2'))
+_default_workers = 1 if os.environ.get('RENDER') else min(2, multiprocessing.cpu_count() * 2 + 1)
+workers = int(os.environ.get('WEB_CONCURRENCY', _default_workers))
+threads = int(os.environ.get('PYTHON_MAX_THREADS', '4'))
 worker_class = 'gthread'
 worker_tmp_dir = '/dev/shm'
 timeout = 120
