@@ -4,6 +4,7 @@ Loads domain dictionaries for machine types, components, symptoms, impact phrase
 """
 import json
 import logging
+import os
 import re
 from typing import Dict, Any, List, Optional
 import spacy
@@ -26,9 +27,12 @@ class RuleBasedExtractor:
         if self._initialized:
             return
         if RuleBasedExtractor._nlp is None:
-            try:
-                RuleBasedExtractor._nlp = spacy.load('en_core_web_sm')
-            except Exception:
+            if os.environ.get('ENABLE_SPACY_MODEL', '0') == '1':
+                try:
+                    RuleBasedExtractor._nlp = spacy.load('en_core_web_sm')
+                except Exception:
+                    RuleBasedExtractor._nlp = spacy.blank('en')
+            else:
                 RuleBasedExtractor._nlp = spacy.blank('en')
         self.nlp = RuleBasedExtractor._nlp
         self._load_dictionaries()
